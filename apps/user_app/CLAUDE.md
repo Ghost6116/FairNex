@@ -21,6 +21,9 @@ before changing navigation.
 - ML Kit OCR and the contacts picker are mobile-only; the web gets manual receipt items and invite
   links.
 - `integration_test/` holds one test per path listed in `docs/diagrams/user_diagram.md`.
+- The Dart package is `user_app`; the app id on Android and iOS is `com.fairnex.app`.
+- Keep the `Roboto` font entry in `pubspec.yaml`, and build the web app with `--no-web-resources-cdn`.
+  Without them the web app downloads fonts and its drawing engine from Google.
 
 ## Commands
 - Chrome: `flutter run -d chrome --dart-define-from-file=../../config/dev.json`

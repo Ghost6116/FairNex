@@ -9,6 +9,7 @@ environment:
   flutter: 3.50.4
 
 workspace:
+  - apps/user_app
   - packages/app_ui
   - packages/expense_core
 

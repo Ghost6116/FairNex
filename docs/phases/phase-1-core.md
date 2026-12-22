@@ -17,6 +17,8 @@ settle up, on a phone and in a browser, online or offline.
       sum-check trigger, `updated_at` triggers, RLS, pgTAP tests. Then the security-reviewer agent.
 - [ ] **1c Auth and profile**: email, Google and Apple sign-in; profile setup (name, photo,
       default currency); sign-out.
+      Android release builds have no network access until `android.permission.INTERNET` is in
+      `android/app/src/main/AndroidManifest.xml` (debug builds have it, so they hide the problem).
 - [ ] **1d Local database and sync**: Drift tables mirroring the server, WebAssembly setup on web,
       repositories, outbox, push then pull by `updated_at`, Realtime for the open group,
       last-write-wins, sync status indicator.
