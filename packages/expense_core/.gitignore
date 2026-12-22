@@ -1,0 +1,5 @@
+.dart_tool/
+coverage/
+
+# The lock file lives at the workspace root.
+pubspec.lock

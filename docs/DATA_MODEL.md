@@ -7,7 +7,8 @@ Conventions for every table unless noted:
 - `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()`
   (trigger keeps it current), `deleted_at timestamptz` for soft delete
 - Amount columns end in `_minor` and are `bigint` minor units (cents, paise). Currency columns are
-  `char(3)` ISO 4217 codes.
+  `char(3)` ISO 4217 codes. Every `_minor` column has a check that keeps it between -9007199254740991
+  and 9007199254740991, the limit of `Money`: apps cannot load anything larger.
 - RLS enabled on every table. "Members" means rows in `group_members` with `user_id = auth.uid()`
   for the row's group, checked through a `security definer` helper `is_group_member(group_id)`.
 

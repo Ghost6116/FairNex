@@ -27,7 +27,7 @@ Goal: a workspace that builds, analyzes, tests and runs CI, with no features yet
       Activity, Account) as placeholder screens; path URL strategy on web; config read with
       `String.fromEnvironment`; localisation set up with English and German ARB files.
 - [ ] admin_web: go_router with a sign-in placeholder and an empty dashboard; same config reading.
-- [ ] expense_core: a `Money` type and one passing test.
+- [x] expense_core: a `Money` type and one passing test.
 - [ ] `supabase init` at the repo root (keep the existing files in `supabase/`); `supabase start`
       works; first migration `init` that only enables needed extensions.
 - [ ] `bash scripts/check.sh` passes; open a pull request and get CI green.

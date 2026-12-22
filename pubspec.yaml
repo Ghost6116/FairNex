@@ -1,0 +1,16 @@
+name: fairnex_workspace
+description: Pub workspace root for FairNex. Holds no code.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  # Exact on purpose: CI installs the version on this line. Raise it together with
+  # `flutter upgrade`, in its own pull request (docs/decisions/0002-flutter-3-50-toolchain.md).
+  flutter: 3.50.4
+
+workspace:
+  - packages/expense_core
+
+dev_dependencies:
+  # Used by the root analysis_options.yaml, which every member includes.
+  flutter_lints: ^6.0.0

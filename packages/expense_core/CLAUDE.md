@@ -12,5 +12,5 @@ Read `docs/MONEY_LOGIC.md` before any change.
 - Property tests use a fixed seed so results repeat on every run.
 
 ## Commands
-- `dart test`
-- Coverage: `dart test --coverage=coverage`
+- `dart test`, and `dart test -p node` for the same tests as JavaScript (`check.sh` runs both)
+- Coverage: `bash scripts/check.sh` from the repo root lists every line that no test covers
