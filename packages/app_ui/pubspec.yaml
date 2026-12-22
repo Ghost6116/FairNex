@@ -1,0 +1,38 @@
+name: app_ui
+description: Shared theme, design tokens and widgets for FairNex.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.2"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  # Shown on the licence page of both apps, as the Open Font License asks.
+  licenses:
+    - lib/assets/fonts/OFL.txt
+  # The files are under lib/, so the apps can point their own `Roboto` entry at them
+  # (docs/decisions/0003-design-system.md). `packages/app_ui/` means this package's lib/.
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: packages/app_ui/assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: packages/app_ui/assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: packages/app_ui/assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: packages/app_ui/assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700

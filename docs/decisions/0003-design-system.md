@@ -8,7 +8,7 @@ and dark, work offline, and not send visitors' IP addresses to other companies.
 
 ## Decision
 - **Tokens:** Figma decides, `docs/design/tokens.json` is the copy in the repo, `packages/app_ui`
-  implements it, and app_ui's tests compare every value with that file.
+  implements it, and app_ui's tests compare its values with that file.
 - **Colours:** an explicit `ColorScheme` plus an `AppColors` theme extension. No
   `ColorScheme.fromSeed`, because it only comes close to the chosen colours.
 - **Font:** Plus Jakarta Sans (SIL Open Font License 1.1), bundled in

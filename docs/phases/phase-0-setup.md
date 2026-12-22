@@ -19,7 +19,7 @@ Goal: a workspace that builds, analyzes, tests and runs CI, with no features yet
       `flutter create --no-pub -t package packages/app_ui`.
 - [ ] Root `analysis_options.yaml` with strict settings (strict casts, inference and raw types,
       plus a strict lint set); every package includes it.
-- [ ] app_ui: Material 3 theme with the exact colours, type, spacing and radii from
+- [x] app_ui: Material 3 theme with the exact colours, type, spacing and radii from
       `docs/design/tokens.json`, light and dark, and the bundled font; an `AppScaffold` with the
       responsive shell (NavigationBar under 600 px, NavigationRail from 600 px, 264 px side panel
       from 1200 px).

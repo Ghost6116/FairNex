@@ -13,7 +13,7 @@ paths:
 - Use app_ui tokens and themes (`AppColors`, `AppTypography`, `AppSpacing`, `AppRadii`). Never
   write a hex colour, font size, radius or shadow in a feature widget.
 - Missing token: change Figma first (ask the owner), then tokens.json, then app_ui. Never invent a
-  colour in code. The app_ui tests compare every token with tokens.json.
+  colour in code. The app_ui tests compare the tokens with tokens.json.
 - Text keeps 4.5:1 contrast (no green amounts on `bg/muted` in light mode: 4.44); outlines that identify a control keep 3:1. `text/tertiary` is the
   lightest text colour allowed. Owed vs owing always has a text note next to the coloured amount.
 - Navigation: bottom bar under 600 px, rail from 600 px, 264 px side panel from 1200 px. Dialogs on

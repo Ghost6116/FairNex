@@ -1,0 +1,11 @@
+include: ../../analysis_options.yaml
+
+analyzer:
+  exclude:
+    # Flutter's tool adds this exact string itself if it is missing.
+    - build/**
+
+linter:
+  rules:
+    # Both apps rely on this package, so every public member says what it does.
+    - public_member_api_docs
