@@ -28,7 +28,7 @@ Goal: a workspace that builds, analyzes, tests and runs CI, with no features yet
       `String.fromEnvironment`; localisation set up with English and German ARB files.
 - [x] admin_web: go_router with a sign-in placeholder and an empty dashboard; same config reading.
 - [x] expense_core: a `Money` type and one passing test.
-- [ ] `supabase init` at the repo root (keep the existing files in `supabase/`); `supabase start`
+- [x] `supabase init` at the repo root (keep the existing files in `supabase/`); `supabase start`
       works; first migration `init` that only enables needed extensions.
 - [ ] `bash scripts/check.sh` passes; open a pull request and get CI green.
 - [ ] Update README quick start if any command changed; run `/update-memory`.

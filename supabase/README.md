@@ -1,6 +1,19 @@
 # supabase
 
-Created further by `supabase init` in phase 0 (it adds `config.toml`).
+FairNex's database, access rules and server functions. `config.jsonc` configures the local Supabase
+(CLI 3; older versions used `config.toml`).
+
+```bash
+supabase start      # needs Docker; prints the local addresses and keys
+supabase stop       # keeps the data
+supabase db reset   # empties the local database and applies all migrations again
+```
+
+`supabase start` also prints secret keys. They are for local use only, but never paste them into a
+file, a chat or a pull request. The apps need only the one called "Publishable", see the root README.
+
+The local Supabase can be reached from other devices on your network. Stop it when you are done,
+especially on public Wi-Fi.
 
 ## migrations/
 Created with `/new-migration <name>` in Claude Code, or `supabase migration new <name>`.
