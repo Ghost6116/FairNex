@@ -81,4 +81,4 @@ Add a staging project later if you need one; the workflows only need new secrets
 
 ## Keeping costs near zero
 Offline-first reads, delta sync, on-device OCR and charts, one shared FX fetch, compressed and
-capped photos, static hosting. See section 13 of the plan doc.
+capped photos, static hosting.

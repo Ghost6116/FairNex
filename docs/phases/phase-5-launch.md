@@ -12,7 +12,8 @@ Goal: a public release on Google Play, the App Store and the web, with monitorin
       (complete `release-mobile.yml`, for example with fastlane).
 - [ ] Production Supabase project; GitHub secrets (where each one goes is at the top of
       `.github/workflows/deploy.yml`); the `production` environment with you as
-      required reviewer; branch protection on `main`.
+      required reviewer; the `web` environment; a protected environment for the Android signing
+      secrets, used by `release-mobile.yml`; branch protection on `main`.
 - [ ] Deploy the user web app, admin web app and landing page to their domains.
 - [ ] Landing page: what it is, the free-forever promise, store links, web app link, privacy
       policy, terms.

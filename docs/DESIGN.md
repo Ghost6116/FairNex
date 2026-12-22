@@ -151,7 +151,7 @@ needs it. Phase 0 only needs the theme, tokens and the scaffold.
 | Button: Primary, Secondary, Ghost, Danger × Large, Small | `FilledButton`, `FilledButton.tonal`, `OutlinedButton` (border/strong), danger style helper; heights 48/36 | 0 (themes) |
 | Chip: Default, Selected | `ChoiceChip` / `FilterChip` theme | 0 (theme) |
 | Text field | `InputDecorationTheme`: filled `bg/muted`, 1 px `border/strong`, radius 14. The label above the box needs a small widget | 0 (theme), 1 (label) |
-| Switch | `SwitchTheme` | 0 (theme) |
+| Switch | `Switch`; its colours come from the `ColorScheme` | 0 (theme) |
 | App bar | `AppBarTheme`: 56 high, canvas colour, Title/Medium | 0 (theme) |
 | Bottom nav | `NavigationBarTheme` inside `AppScaffold`; indicator `primary-container` | 0 |
 | Side nav (web) | `AppScaffold` side panel, exactly 264 px, own widget (not an extended `NavigationRail`) | 0 (destinations only), 1 (Add expense, sync status) |

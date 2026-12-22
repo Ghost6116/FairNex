@@ -41,9 +41,9 @@ produced it.
 
 ## Guard rails already set up
 - `.claude/settings.json` allows the usual build and test commands without asking, asks before
-  commits, pushes, Figma calls and `supabase functions deploy`, and blocks force-pushes, reading
-  secrets, `supabase db push`, `link` and `config push`, and any Supabase command with an option
-  that names a hosted project, such as `--remote`.
+  commits, pushes, Figma calls and `supabase functions deploy`, and blocks the usual force-push
+  commands, reading secrets, `supabase db push`, `link` and `config push`, and any Supabase command
+  with an option that names a hosted project, such as `--remote`.
 - `.claude/hooks/protect-files.sh` blocks edits to secrets, signing keys, generated Dart files and
   committed migrations. `.claude/hooks/format-dart.sh` formats Dart files after each edit.
 - `.claude/rules/` adds Dart style rules for `.dart` files, design rules for app_ui and both apps,

@@ -12,5 +12,3 @@ the gate above it passes. Each phase has a file in `docs/phases/` with its tasks
 | 3. Pro features and user web | 11–14 | Multi-currency, search, receipt scan, charts, export, invites, payment links, responsive web | Export totals match the screens; the web app works on a laptop and a phone |
 | 4. Admin web and hardening | 15–18 | Admin web app, admin tables and functions, privacy tests, crash reports, accessibility, account deletion | No test can read another group's data, or any expense as an admin |
 | 5. Launch | 19–21 | Store listings and signing, web deploys, landing page, privacy policy, open-source release, donations | Public release with monitoring and cost alerts on |
-
-The same roadmap is drawn in section 12 of the plan doc.

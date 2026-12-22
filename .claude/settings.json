@@ -37,6 +37,8 @@
       "Read(./.env)",
       "Read(./.env.local)",
       "Read(./.env.production)",
+      "Read(./config/dev.json)",
+      "Read(./config/prod.json)",
       "Read(./**/*.jks)",
       "Read(./**/*.keystore)",
       "Read(./**/key.properties)",

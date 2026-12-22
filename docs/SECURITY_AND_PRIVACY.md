@@ -37,7 +37,8 @@ See `docs/diagrams/admin_diagram.md`.
 
 ## Secrets
 - Apps receive only `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-- The service-role key and third-party keys live only in Supabase secrets and GitHub secrets.
+- The service-role key lives only in Supabase. Third-party keys live only in Supabase secrets and
+  GitHub secrets.
 - `.env`, `config/dev.json`, keystores and `key.properties` are git-ignored, and Claude Code is
   blocked from reading or editing them (`.claude/settings.json`, `.claude/hooks/`).
 

@@ -29,6 +29,8 @@ settle up, on a phone and in a browser, online or offline.
 - [ ] **1e Screens**: friends list and add friend; groups list, create, edit, members, placeholder
       members; Add or Edit Expense with every split method, several payers and a live "amount
       left" hint; expense detail; group and friend balances; settle up.
+      Every tab page needs something the Tab key can reach, also when it is empty or loading.
+      Otherwise a keyboard user cannot get to the navigation. Add a test for it.
 - [ ] **1f End-to-end test**: create a group offline, add 3 expenses, go online, check that
       server balances equal local balances. Also run it in Chrome.
 

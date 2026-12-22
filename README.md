@@ -2,6 +2,9 @@
 
 Split bills with friends, flatmates and trip groups. Free for everyone, open source.
 
+**Status: early development.** The project is set up, but no feature works yet. The text below
+describes the goal; `docs/ROADMAP.md` shows the way there.
+
 FairNex is made for a new generation of users: add an expense in seconds, settle up with your
 favourite payment app, and use it on Android, iOS or the web, even offline. Every feature is free
 for everyone: unlimited expenses, multi-currency, receipt scanning, search, charts and export.

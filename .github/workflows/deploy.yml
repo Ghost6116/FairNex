@@ -6,11 +6,14 @@
 #   2. In that same environment, under "Environment secrets", add SUPABASE_ACCESS_TOKEN,
 #      SUPABASE_DB_PASSWORD and SUPABASE_PROJECT_REF. Never add these three as repository secrets:
 #      any workflow on any branch can read those without your approval.
-#   3. Settings > Secrets and variables > Actions: add SUPABASE_URL, SUPABASE_ANON_KEY,
-#      CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
-#   4. Create three Cloudflare Pages projects (or change the deploy steps to your static host)
+#   3. Settings > Environments > New environment "web": allow only the main branch, no reviewer. Add
+#      CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID there, for the same reason: whoever has that
+#      token can replace the live apps.
+#   4. Settings > Secrets and variables > Actions: add SUPABASE_URL and SUPABASE_ANON_KEY. These two
+#      are public: they are inside every app.
+#   5. Create three Cloudflare Pages projects (or change the deploy steps to your static host)
 #      and set their names in the env block below.
-#   5. Protect the main branch so merges need a green CI run.
+#   6. Protect the main branch so merges need a green CI run.
 name: Deploy
 
 on:
@@ -70,6 +73,7 @@ jobs:
     name: Web app ${{ matrix.name }}
     needs: database
     runs-on: ubuntu-latest
+    environment: web
     strategy:
       matrix:
         include:
@@ -117,6 +121,7 @@ jobs:
     name: Landing page
     needs: database
     runs-on: ubuntu-latest
+    environment: web
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
