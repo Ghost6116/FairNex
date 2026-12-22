@@ -24,6 +24,7 @@ coverage/
 .flutter-plugins-dependencies
 *.iml
 .idea/
+.kotlin/
 
 # Supabase local state
 supabase/.branches/

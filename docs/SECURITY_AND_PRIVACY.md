@@ -51,7 +51,7 @@ See `docs/diagrams/admin_diagram.md`.
 - Crash reporting is opt-in and strips personal data.
 
 ## User rights
-- Export all my data (JSON and CSV) from Settings.
+- Export all my data (JSON and CSV) from Account.
 - Delete my account: profile anonymised, personal fields removed; shared expenses stay for the
   other members with the name shown as "Deleted user".
 

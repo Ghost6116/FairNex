@@ -20,8 +20,8 @@ case "$NAME" in
     echo "Blocked: $FILE_PATH holds secrets or signing keys. Ask the owner to edit it." >&2
     exit 2
     ;;
-  *.g.dart | *.freezed.dart)
-    echo "Blocked: $FILE_PATH is generated. Change the source and run build_runner instead." >&2
+  *.g.dart | *.freezed.dart | app_localizations*.dart)
+    echo "Blocked: $FILE_PATH is generated. Change the source (or the ARB file) and regenerate instead." >&2
     exit 2
     ;;
 esac

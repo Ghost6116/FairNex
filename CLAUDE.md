@@ -16,6 +16,7 @@ to (recorded in MEMORY.md). The product is always called FairNex; never describe
 - `packages/app_ui/` — shared theme, design tokens and widgets for both Flutter apps.
 - `supabase/` — SQL migrations, RLS policies, Edge Functions (TypeScript on Deno), pgTAP tests.
 - `docs/` — brief, architecture, data model, money logic, security, roadmap, phases, diagrams.
+- `docs/DESIGN.md` — Figma link, screen list, tokens and component map. Exact values: `docs/design/tokens.json`.
 
 Each app, package and `supabase/` has its own CLAUDE.md with local rules. It loads when you work there.
 
@@ -30,7 +31,7 @@ in `docs/decisions/`.
 ## Commands
 - First-time setup: `bash scripts/bootstrap.sh`
 - Every check (format, analyze, unit tests, RLS tests): `bash scripts/check.sh`
-- Code generation (inside a package): `dart run build_runner build --delete-conflicting-outputs`
+- Code generation (inside a package): `dart run build_runner build` · translations: `flutter pub get`
 - User app in Chrome: `cd apps/user_app && flutter run -d chrome --dart-define-from-file=../../config/dev.json`
 - Admin app in Chrome: `cd apps/admin_web && flutter run -d chrome --dart-define-from-file=../../config/dev.json`
 - Local backend: `supabase start` · reset and seed: `supabase db reset` · database tests: `supabase test db`
@@ -63,7 +64,8 @@ in `docs/decisions/`.
 - Work in small vertical slices. After each slice run `bash scripts/check.sh` (or `/check`) and fix
   everything before moving on. Never skip or delete a test to make it pass.
 - Write tests together with the code. Money code gets property-style tests.
-- Never edit generated files (`*.g.dart`, `*.freezed.dart`); change the source and regenerate.
+- Never edit generated files (`*.g.dart`, `*.freezed.dart`, `app_localizations*.dart`); change the
+  source and regenerate.
 - After money changes, ask the `money-reviewer` agent. After SQL, RLS, Edge Function or admin
   changes, ask the `security-reviewer` agent. Fix what they report.
 - Keep docs in step: update `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, the diagrams in
@@ -80,8 +82,9 @@ in `docs/decisions/`.
 - Never commit `.env`, `config/dev.json`, keystores or `key.properties`.
 
 ## Platform notes
-- Web user app: bottom NavigationBar under 600 px wide, NavigationRail above. Every screen has a
-  URL (path URL strategy). Drift uses its WebAssembly build; follow Drift's web setup guide.
+- Web user app: bottom NavigationBar under 600 px, NavigationRail from 600 px, 264 px side panel from
+  1200 px. Every screen has a URL (path URL strategy). Drift uses its WebAssembly build; follow
+  Drift's web setup guide.
   ML Kit OCR and the contacts picker are mobile-only: put them behind a service with a web fallback.
 - Admin web app: web only, no Drift, no offline mode. Route guards per role; the server re-checks.
 - Android emulator against a local backend: use `http://10.0.2.2:54321` as `SUPABASE_URL`.
