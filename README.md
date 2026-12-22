@@ -1,6 +1,6 @@
 # FairNex
 
-Split bills with friends, flatmates and trip groups. Free forever, no ads, open source.
+Split bills with friends, flatmates and trip groups. Free for everyone, open source.
 
 FairNex is made for a new generation of users: add an expense in seconds, settle up with your
 favourite payment app, and use it on Android, iOS or the web, even offline. Every feature is free
@@ -44,7 +44,7 @@ With Claude Code, phase by phase. Read `docs/WORKFLOW.md` first.
 - `docs/diagrams/` — architecture, pipeline, user and admin diagrams (Mermaid)
 
 ## Principles
-- Free forever, no ads, no data selling.
+- Free for everyone, and no data selling.
 - Money is exact: integer minor units, shares always add up to the total.
 - Private by design: admins see totals and account details, never anyone's expenses.
 - Works offline.

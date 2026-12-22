@@ -1,9 +1,10 @@
 # CLAUDE.md — FairNex
 
 FairNex is a free, open-source app for splitting bills, made for a new generation of users: fast,
-mobile-first, works offline. Every feature is free for every user: no ads, no daily limits, no Pro
-tier. Never add a paywall, ads or tracking SDKs. The product is always called FairNex; never
-describe it as a copy or "style" of another app, and never use another app's name, logo or text.
+mobile-first, works offline. Every feature is free for every user: no daily limits, no Pro tier.
+FairNex launches without ads. Never add ads, a paywall or tracking SDKs unless the owner decides
+to (recorded in MEMORY.md). The product is always called FairNex; never describe it as a copy or
+"style" of another app, and never use another app's name, logo or text.
 
 @MEMORY.md
 
@@ -52,7 +53,9 @@ in `docs/decisions/`.
    audit logs are append-only.
 10. Accessibility and translation from day one: strings in ARB files, semantic labels, 200% text
     scale works, colour is never the only signal (owed vs owing also differs in text).
-11. No analytics or ad SDKs. Crash reporting only, and only when the user opts in.
+11. No analytics or ad SDKs unless the owner decides to add them. If ads ever come, they are
+    non-personalised and never receive expense data, balances or contacts. Crash reporting only
+    when the user opts in.
 
 ## How to work
 - Start every session from MEMORY.md (imported above). For phase work use `/start-phase <n>`.

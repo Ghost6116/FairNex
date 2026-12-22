@@ -3,7 +3,7 @@
 ## Goal
 FairNex is a bill-splitting app for a new generation of users. Friends, roommates, couples and
 trip groups record who paid what, see who owes whom, and settle up. Every feature is free for
-every user, forever: no ads, no daily limits, no premium tier, no data selling. The code is open
+every user, forever: no daily limits, no premium tier, no data selling, and no ads at launch. The code is open
 source so people can check that.
 
 ## Who uses it
@@ -44,7 +44,9 @@ Phase numbers refer to `docs/ROADMAP.md`.
 ## Not in scope
 - Importing bank or card transactions (needs paid aggregators).
 - Moving or holding money (needs licenses). Settling up only records a payment.
-- Ads, paid tiers, tracking or analytics SDKs.
+- Paid tiers, tracking or analytics SDKs.
+- Ads at launch. The owner may add ads later to fund new features; if so, they must be
+  non-personalised, never use expense data, and appear in the privacy policy first.
 
 ## Success looks like
 - Two people on different devices, one of them offline, always end with the same balances.

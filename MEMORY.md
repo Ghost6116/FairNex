@@ -14,6 +14,9 @@ lives in your home folder.
 - Blockers: none
 
 ## Decisions (newest first)
+- 2026-12-22 — Ads: FairNex launches ad-free and the owner aims to keep it that way, but the
+  public text does not promise "no ads", to keep the option of funding new features. Any future
+  ads: non-personalised, never fed expense data, listed in the privacy policy first.
 - 2026-12-22 — Repo: github.com/Ghost6116/FairNex, public, AGPL-3.0, SHA-1 object format.
   Before accepting outside contributions, add a contributor agreement that allows App Store
   distribution.
