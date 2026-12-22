@@ -1,0 +1,31 @@
+{
+  "@@locale": "en",
+  "appTitle": "FairNex",
+  "@appTitle": {
+    "description": "The app's name. Never translated."
+  },
+  "tabGroups": "Groups",
+  "@tabGroups": {
+    "description": "Main navigation and page title: the user's groups"
+  },
+  "tabFriends": "Friends",
+  "@tabFriends": {
+    "description": "Main navigation and page title: the user's friends"
+  },
+  "tabActivity": "Activity",
+  "@tabActivity": {
+    "description": "Main navigation and page title: what happened recently"
+  },
+  "tabAccount": "Account",
+  "@tabAccount": {
+    "description": "Main navigation and page title: the user's profile and settings"
+  },
+  "pageNotFound": "Page not found",
+  "@pageNotFound": {
+    "description": "Shown when a web address or link leads nowhere"
+  },
+  "goToGroups": "Go to Groups",
+  "@goToGroups": {
+    "description": "Button on the page-not-found screen. Opens the Groups page"
+  }
+}

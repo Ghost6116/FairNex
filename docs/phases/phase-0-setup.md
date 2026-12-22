@@ -23,7 +23,7 @@ Goal: a workspace that builds, analyzes, tests and runs CI, with no features yet
       `docs/design/tokens.json`, light and dark, and the bundled font; an `AppScaffold` with the
       responsive shell (NavigationBar under 600 px, NavigationRail from 600 px, 264 px side panel
       from 1200 px).
-- [ ] user_app: Riverpod `ProviderScope`; go_router with the four Home tabs (Groups, Friends,
+- [x] user_app: Riverpod `ProviderScope`; go_router with the four Home tabs (Groups, Friends,
       Activity, Account) as placeholder screens; path URL strategy on web; config read with
       `String.fromEnvironment`; localisation set up with English and German ARB files.
 - [ ] admin_web: go_router with a sign-in placeholder and an empty dashboard; same config reading.
