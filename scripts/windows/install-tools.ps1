@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Installs the command-line tools FairNex needs on Windows: Git long paths, Scoop, jq,
+  Installs the command-line tools FairNex needs on Windows: Git long paths, Scoop, jq, Node.js,
   the Supabase CLI and the Flutter SDK (which includes Dart).
 
 .DESCRIPTION
@@ -15,8 +15,8 @@
   What it changes on your computer:
     - Git global setting core.longpaths = true
     - PowerShell execution policy for your user only: RemoteSigned (Scoop needs it)
-    - Scoop in your user folder, plus jq and the Supabase CLI through Scoop
-    - Flutter in C:\dev\flutter (change with -FlutterDir)
+    - Scoop in your user folder, plus jq, Node.js and the Supabase CLI through Scoop
+    - Flutter in C:\dev\flutter (change with -FlutterDir), in the version pubspec.yaml asks for
     - Your user PATH: adds the Scoop shims folder and Flutter's bin folder
   It installs nothing that needs administrator rights. Android Studio is a separate owner step:
   see docs/SETUP_WINDOWS.md.
@@ -80,11 +80,13 @@ if (Test-Tool 'scoop') {
   Add-ToUserPath (Join-Path $env:USERPROFILE 'scoop\shims')
 }
 
-Write-Step '3/5 jq (the Claude Code hooks need it)'
-if (Test-Tool 'jq') {
-  Write-Host '  Already installed.'
-} else {
-  scoop install jq
+Write-Step '3/5 jq (the Claude Code hooks need it) and Node.js (runs the money tests as JavaScript)'
+foreach ($tool in @(@('jq', 'jq'), @('node', 'nodejs-lts'))) {
+  if (Test-Tool $tool[0]) {
+    Write-Host "  $($tool[0]) is already installed."
+  } else {
+    scoop install $tool[1]
+  }
 }
 
 Write-Step '4/5 Supabase CLI'
@@ -99,6 +101,9 @@ if (Test-Tool 'supabase') {
 }
 
 Write-Step '5/5 Flutter SDK (includes Dart)'
+# Flutter refuses to run in this repo with any other version than the one in pubspec.yaml.
+$pubspec = Join-Path $PSScriptRoot '..\..\pubspec.yaml'
+$flutterVersion = (Select-String -Path $pubspec -Pattern '^\s+flutter:\s*(\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
 if (Test-Tool 'flutter') {
   Write-Host '  Already installed.'
 } else {
@@ -110,15 +115,16 @@ if (Test-Tool 'flutter') {
     exit 1
   } else {
     New-Item -ItemType Directory -Force -Path (Split-Path $FlutterDir -Parent) | Out-Null
-    Write-Host "  Downloading Flutter (stable channel) into $FlutterDir. This takes several minutes."
+    Write-Host "  Downloading Flutter $flutterVersion into $FlutterDir. This takes several minutes."
     git clone -b stable https://github.com/flutter/flutter.git $FlutterDir
+    git -C $FlutterDir checkout --quiet $flutterVersion
   }
   Add-ToUserPath (Join-Path $FlutterDir 'bin')
 }
 
 Write-Step 'Check'
 Write-Host '  The first Flutter run downloads the Dart SDK, so it can take a few minutes.'
-foreach ($tool in @('flutter', 'dart', 'jq', 'supabase')) {
+foreach ($tool in @('flutter', 'dart', 'jq', 'node', 'supabase')) {
   if (Test-Tool $tool) {
     Write-Host "  $tool : " -NoNewline
     & $tool --version

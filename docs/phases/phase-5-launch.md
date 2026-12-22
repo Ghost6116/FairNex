@@ -10,7 +10,8 @@ Goal: a public release on Google Play, the App Store and the web, with monitorin
 - [ ] Store listing text; privacy and data-safety forms that match SECURITY_AND_PRIVACY.md.
 - [ ] Android signing and Play internal test upload; iOS signing and TestFlight upload
       (complete `release-mobile.yml`, for example with fastlane).
-- [ ] Production Supabase project; GitHub secrets; the `production` environment with you as
+- [ ] Production Supabase project; GitHub secrets (where each one goes is at the top of
+      `.github/workflows/deploy.yml`); the `production` environment with you as
       required reviewer; branch protection on `main`.
 - [ ] Deploy the user web app, admin web app and landing page to their domains.
 - [ ] Landing page: what it is, the free-forever promise, store links, web app link, privacy

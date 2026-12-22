@@ -1,10 +1,14 @@
 # Gate 2 of the pipeline: the same checks as /check, on every pull request and on main.
+# Branch protection refers to the two job names. Keep them, or change both places.
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,60 +19,40 @@ jobs:
     name: Format, analyze, test, web builds
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Is the Flutter workspace there yet?
-        id: guard
-        run: |
-          if [ -f pubspec.yaml ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
-          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No pubspec.yaml yet (phase 0 not done). Skipping."; fi
-
-      - if: steps.guard.outputs.ready == 'true'
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
+          flutter-version-file: pubspec.yaml # the exact version under `environment:`
           cache: true
 
-      - if: steps.guard.outputs.ready == 'true'
-        run: flutter pub get
-
-      - if: steps.guard.outputs.ready == 'true'
-        name: Format, analyze, unit and widget tests
+      # No `flutter pub get` before this: check.sh runs it, and compares the files it writes with the
+      # committed ones.
+      - name: Format, analyze, generated files, unit and widget tests
         run: bash scripts/check.sh --no-db
 
-      - if: steps.guard.outputs.ready == 'true'
-        name: Build both web apps
+      - name: Build both web apps
         run: |
           for app in apps/user_app apps/admin_web; do
-            if [ -f "$app/pubspec.yaml" ]; then
-              (cd "$app" && flutter build web --release \
-                --dart-define=APP_ENV=ci \
-                --dart-define=SUPABASE_URL=http://localhost:54321 \
-                --dart-define=SUPABASE_ANON_KEY=ci-placeholder)
-            fi
+            (cd "$app" && flutter build web --release --no-web-resources-cdn \
+              --dart-define=APP_ENV=ci \
+              --dart-define=SUPABASE_URL=http://localhost:54321 \
+              --dart-define=SUPABASE_ANON_KEY=ci-placeholder)
           done
 
   database:
     name: Migrations, RLS and privacy tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Are there migrations yet?
-        id: guard
-        run: |
-          if [ -f supabase/config.toml ] && ls supabase/migrations/*.sql >/dev/null 2>&1; then echo "ready=true" >> "$GITHUB_OUTPUT"
-          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No migrations yet. Skipping."; fi
-
-      - if: steps.guard.outputs.ready == 'true'
-        uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: latest
+          version: 3.7.0
 
-      - if: steps.guard.outputs.ready == 'true'
-        name: Start the database and apply migrations
+      - name: Start the database and apply migrations
         run: supabase db start
 
-      - if: steps.guard.outputs.ready == 'true'
-        name: Run pgTAP tests
+      - name: Run pgTAP tests
         run: supabase test db

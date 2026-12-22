@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 chmod +x scripts/*.sh .claude/hooks/*.sh
 
 missing=()
-for tool in git flutter dart jq supabase docker; do
+for tool in git flutter dart jq node supabase docker; do
   command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
 done
 if [ ${#missing[@]} -gt 0 ]; then
@@ -19,12 +19,7 @@ fi
 
 if [ ! -f config/dev.json ]; then
   cp config/dev.example.json config/dev.json
-  echo "Created config/dev.json. After 'supabase start', paste the anon key into it."
-fi
-
-if [ ! -f .env ]; then
-  cp .env.example .env
-  echo "Created .env. Fill it in before your first deploy."
+  echo "Created config/dev.json. After 'supabase start', paste the Publishable key into it as SUPABASE_ANON_KEY."
 fi
 
 if [ -f pubspec.yaml ]; then

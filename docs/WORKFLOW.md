@@ -1,13 +1,15 @@
 # Working with Claude Code in VS Code
 
 ## One-time setup
-1. Install Git, Flutter (stable), Docker Desktop, the Supabase CLI and `jq`.
-2. In VS Code, open Extensions, search "Claude Code" and install it. Sign in when asked.
-3. Unzip this repo, run `git init`, open the folder in VS Code and accept the recommended
-   extensions (`.vscode/extensions.json`).
+1. Install Git and VS Code. In VS Code, open Extensions, search "Claude Code" and install it. Sign
+   in when asked.
+2. Clone this repo, open the folder in VS Code and accept the recommended extensions
+   (`.vscode/extensions.json`).
+3. Install the other tools listed under "Prerequisites" in `README.md`. On Windows, follow
+   `docs/SETUP_WINDOWS.md` instead.
 4. Run `bash scripts/bootstrap.sh`.
 5. Answer the open questions at the bottom of `MEMORY.md`.
-6. Open the Claude Code panel and type `/start-phase 0`.
+6. Open the Claude Code panel and type `/start-phase <n>` with the current phase from `MEMORY.md`.
 
 ## Every session
 1. `/start-phase <n>`, or "continue from MEMORY.md" in the middle of a phase.
@@ -39,8 +41,9 @@ produced it.
 
 ## Guard rails already set up
 - `.claude/settings.json` allows the usual build and test commands without asking, asks before
-  commits, pushes and Figma calls, and blocks force-pushes, reading secrets and every Supabase
-  command aimed at a hosted project.
+  commits, pushes, Figma calls and `supabase functions deploy`, and blocks force-pushes, reading
+  secrets, `supabase db push`, `link` and `config push`, and any Supabase command with an option
+  that names a hosted project, such as `--remote`.
 - `.claude/hooks/protect-files.sh` blocks edits to secrets, signing keys, generated Dart files and
   committed migrations. `.claude/hooks/format-dart.sh` formats Dart files after each edit.
 - `.claude/rules/` adds Dart style rules for `.dart` files, design rules for app_ui and both apps,
