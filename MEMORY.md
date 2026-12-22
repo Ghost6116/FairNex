@@ -14,6 +14,11 @@ lives in your home folder.
 - Blockers: none
 
 ## Decisions (newest first)
+- 2026-12-22 — Repo: github.com/Ghost6116/FairNex, public, AGPL-3.0, SHA-1 object format.
+  Before accepting outside contributions, add a contributor agreement that allows App Store
+  distribution.
+- 2026-12-22 — Brand: always "FairNex", made for a new generation of users. Never described as a
+  copy or "style" of another app.
 - 2026-12-22 — App name: FairNex. Trademark and domain check still to do before launch.
 - 2026-12-22 — Start entirely on free plans: Supabase Free (database, auth, storage, functions),
   Cloudflare Pages Free (three web front ends, pages.dev addresses until a domain is bought),
@@ -31,7 +36,7 @@ lives in your home folder.
 
 ## Done
 - Starter repo: docs, diagrams, Claude Code config (CLAUDE.md files, skills, agents, hooks),
-  CI and deploy workflows, folder structure.
+  CI and deploy workflows, folder structure. Pushed to GitHub.
 
 ## In progress
 - (nothing yet)
@@ -40,6 +45,9 @@ lives in your home folder.
 - Supabase Free pauses a project after 7 days with no activity, and has no automatic backups.
   Add a scheduled backup before real users arrive (phase 4).
 - Supabase Free storage is 1 GB: keep receipt photos optional and compressed to about 200 KB.
+- The deploy workflow skips the web deploys until the CLOUDFLARE_API_TOKEN secret exists, and
+  skips the database deploy until SUPABASE_PROJECT_REF exists.
+- On Windows: run .sh scripts from Git Bash; the hooks need jq on PATH.
 
 ## Open questions for the owner
 - [x] App name: FairNex
@@ -47,4 +55,4 @@ lives in your home folder.
 - [ ] Organisation id for app ids, for example `com.yourname.fairnex`
 - [ ] Domain for the landing page, plus `app.` and `admin.` subdomains
 - [ ] First two languages after English
-- [ ] Open-source license: MIT, Apache 2.0 or AGPL
+- [x] Open-source license: AGPL-3.0

@@ -1,8 +1,10 @@
 # FairNex
 
-A free, open-source way to split bills with friends, roommates and trip groups. Every feature is
-free for everyone: unlimited expenses, multi-currency, receipt scanning, search, charts and export,
-with no ads and no Pro tier.
+Split bills with friends, flatmates and trip groups. Free forever, no ads, open source.
+
+FairNex is made for a new generation of users: add an expense in seconds, settle up with your
+favourite payment app, and use it on Android, iOS or the web, even offline. Every feature is free
+for everyone: unlimited expenses, multi-currency, receipt scanning, search, charts and export.
 
 | Part | Runs on | Folder |
 | --- | --- | --- |
@@ -15,11 +17,12 @@ with no ads and no Pro tier.
 ## Prerequisites
 - Git, Flutter (stable channel), Docker Desktop (for the local Supabase), the Supabase CLI, `jq`
 - VS Code with the Claude Code extension (search "Claude Code" in Extensions)
-- On Windows, run the scripts and hooks from Git Bash or WSL
+- On Windows, run the scripts and hooks from Git Bash or WSL, and install jq with
+  `winget install --id jqlang.jq --exact` (the Claude Code hooks need it)
 
 ## Quick start
 ```bash
-git init
+git clone https://github.com/Ghost6116/FairNex.git && cd FairNex
 bash scripts/bootstrap.sh        # checks tools, makes scripts executable, creates config files
 supabase start                   # local backend; copy the anon key it prints into config/dev.json
 ```
@@ -47,4 +50,5 @@ With Claude Code, phase by phase. Read `docs/WORKFLOW.md` first.
 - Works offline.
 
 ## License
-To be chosen (see the open questions in MEMORY.md).
+GNU Affero General Public License v3.0 (AGPL-3.0). See `LICENSE`. Anyone who changes FairNex and
+runs it as a service must publish their changes, so every copy stays free and open.

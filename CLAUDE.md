@@ -1,7 +1,9 @@
 # CLAUDE.md — FairNex
 
-A free, open-source shared-expense app (a Splitwise alternative). Every feature is free for every
-user: no ads, no daily limits, no Pro tier. Never add a paywall, ads or tracking SDKs.
+FairNex is a free, open-source app for splitting bills, made for a new generation of users: fast,
+mobile-first, works offline. Every feature is free for every user: no ads, no daily limits, no Pro
+tier. Never add a paywall, ads or tracking SDKs. The product is always called FairNex; never
+describe it as a copy or "style" of another app, and never use another app's name, logo or text.
 
 @MEMORY.md
 
@@ -63,8 +65,8 @@ in `docs/decisions/`.
   changes, ask the `security-reviewer` agent. Fix what they report.
 - Keep docs in step: update `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, the diagrams in
   `docs/diagrams/`, or add a decision record when you change those things.
-- When a product question is unclear, pick the simplest behaviour that matches Splitwise, and
-  record it under "Decisions" in MEMORY.md.
+- When a product question is unclear, pick the simplest behaviour people expect from popular
+  bill-splitting apps, and record it under "Decisions" in MEMORY.md.
 - End every session with `/update-memory`.
 
 ## Git

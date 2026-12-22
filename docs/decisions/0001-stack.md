@@ -3,8 +3,8 @@
 Date: 2026-12-22 · Status: accepted
 
 ## Context
-One developer, working with Claude Code, wants a free Splitwise-style app on Android, iOS and the
-web, plus an admin web app, with server costs near zero.
+One developer, working with Claude Code, is building FairNex: a free bill-splitting app on
+Android, iOS and the web, plus an admin web app, with server costs near zero.
 
 ## Decision
 - Flutter for the user app (Android, iOS, web from one codebase) and for the admin web app.

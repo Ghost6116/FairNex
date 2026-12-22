@@ -1,12 +1,15 @@
 # Project brief
 
 ## Goal
-A shared-expense app where friends, roommates, couples and trip groups record who paid what, see
-who owes whom, and settle up. Every feature is free for every user, forever: no ads, no daily
-limits, no premium tier, no data selling. The code is open source so people can check that.
+FairNex is a bill-splitting app for a new generation of users. Friends, roommates, couples and
+trip groups record who paid what, see who owes whom, and settle up. Every feature is free for
+every user, forever: no ads, no daily limits, no premium tier, no data selling. The code is open
+source so people can check that.
 
 ## Who uses it
-- **Users**: anyone splitting costs. They use the mobile app (Android, iOS) or the web app.
+- **Users**: students, young professionals, flatmates and friends who travel together. They expect
+  a fast, modern, mobile-first app: adding an expense takes seconds, dark mode, works offline,
+  payment-app links such as UPI. They use the mobile app (Android, iOS) or the web app.
 - **Admins**: the owner and a few helpers. They use the admin web app to watch costs and health,
   handle reports and support, and post announcements. They never see anyone's expenses.
 
@@ -50,5 +53,6 @@ Phase numbers refer to `docs/ROADMAP.md`.
 - An admin cannot read a single expense, and the tests prove it.
 
 ## Product rules when something is unclear
-Pick the simplest behaviour that matches Splitwise, record it in MEMORY.md under Decisions, and
-move on. Never copy Splitwise's name, logo, text or artwork.
+Pick the simplest behaviour people expect from popular bill-splitting apps, record it in
+MEMORY.md under Decisions, and move on. FairNex has its own name and brand: never copy another
+app's name, logo, text or artwork, and never describe FairNex as a copy of another app.

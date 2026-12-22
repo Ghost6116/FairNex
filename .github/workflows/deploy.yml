@@ -71,14 +71,17 @@ jobs:
             app: apps/user_app
           - name: admin
             app: apps/admin_web
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Does this app exist yet?
+      - name: Does this app exist, and is web hosting set up?
         id: guard
         run: |
-          if [ -f "${{ matrix.app }}/pubspec.yaml" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
-          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "${{ matrix.app }} not created yet. Skipping."; fi
+          if [ ! -f "${{ matrix.app }}/pubspec.yaml" ]; then echo "ready=false" >> "$GITHUB_OUTPUT"; echo "${{ matrix.app }} not created yet. Skipping."
+          elif [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No CLOUDFLARE_API_TOKEN secret yet. Skipping."
+          else echo "ready=true" >> "$GITHUB_OUTPUT"; fi
 
       - if: steps.guard.outputs.ready == 'true'
         uses: subosito/flutter-action@v2
@@ -108,9 +111,19 @@ jobs:
     name: Landing page
     needs: database
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - uses: cloudflare/wrangler-action@v3
+
+      - name: Is web hosting set up yet?
+        id: guard
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No CLOUDFLARE_API_TOKEN secret yet. Skipping."; fi
+
+      - if: steps.guard.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

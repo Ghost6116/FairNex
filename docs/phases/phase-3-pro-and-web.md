@@ -1,6 +1,7 @@
 # Phase 3 — Pro features and the user web app (weeks 11–14)
 
-Goal: everything Splitwise sells as Pro, free, and a web app that is as good as the phone app.
+Goal: every feature other apps sell as a paid upgrade, free in FairNex, and a web app that is as
+good as the phone app.
 
 ## Read first
 - docs/MONEY_LOGIC.md (currencies), docs/ARCHITECTURE.md (web specifics)
