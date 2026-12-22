@@ -1,0 +1,74 @@
+# Gate 2 of the pipeline: the same checks as /check, on every pull request and on main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    name: Format, analyze, test, web builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is the Flutter workspace there yet?
+        id: guard
+        run: |
+          if [ -f pubspec.yaml ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No pubspec.yaml yet (phase 0 not done). Skipping."; fi
+
+      - if: steps.guard.outputs.ready == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - if: steps.guard.outputs.ready == 'true'
+        run: flutter pub get
+
+      - if: steps.guard.outputs.ready == 'true'
+        name: Format, analyze, unit and widget tests
+        run: bash scripts/check.sh --no-db
+
+      - if: steps.guard.outputs.ready == 'true'
+        name: Build both web apps
+        run: |
+          for app in apps/user_app apps/admin_web; do
+            if [ -f "$app/pubspec.yaml" ]; then
+              (cd "$app" && flutter build web --release \
+                --dart-define=APP_ENV=ci \
+                --dart-define=SUPABASE_URL=http://localhost:54321 \
+                --dart-define=SUPABASE_ANON_KEY=ci-placeholder)
+            fi
+          done
+
+  database:
+    name: Migrations, RLS and privacy tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Are there migrations yet?
+        id: guard
+        run: |
+          if [ -f supabase/config.toml ] && ls supabase/migrations/*.sql >/dev/null 2>&1; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No migrations yet. Skipping."; fi
+
+      - if: steps.guard.outputs.ready == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - if: steps.guard.outputs.ready == 'true'
+        name: Start the database and apply migrations
+        run: supabase db start
+
+      - if: steps.guard.outputs.ready == 'true'
+        name: Run pgTAP tests
+        run: supabase test db

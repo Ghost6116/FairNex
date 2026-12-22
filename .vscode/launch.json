@@ -1,0 +1,31 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "User app (phone or emulator)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/user_app",
+      "program": "${workspaceFolder}/apps/user_app/lib/main.dart",
+      "args": ["--dart-define-from-file=${workspaceFolder}/config/dev.json"]
+    },
+    {
+      "name": "User app (Chrome)",
+      "type": "dart",
+      "request": "launch",
+      "deviceId": "chrome",
+      "cwd": "${workspaceFolder}/apps/user_app",
+      "program": "${workspaceFolder}/apps/user_app/lib/main.dart",
+      "args": ["--dart-define-from-file=${workspaceFolder}/config/dev.json"]
+    },
+    {
+      "name": "Admin web (Chrome)",
+      "type": "dart",
+      "request": "launch",
+      "deviceId": "chrome",
+      "cwd": "${workspaceFolder}/apps/admin_web",
+      "program": "${workspaceFolder}/apps/admin_web/lib/main.dart",
+      "args": ["--dart-define-from-file=${workspaceFolder}/config/dev.json"]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+# Project brief
+
+## Goal
+A shared-expense app where friends, roommates, couples and trip groups record who paid what, see
+who owes whom, and settle up. Every feature is free for every user, forever: no ads, no daily
+limits, no premium tier, no data selling. The code is open source so people can check that.
+
+## Who uses it
+- **Users**: anyone splitting costs. They use the mobile app (Android, iOS) or the web app.
+- **Admins**: the owner and a few helpers. They use the admin web app to watch costs and health,
+  handle reports and support, and post announcements. They never see anyone's expenses.
+
+## What ships
+| Part | Platforms | Notes |
+| --- | --- | --- |
+| User app | Android, iOS, web | One Flutter codebase, offline-first |
+| Admin web app | Desktop browser | Flutter web, MFA, roles |
+| Landing page | Any browser | Static HTML for search engines and store links |
+| Backend | Supabase | Postgres + RLS, Auth, Realtime, Storage, Edge Functions |
+
+## Features (all free)
+Phase numbers refer to `docs/ROADMAP.md`.
+
+1. Sign up and log in with email, Google or Apple; profile with name, photo and default currency.
+2. Friends; groups of type trip, home, couple or other; placeholder members who join later.
+3. Add expense: equal, exact amounts, percentages, shares, adjustments, itemized; several payers.
+4. Balances per friend and per group; settle up by recording cash, UPI, bank or other payments.
+5. Works offline; syncs when back online.
+6. Activity feed, comments, simplify-debts switch per group, categories, notes, photos. (2)
+7. Recurring expenses, push notifications, dark mode, several languages. (2)
+8. Multi-currency with daily rates and manual override. (3)
+9. Search across all history. (3)
+10. Receipt scan with itemized split (on-device OCR on mobile; manual items on web). (3)
+11. Charts and reports; CSV and PDF export. (3)
+12. Invite by link, QR code or email; contacts on mobile. (3)
+13. Payment deep links (UPI, PayPal.me, Venmo) that open the user's own app. (3)
+14. Report abuse, contact support, export all data, delete account. (4)
+15. Admin web app: overview, cost monitor, users, reports and moderation, announcements,
+    app config, sync and FX health, support inbox, audit log. (4)
+
+## Not in scope
+- Importing bank or card transactions (needs paid aggregators).
+- Moving or holding money (needs licenses). Settling up only records a payment.
+- Ads, paid tiers, tracking or analytics SDKs.
+
+## Success looks like
+- Two people on different devices, one of them offline, always end with the same balances.
+- A group can finish a two-week trip with 200 expenses and no data loss.
+- The server bill stays inside a free or low-cost tier for the first few thousand users.
+- An admin cannot read a single expense, and the tests prove it.
+
+## Product rules when something is unclear
+Pick the simplest behaviour that matches Splitwise, record it in MEMORY.md under Decisions, and
+move on. Never copy Splitwise's name, logo, text or artwork.

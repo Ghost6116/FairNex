@@ -1,0 +1,95 @@
+# Stage 3 of the pipeline (mobile): runs when you push a version tag such as v1.0.0.
+# It builds a signed Android App Bundle and checks that the iOS build compiles.
+# Phase 5 adds the uploads to the Play internal test track and TestFlight
+# (for example with fastlane), plus iOS signing.
+#
+# Secrets needed for Android signing: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS, plus SUPABASE_URL and SUPABASE_ANON_KEY.
+name: Release mobile
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Android App Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is the Android project there yet?
+        id: guard
+        run: |
+          if [ -d apps/user_app/android ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "apps/user_app/android not created yet. Skipping."; fi
+
+      - if: steps.guard.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - if: steps.guard.outputs.ready == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - if: steps.guard.outputs.ready == 'true'
+        name: Restore the upload key
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > apps/user_app/android/app/upload-keystore.jks
+          cat > apps/user_app/android/key.properties <<EOF
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
+
+      - if: steps.guard.outputs.ready == 'true'
+        run: flutter pub get
+
+      - if: steps.guard.outputs.ready == 'true'
+        working-directory: apps/user_app
+        run: |
+          flutter build appbundle --release \
+            --dart-define=APP_ENV=prod \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+
+      - if: steps.guard.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-app-bundle
+          path: apps/user_app/build/app/outputs/bundle/release/app-release.aab
+
+  ios:
+    name: iOS build check
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is the iOS project there yet?
+        id: guard
+        run: |
+          if [ -d apps/user_app/ios ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "apps/user_app/ios not created yet. Skipping."; fi
+
+      - if: steps.guard.outputs.ready == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - if: steps.guard.outputs.ready == 'true'
+        run: flutter pub get
+
+      - if: steps.guard.outputs.ready == 'true'
+        working-directory: apps/user_app
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=APP_ENV=prod \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}

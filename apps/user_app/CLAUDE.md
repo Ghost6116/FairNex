@@ -1,0 +1,27 @@
+# user_app — Flutter for Android, iOS and web
+
+Read `docs/ARCHITECTURE.md` before changing structure, and `docs/diagrams/user_diagram.md`
+before changing navigation.
+
+## Layout (lib/)
+- `core/config` — APP_ENV, SUPABASE_URL, SUPABASE_ANON_KEY from `String.fromEnvironment`
+- `core/router` — go_router; every screen has a path; invites at `/join/:inviteCode`
+- `core/db` — Drift database (WebAssembly build on web)
+- `core/sync` — outbox, push and pull, Realtime, sync status provider
+- `core/l10n` — ARB files
+- `core/platform` — services for mobile-only features with web fallbacks
+- `features/<feature>/{data,domain,presentation}` — auth, friends, groups, expenses, settle_up,
+  activity, search, reports, settings
+
+## Rules
+- Screens read and write Drift through repositories. Only `core/sync` talks to Supabase.
+- Every split, balance and simplification goes through `expense_core`. No money maths in widgets.
+- Shell: NavigationBar under 600 px wide, NavigationRail above. Check both widths.
+- ML Kit OCR and the contacts picker are mobile-only; the web gets manual receipt items and invite
+  links.
+- `integration_test/` holds one test per path listed in `docs/diagrams/user_diagram.md`.
+
+## Commands
+- Chrome: `flutter run -d chrome --dart-define-from-file=../../config/dev.json`
+- Android emulator with a local backend: set `SUPABASE_URL` to `http://10.0.2.2:54321`
+- Tests: `flutter test` · end to end: `flutter test integration_test`

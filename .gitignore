@@ -1,0 +1,37 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+config/dev.json
+config/prod.json
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+key.properties
+service-account*.json
+
+# Claude Code personal files
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Dart and Flutter
+.dart_tool/
+.packages
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# Node and Deno
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
