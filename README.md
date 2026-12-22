@@ -17,8 +17,8 @@ for everyone: unlimited expenses, multi-currency, receipt scanning, search, char
 ## Prerequisites
 - Git, Flutter (stable channel), Docker Desktop (for the local Supabase), the Supabase CLI, `jq`
 - VS Code with the Claude Code extension (search "Claude Code" in Extensions)
-- On Windows, run the scripts and hooks from Git Bash or WSL, and install jq with
-  `winget install --id jqlang.jq --exact` (the Claude Code hooks need it)
+- On Windows, follow `docs/SETUP_WINDOWS.md`: Claude Code installs the command-line tools for you
+  with `scripts/windows/install-tools.ps1`. Run the scripts and hooks from Git Bash or WSL.
 
 ## Quick start
 ```bash
