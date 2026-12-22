@@ -10,6 +10,7 @@ environment:
 
 workspace:
   - apps/user_app
+  - apps/admin_web
   - packages/app_ui
   - packages/expense_core
 

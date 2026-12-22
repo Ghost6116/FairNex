@@ -1,0 +1,11 @@
+{
+  "@@locale": "de",
+  "appTitle": "FairNex Admin",
+  "brandName": "FairNex",
+  "adminBadge": "Admin",
+  "signInTitle": "Anmelden",
+  "signInNotReady": "Die Anmeldung ist noch nicht möglich. Sie kommt mit einer späteren Version.",
+  "overviewTitle": "Übersicht",
+  "pageNotFound": "Seite nicht gefunden",
+  "goToSignIn": "Zur Anmeldung"
+}
