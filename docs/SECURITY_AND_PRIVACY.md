@@ -20,7 +20,7 @@ This file describes the target. What is built already is ticked in [phases/](pha
 - Settlements and logs are append-only. A wrong payment is undone by a new row.
 - **Email addresses** are never shown to other members, who see only a name and a picture. They stay in
   Supabase Auth. The one copy is the address someone typed into a friend request; it is removed when the
-  request is accepted.
+  request is accepted or withdrawn.
 - **Someone who left a group** stays in its old expenses with the name of that day, without a picture.
   They no longer see the group, and the group does not see their later names and pictures.
 - **Friend requests** need the exact email address. The answer is the same whether that address has an
@@ -103,10 +103,39 @@ See `docs/diagrams/admin_diagram.md`.
   fixed text and an error code, never an error's own message.
 - Crash reporting is opt-in and strips personal data.
 
+## What the test stores, and for how long
+The privacy notice (`apps/landing/privacy.html`, German in `apps/landing/de/`) promises this to the testers.
+Whoever changes what is stored, for how long, or which company gets it, changes the notice too.
+
+| Data | Where | How long |
+| --- | --- | --- |
+| Email address, time of the last sign-in | `auth.users` | until the account is deleted. Whoever types in a new address creates an account without a name, also when nobody ever uses the code |
+| IP address and browser or app of each sign-in | `auth.sessions` | until the sign-out there or the deletion of the account. Without either, a session never ends. After a sign-out without a connection it stays too |
+| Email address with every sign-in and sign-out | `auth.audit_log_entries` | never removed, not even with the account. So **Authentication > Audit Logs > Write audit logs to the database** must be off in the hosted project |
+| IP address, path, browser or app, and the email address at the sign-in | logs of Supabase | 1 day on the free plan. Supabase may keep its system logs until 365 days after a project is deleted |
+| Operation ids, device ids, writes per day | `client_ops`, `device_counters`, `daily_writes` | 90 days |
+| Friends, friend requests, who declined whom | `friendships`, `declined_friend_requests` | the address in a request: until it is accepted or withdrawn. The rest: until the account is deleted |
+| Groups, members, expenses, payments, `activity_log` | our tables | until the test ends, or longer if FairNex goes on. A deleted row only gets `deleted_at` and keeps its content |
+| Mails with the code | folder "Sent" of the Gmail account | emptied by hand once a month, also the bin. Google's own backups: up to 6 months more |
+| Backups | GitHub, and one encrypted copy on a USB stick | GitHub 35 days. The stick up to 70 days, because old copies are deleted there once a month |
+
+- **People without FairNex** are in the data too: as a placeholder name, or as the address in a friend request.
+  They get no mail about it and have the same rights as users.
+- Supabase, Cloudflare, Google (Gmail) and GitHub get data in the test. Nobody else does. A backup is made on GitHub's
+  machine, so the data is readable there for a short time before it is encrypted.
+- Supabase's servers send a cookie against automated attacks (`__cf_bm`, 30 minutes). Our own code sets none.
+
 ## User rights
 - Export all my data (JSON and CSV) from Account.
 - Delete my account: profile anonymised, personal fields removed; shared expenses stay for the
   other members with the name shown as "Deleted user".
+- Until the app can do both (phase 4), people write an email and the owner does it by hand: deleting the user in
+  Supabase Auth starts the trigger that clears the profile. The trigger leaves two things behind that the notice calls
+  deleted, so remove them by hand too: groups that nobody can open any more, with everything in them, and the rows of
+  the person in `friendships`. Keep the request for at least 70 days: after a restore, also into a new project, all
+  deletions since that backup are done again.
+- Other people's open friend requests to a deleted address stay until they withdraw them or the person asks us to
+  remove them. Titles and notes that contain a name stay too.
 
 ## What we do not do
 Public texts must not claim more than this.
@@ -118,8 +147,9 @@ Public texts must not claim more than this.
   sign-in page, at the latest after about an hour when it is online. The button says so.
 - Someone removed from a group can still receive "group changed" signals for up to about an hour. They
   contain nothing, and the group's data is closed at once.
-- We cannot fully hide whether an email address has an account: Supabase's sign-in service itself can
-  answer differently. Limits per user and per address make testing long lists slow.
+- We cannot fully hide whether an email address has an account: Supabase's sign-in service answers differently
+  when somebody asks for a code with `create_user: false`. If the account exists, its owner gets a mail. Limits
+  per user and per address make testing long lists slow.
 
 ## Tests that must exist
 - Non-member cannot select any group data, and every write function refuses them.

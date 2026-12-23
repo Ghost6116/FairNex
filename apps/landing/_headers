@@ -1,0 +1,10 @@
+# Cloudflare Pages sends these with every answer. They allow only files of this site: no scripts, no inline
+# styles (so no style attributes either) and no other server.
+# X-Robots-Tag keeps the test version out of search engines. It goes away at the launch.
+/*
+  Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex

@@ -135,6 +135,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.177.0" # without it every deploy takes the newest version
           command: pages deploy ${{ matrix.app }}/build/web --project-name=${{ matrix.name == 'user' && env.PAGES_PROJECT_USER || env.PAGES_PROJECT_ADMIN }} --branch=main
 
   landing:
@@ -154,6 +155,9 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No CLOUDFLARE_API_TOKEN secret yet. Skipping."
           elif [ ! -f "apps/landing/_headers" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"; echo "::warning::No apps/landing/_headers. Skipping: a site goes online only with its script rules."
+          # -I leaves out fonts and pictures. The gaps are values that only the owner knows, such as [[APP_URL]].
+          elif files=$(grep -rIlF '[[' apps/landing); then
+            echo "ready=false" >> "$GITHUB_OUTPUT"; echo "::warning::Skipping the landing page. These files still have a gap in double square brackets:" $files
           else echo "ready=true" >> "$GITHUB_OUTPUT"; fi
 
       - if: steps.guard.outputs.ready == 'true'
@@ -161,4 +165,5 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.177.0" # without it every deploy takes the newest version
           command: pages deploy apps/landing --project-name=${{ env.PAGES_PROJECT_LANDING }} --branch=main

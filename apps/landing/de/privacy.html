@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Datenschutzhinweise für den Test · FairNex</title>
+  <meta name="description" content="Was die Testversion von FairNex über dich speichert, wer es sehen kann, wie lange es bleibt und wie du es löschen lässt.">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141A19" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="en" href="/privacy.html">
+  <link rel="alternate" hreflang="de" href="/de/privacy.html">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Zum Inhalt springen</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="36" height="36">FairNex</a>
+      <nav class="site-nav" aria-label="Auf der Startseite">
+        <ul>
+          <li><a href="/de/#features">Funktionen</a></li>
+          <li><a href="/de/#how-it-works">So funktioniert es</a></li>
+          <li><a href="/de/#privacy">Datenschutz</a></li>
+          <li><a href="/de/#open-source">Open Source</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Sprache">
+        <ul class="languages">
+          <li><a href="/privacy.html" lang="en" hreflang="en">English</a></li>
+          <li><a href="/de/privacy.html" lang="de" hreflang="de" aria-current="page">Deutsch</a></li>
+        </ul>
+      </nav>
+      <a class="button small" href="[[APP_URL]]"><span class="wide-only">Web-App öffnen</span><span class="narrow-only">Web-App</span></a>
+    </div>
+  </header>
+
+  <main class="wrap text-page" id="content">
+    <h1>Daten&shy;schutz&shy;hinweise für den Test</h1>
+    <p class="lead">Was FairNex über dich speichert, wer es sehen kann und wie du es löschen lässt. Stand: 23. Dezember 2026.</p>
+
+    <div class="note">
+      <p><strong>Kurz gesagt</strong></p>
+      <ul>
+        <li>In der App sehen nur die Menschen in deiner Gruppe deine Ausgaben.</li>
+        <li>Es gibt keine Werbung und kein Tracking, und wir verkaufen keine Daten.</li>
+        <li>Ausgaben sind nicht Ende-zu-Ende-verschlüsselt. Die Person, die FairNex betreibt, könnte sie in der Datenbank lesen, und der Hosting-Anbieter Supabase auch.</li>
+        <li>Das ist ein Test, und es kann etwas schiefgehen. Gib nichts Geheimes ein und notiere wichtige Beträge auch woanders.</li>
+      </ul>
+    </div>
+
+    <h2>Wer verant&shy;wortlich ist</h2>
+    <p>Eine einzelne Person betreibt FairNex. Wenn hier „wir“ steht, ist sie gemeint:</p>
+    <p>[[OWNER_NAME]]<br>[[POSTAL_ADDRESS]]<br><a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a></p>
+
+    <h2 id="data">Welche Daten, wozu und wie lange</h2>
+    <table class="stacked" aria-labelledby="data">
+      <thead><tr><th scope="col">Daten</th><th scope="col">Wozu</th><th scope="col">Wie lange</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row">Anmeldung: deine E-Mail-Adresse, wann du dich anmeldest, und für jedes Gerät die IP-Adresse (die Nummer deines Internet&shy;anschlusses) und der Browser oder die App</th>
+          <td data-label="Wozu">Um dir den Code zu schicken, dich angemeldet zu halten und Konten zu schützen</td>
+          <td data-label="Wie lange">Bis dein Konto gelöscht wird. Ein Gerät: schon früher, wenn du dich dort mit Internet&shy;verbindung abmeldest</td>
+        </tr>
+        <tr>
+          <th scope="row">Profil: Name, Währung, Sprache</th>
+          <td data-label="Wozu">Damit andere dich erkennen und die App deine Währung und Sprache verwendet</td>
+          <td data-label="Wie lange">Bis dein Konto gelöscht wird</td>
+        </tr>
+        <tr>
+          <th scope="row">Freunde und Freundschafts&shy;anfragen, auch abgelehnte, mit der E-Mail-Adresse, die du eintippst</th>
+          <td data-label="Wozu">Um euch zu verbinden</td>
+          <td data-label="Wie lange">Die Adresse: bis die Anfrage angenommen oder zurückgezogen wird. Der Rest: bis dein Konto gelöscht wird</td>
+        </tr>
+        <tr>
+          <th scope="row">Gruppen, Ausgaben, Zahlungen: Namen, Art der Gruppe (etwa Reise oder Paar), Titel, Posten, Beträge, Datum, Notizen, wer bezahlt hat, wie (etwa bar oder per Bank) und wer etwas schuldet</th>
+          <td data-label="Wozu">Damit eine Gruppe weiß, wer wem etwas schuldet</td>
+          <td data-label="Wie lange">Bis der Test endet, oder länger, wenn es mit FairNex weitergeht (siehe „Wenn der Test endet“). Was du löschst, zählt nicht mehr, bleibt aber genauso lange in der Datenbank</td>
+        </tr>
+        <tr>
+          <th scope="row">Verlauf: wer wann etwas hinzugefügt, geändert oder gelöscht hat, ohne Beträge und Texte</th>
+          <td data-label="Wozu">Um Fehler zu finden und zu klären, wer was geändert hat, später auch als Liste in der App</td>
+          <td data-label="Wie lange">So lange wie die Ausgaben und Zahlungen der Gruppe</td>
+        </tr>
+        <tr>
+          <th scope="row">Daten zum Synchronisieren: zufällige Nummern für dein Gerät und für jede Änderung und wie viele Änderungen du am Tag machst</th>
+          <td data-label="Wozu">Damit nichts doppelt gespeichert wird, und gegen Missbrauch</td>
+          <td data-label="Wie lange">90 Tage</td>
+        </tr>
+        <tr>
+          <th scope="row">Technische Protokolle: IP-Adresse, Uhrzeit, Browser oder App, was geöffnet wurde, und beim Anmelden deine E-Mail-Adresse</th>
+          <td data-label="Wozu">Um Fehler und Angriffe zu finden</td>
+          <td data-label="Wie lange">Wir können sie einen Tag lang sehen. Cloudflare kann seine eigenen länger behalten, Supabase bis zu ein Jahr, nachdem wir die Datenbank gelöscht haben</td>
+        </tr>
+        <tr>
+          <th scope="row">E-Mails: die mit deinem Code und was du uns schreibst</th>
+          <td data-label="Wozu">Um dich anzumelden und dir zu antworten</td>
+          <td data-label="Wie lange">E-Mails mit Code: Wir löschen sie einmal im Monat. Was du uns schreibst: Wir löschen es spätestens, wenn der Test endet</td>
+        </tr>
+        <tr>
+          <th scope="row">Verschlüsselte Sicherungs&shy;kopien der Datenbank</th>
+          <td data-label="Wozu">Um Daten wieder&shy;herzustellen, wenn etwas schiefgeht</td>
+          <td data-label="Wie lange">Bei GitHub 35 Tage, auf unserem USB-Stick bis zu 70 Tage</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Für dein Konto, deine Gruppen und deine Ausgaben ist die Rechts&shy;grundlage unsere Vereinbarung mit dir: Du kannst FairNex nutzen, und wir speichern die Daten, die dafür nötig sind (Artikel 6 Absatz 1 Buchstabe b DSGVO). Für alles andere und für Menschen ohne Konto ist es unser berechtigtes Interesse und das der Gruppen (Artikel 6 Absatz 1 Buchstabe f DSGVO): Die App muss sicher laufen, und Gruppen wollen den Überblick über gemeinsame Kosten behalten.</p>
+
+    <h2>Wer in der App was sieht</h2>
+    <ul>
+      <li><strong>Deine Ausgaben:</strong> nur die Menschen in deiner Gruppe. Sie können auch sehen, wer etwas hinzugefügt oder geändert hat.</li>
+      <li><strong>Deinen Namen:</strong> deine Freunde, die Menschen in deinen Gruppen und alle, denen du eine Freundschafts&shy;anfrage schickst. Verlässt du eine Gruppe, sieht sie weiter den Namen, den du an diesem Tag hattest.</li>
+      <li><strong>Deine E-Mail-Adresse:</strong> niemand. Wer sie eintippt, um dich hinzuzufügen, erfährt erst dann, dass sie dir gehört, wenn du annimmst. Eine Lücke bleibt: Mit technischem Wissen lässt sich beim Anmeldedienst herausfinden, ob es zu einer Adresse ein Konto gibt.</li>
+      <li><strong>Menschen ohne FairNex:</strong> Andere können sie mit ihrem Namen in eine Gruppe eintragen, mit dem, was sie bezahlt haben oder schulden, oder ihre E-Mail-Adresse in eine Freundschafts&shy;anfrage tippen. Wir schreiben ihnen deswegen nicht. Hat dich jemand so eingetragen, gelten die Rechte weiter unten auch für dich. Wenn du selbst jemanden einträgst, sag es der Person und gib nur an, was die Gruppe braucht.</li>
+      <li><strong>Deine Adresse bei der Anmeldung:</strong> Tippt sie dort jemand anderes ein, bekommst du eine E-Mail mit einem Code, und die Adresse wird als Konto ohne Namen gespeichert. Schreib uns, dann löschen wir sie.</li>
+    </ul>
+
+    <h2>Was „nicht Ende-zu-Ende-verschlüs&shy;selt“ heißt</h2>
+    <p>Die Verbindung zum Server und seine Festplatten sind verschlüsselt. In der Datenbank sind Ausgaben aber lesbar: für die Person, die FairNex betreibt, und für den Hosting-Anbieter Supabase. Wir öffnen die Datenbank nur, um FairNex zu betreiben, um einen Fehler zu beheben oder wenn du uns darum bittest. Admin-Werkzeuge gibt es noch nicht. Spätere werden deine Ausgaben nie zeigen, nur einen Text, den uns jemand gemeldet hat.</p>
+    <p>Gib deshalb nichts ein, was sonst niemand lesen darf, zum Beispiel Passwörter, Kartennummern oder Angaben zur Gesundheit.</p>
+
+    <h2>Was auf deinem Gerät liegt</h2>
+    <p>Dort speichert die App deine Anmeldung und eine Kopie deiner Gruppen und Ausgaben, damit sie offline funktioniert. Auf Android ist die Anmeldung verschlüsselt, im Browser nicht. Diese Website verwendet keine Cookies, und die App setzt selbst keine. Im Browser kann der Server von Supabase eines gegen automatische Angriffe setzen (__cf_bm). Es endet 30 Minuten nach der letzten Nutzung. Die App liest weder deine Kontakte noch deinen Standort.</p>
+    <p>Beim Abmelden werden die Kopie und die Anmeldung gelöscht. Nur die Sprache, die du gewählt hast, bleibt. Melde dich an einem gemeinsam genutzten Computer immer ab und schließe vorher alle anderen FairNex-Tabs. „Auf allen Geräten abmelden“ löscht die Kopien auf deinen anderen Geräten nicht. Es blendet sie nur aus, bis zu eine Stunde später und nur, wenn das Gerät online ist.</p>
+
+    <h2>Firmen, die Daten bekommen</h2>
+    <ul>
+      <li><strong>Supabase</strong> (Singapur und USA): Datenbank und Anmeldung. Region der Datenbank: [[DATABASE_REGION]].</li>
+      <li><strong>Cloudflare</strong> (USA) liefert diese Website und die Web-App aus und sieht deine IP-Adresse.</li>
+      <li><strong>Google</strong> (USA) verschickt die E-Mails mit deinem Code, über ein normales Gmail-Konto und nach seiner eigenen <a href="https://policies.google.com/privacy?hl=de">Datenschutz&shy;erklärung</a>. E-Mails, die wir löschen, können bis zu 6 Monate in seinen Sicherungs&shy;kopien bleiben.</li>
+      <li><strong>GitHub</strong> (USA) erstellt und speichert die Sicherungs&shy;kopien. Dabei sind die Daten kurze Zeit auf einem seiner Rechner lesbar. Dann werden sie verschlüsselt, und nur wir haben den Schlüssel. Eine verschlüsselte Kopie bewahren wir auch auf einem USB-Stick auf und testen sie auf unserem eigenen Computer.</li>
+    </ul>
+    <p>Daten können also die EU verlassen. Cloudflare, Google und GitHub nehmen am Datenschutz&shy;rahmen EU-USA teil (Data Privacy Framework). Für solche Firmen hat die EU-Kommission entschieden, dass Daten gut genug geschützt sind. Für Supabase gelten die Standard&shy;vertrags&shy;klauseln der EU. Sie sind Teil des <a href="https://supabase.com/legal/dpa">Vertrags zur Auftrags&shy;verarbeitung (Englisch)</a>. Sonst bekommt niemand Daten von uns, außer ein Gesetz zwingt uns dazu.</p>
+
+    <h2 id="delete">So löschst du dein Konto</h2>
+    <p>Die App kann das noch nicht, deshalb machen wir es von Hand:</p>
+    <ol>
+      <li>Melde dich auf jedem deiner Geräte ab. Das löscht die Kopien dort.</li>
+      <li>Schreib von der Adresse, mit der du dich anmeldest, an <a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a>.</li>
+      <li>Wir löschen dein Konto innerhalb eines Monats und sagen dir Bescheid, wenn es erledigt ist.</li>
+    </ol>
+    <p><strong>Was gelöscht wird:</strong> dein Konto mit deinem Profil, außerdem Gruppen, die sonst niemand öffnen kann. In den verschlüsselten Sicherungs&shy;kopien kann beides noch bis zu 70 Tage stehen. Müssen wir je Daten daraus wieder&shy;herstellen, löschen wir beides erneut.</p>
+    <p><strong>Was bleibt:</strong> geteilte Ausgaben und Zahlungen mit ihrem Verlauf, weil die anderen sie brauchen. Statt deines Namens steht dort, dass das Konto gelöscht ist. Auch Texte, die jemand eingetippt hat, bleiben, etwa der Titel einer Ausgabe, selbst wenn dein Name darin steht. Eine Freundschafts&shy;anfrage an deine Adresse bleibt, bis der Absender sie zurückzieht oder du uns bittest, sie zu entfernen.</p>
+
+    <h2>Wenn der Test endet</h2>
+    <p>Wir schreiben dir mindestens zwei Wochen vorher eine E-Mail. Geht es mit FairNex weiter, bekommst du vorher neue Datenschutz&shy;hinweise, und dein Konto und deine Daten bleiben. Möchtest du das nicht, schreib uns, dann löschen wir dein Konto wie oben beschrieben. Endet FairNex, löschen wir alles innerhalb von 30 Tagen. Danach sind die letzten Sicherungs&shy;kopien innerhalb von 70 Tagen weg und die eigenen Protokolle von Supabase innerhalb eines Jahres.</p>
+
+    <h2>Deine Rechte</h2>
+    <p>Du kannst fragen, welche Daten wir über dich haben, und eine Kopie bekommen, auch als Datei für einen anderen Dienst. Du kannst Daten berichtigen oder löschen lassen oder verlangen, dass wir sie nur noch speichern und nicht mehr nutzen.</p>
+    <p><strong>Dein Recht auf Widerspruch:</strong> Wo wir uns auf ein berechtigtes Interesse stützen, kannst du jederzeit widersprechen, aus Gründen, die sich aus deiner Situation ergeben. Dann hören wir damit auf, außer wir haben zwingende Gründe weiterzumachen.</p>
+    <p>Für all das genügt eine E-Mail an uns, und es kostet nichts. Du kannst dich auch bei einer Datenschutz&shy;behörde beschweren, zum Beispiel dort, wo du wohnst: <a href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en">Liste der Behörden in der EU (Englisch)</a>.</p>
+
+    <h2>Gut zu wissen</h2>
+    <ul>
+      <li>Du musst uns keine Daten geben. Aber ohne E-Mail-Adresse gibt es kein Konto, und ohne Namen erkennen dich die anderen nicht.</li>
+      <li>Kein Programm trifft Entscheidungen über dich oder wertet dein Verhalten aus.</li>
+      <li>Du musst mindestens 16 Jahre alt sein, um am Test teilzunehmen.</li>
+      <li>Ändert sich in diesen Hinweisen etwas Wichtiges, schreiben wir dir eine E-Mail.</li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div>
+          <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="32" height="32">FairNex</a>
+          <p>Kosten teilen. Freunde bleiben.</p>
+        </div>
+        <div>
+          <h2>Produkt</h2>
+          <ul>
+            <li><a href="[[APP_URL]]">Web-App</a></li>
+            <li><a href="/de/privacy.html" aria-current="page">Datenschutzhinweise</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Projekt</h2>
+          <ul>
+            <li><a href="https://github.com/Ghost6116/FairNex">Quellcode</a></li>
+            <li><a href="https://github.com/Ghost6116/FairNex/issues">Problem auf GitHub melden</a></li>
+          </ul>
+          <p class="hint">Meldungen auf GitHub sind öffentlich. Schreib dort nichts Privates.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 FairNex · Open Source unter <span class="nowrap">AGPL-3.0</span></p>
+        <nav aria-label="Sprache">
+          <ul class="languages">
+            <li><a href="/privacy.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="/de/privacy.html" lang="de" hreflang="de" aria-current="page">Deutsch</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

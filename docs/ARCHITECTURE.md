@@ -7,7 +7,8 @@ See `docs/diagrams/architecture.md` for the picture.
   database; a sync service exchanges changes with Supabase.
 - **apps/admin_web** — Flutter web only. No local database. Every data call is an `admin-*`
   Edge Function.
-- **apps/landing** — static HTML and CSS.
+- **apps/landing** — static HTML and CSS in English and German, for now for the test version. No JavaScript, and
+  nothing comes from another server: the script rules in `_headers` block both.
 - **packages/expense_core** — pure-Dart money logic shared by both apps and the tests.
 - **packages/app_ui** — theme, design tokens and shared widgets.
 - **supabase** — Postgres with RLS, Auth, Realtime, Storage, Edge Functions (TypeScript on Deno),
@@ -104,6 +105,8 @@ Add a staging project later if you need one; the workflows only need new secrets
 ## Hosting
 - User web app, admin web app and landing page: three static sites (Cloudflare Pages in
   `deploy.yml`; any static host works).
+- The landing page needs values that only the owner knows. They are written as gaps, such as `[[APP_URL]]`, and
+  `deploy.yml` does not publish the page while one is left.
 - Mobile: Google Play and the App Store.
 - Push: Firebase Cloud Messaging. Currency rates: one daily fetch by a scheduled Edge Function.
 
