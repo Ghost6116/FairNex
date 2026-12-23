@@ -104,6 +104,49 @@ void main() {
     expect(find.byType(CodeScreen), findsOneWidget);
   }
 
+  testWidgets('on a phone, the keyboard stays open until the sign-in is done', (
+    tester,
+  ) async {
+    Future<void> enter(String text, TextInputAction key) async {
+      await tester.enterText(field, text);
+      await tester.testTextInput.receiveAction(key);
+      await tester.pump();
+    }
+
+    await openEmail(tester);
+    tester.testTextInput.log.clear();
+    // Refused by the app, refused by the server after a while, incomplete, wrong.
+    await enter('mara', TextInputAction.send);
+    expect(find.textContaining('does not look like'), findsOneWidget);
+    final answer = Completer<void>();
+    auth
+      ..answer = answer.future
+      ..failure = const SignInFailure(SignInProblem.offline);
+    await enter(_mara, TextInputAction.send);
+    expect(isBusy(), isTrue);
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No connection'), findsOneWidget);
+    auth
+      ..answer = null
+      ..failure = null;
+    await enter(_mara, TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(find.byType(CodeScreen), findsOneWidget);
+    await enter('1234', TextInputAction.done);
+    expect(find.textContaining('still missing'), findsOneWidget);
+    auth.failure = const SignInFailure(SignInProblem.wrongOrExpiredCode);
+    await tester.enterText(field, '11111111');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('wrong or too old'), findsOneWidget);
+
+    expect(
+      tester.testTextInput.log.map((call) => call.method),
+      isNot(contains('TextInput.hide')),
+    );
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   group('the way through the sign-in', () {
     testWidgets('on a phone', (tester) async {
       await openApp(tester, auth: auth);

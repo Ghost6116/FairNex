@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:app_ui/app_ui.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -238,5 +241,192 @@ void main() {
     await tester.enterText(box, 'lena@example.com');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     expect(submitted, ['lena@example.com']);
+  });
+
+  // The tests cannot see the focus of a browser or the keyboard of a phone. They check what Flutter tells
+  // the engine, and when.
+  group('the person can type on', () {
+    late FocusNode focus;
+    late TextEditingController text;
+    setUp(() {
+      focus = FocusNode();
+      text = TextEditingController(text: 'lena@');
+    });
+    tearDown(() {
+      focus.dispose();
+      text.dispose();
+    });
+
+    List<String> messages(WidgetTester tester) => [
+      for (final call in tester.testTextInput.log) call.method,
+    ];
+
+    for (final enter in [null, TextInputAction.done, TextInputAction.send]) {
+      testWidgets('after Enter, and the keyboard stays: $enter', (
+        tester,
+      ) async {
+        final submitted = <String>[];
+        await show(
+          tester,
+          LabeledField(
+            label: 'E-Mail',
+            controller: text,
+            focusNode: focus,
+            textInputAction: enter,
+            autofocus: true,
+            onSubmitted: submitted.add,
+          ),
+        );
+        await tester.pump();
+        tester.testTextInput.log.clear();
+
+        await tester.testTextInput.receiveAction(enter ?? TextInputAction.done);
+        await tester.pump();
+
+        expect(submitted, ['lena@']);
+        expect(focus.hasPrimaryFocus, isTrue);
+        expect(messages(tester), isNot(contains('TextInput.hide')));
+        expect(tester.testTextInput.isVisible, isTrue);
+      });
+    }
+
+    testWidgets('after Enter in a browser, because the input stays open', (
+      tester,
+    ) async {
+      for (final wanted in [null, ...TextInputAction.values]) {
+        expect(enterKeyFor(wanted, isWeb: false), wanted);
+      }
+      final enter = enterKeyFor(TextInputAction.send, isWeb: true)!;
+      final submitted = <String>[];
+      await show(
+        tester,
+        LabeledField(
+          label: 'E-Mail',
+          controller: text,
+          textInputAction: enter,
+          autofocus: true,
+          onSubmitted: submitted.add,
+        ),
+      );
+      await tester.pump();
+      tester.testTextInput.log.clear();
+
+      await tester.testTextInput.receiveAction(enter);
+      await tester.pump();
+
+      expect(submitted, ['lena@']);
+      // With "Send" there would be a TextInput.clearClient, and the browser's focus would be gone.
+      expect(messages(tester), isEmpty);
+    });
+
+    testWidgets('in the next field, when Enter says so', (tester) async {
+      final next = FocusNode();
+      addTearDown(next.dispose);
+      final submitted = <String>[];
+      await show(
+        tester,
+        Column(
+          children: [
+            LabeledField(
+              label: 'Vorname',
+              controller: text,
+              textInputAction: TextInputAction.next,
+              autofocus: true,
+              onSubmitted: submitted.add,
+            ),
+            LabeledField(label: 'Nachname', focusNode: next),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+
+      expect(submitted, ['lena@']);
+      expect(next.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('after an error that a button found, as soon as the web engine '
+        'has cleaned up', (tester) async {
+      // Like the engine: closing the input starts a timer, and it draws a field without the focus. Only a
+      // field that gets the focus after both keeps it.
+      var hasDrawn = false;
+      var hasCleanedUp = false;
+      focus.addListener(() {
+        if (focus.hasFocus) return;
+        SchedulerBinding.instance.addPostFrameCallback((_) => hasDrawn = true);
+        Timer.run(() => hasCleanedUp = true);
+      });
+      var errors = 0;
+      await show(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => Column(
+            children: [
+              LabeledField(
+                label: 'E-Mail',
+                controller: text,
+                focusNode: focus,
+                errorText: errors == 0 ? null : 'Fehler',
+                errorCount: errors,
+                autofocus: true,
+              ),
+              TextButton(
+                onPressed: () => setState(() => errors++),
+                child: const Text('Weiter'),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      text.selection = const TextSelection.collapsed(offset: 5);
+
+      for (var i = 1; i <= 2; i++) {
+        hasDrawn = hasCleanedUp = false;
+        await tester.tap(find.text('Weiter'));
+        expect(focus.hasFocus, isFalse, reason: 'a click on a button takes it');
+        for (var pumps = 0; pumps < 5 && !focus.hasFocus; pumps++) {
+          await tester.pump(const Duration(milliseconds: 1));
+        }
+
+        expect(find.text('Fehler'), findsOneWidget);
+        expect(focus.hasPrimaryFocus, isTrue, reason: 'error $i');
+        expect((hasDrawn, hasCleanedUp), (true, true));
+        // The next key goes on where the person stopped. It does not replace the text.
+        expect(text.selection, const TextSelection.collapsed(offset: 5));
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('but an error on a covered page leaves the focus alone', (
+      tester,
+    ) async {
+      Widget page(int errors) => MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: LabeledField(
+            label: 'E-Mail',
+            focusNode: focus,
+            errorText: errors == 0 ? null : 'Fehler',
+            errorCount: errors,
+          ),
+        ),
+      );
+      await tester.pumpWidget(page(0));
+      showDialog<void>(
+        context: tester.element(box),
+        builder: (_) => const Dialog(child: TextField(autofocus: true)),
+      );
+      await tester.pumpAndSettle();
+      final before = FocusManager.instance.primaryFocus;
+
+      await tester.pumpWidget(page(1));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Fehler'), findsOneWidget);
+      expect(focus.hasFocus, isFalse);
+      expect(FocusManager.instance.primaryFocus, before);
+    });
   });
 }

@@ -31,6 +31,10 @@ Read `docs/DESIGN.md` before any change. The exact values are in `docs/design/to
   or the rail. The tests measure both directly.
 - `LabeledField` reads an error aloud when it appears. The same words a second time are silent, unless the
   screen counts up `errorCount` with every error.
+- `LabeledField` keeps the focus on Enter, and takes it back from a button when `errorCount` grows. A
+  screen never calls `requestFocus` for an error. On the web, a field that loses and regains the focus at
+  once stays without the browser's focus, and what people type is lost. Widget tests cannot see that:
+  check a new kind of form in Chrome, with real key events.
 - The focus ring of a button lies outside of it, up to 4 px. Leave that much room where something clips.
 - `ProgressButton` blocks only itself. "Done" on the keyboard still calls `onSubmitted`, so the screen's
   handler returns early while it is busy. The ring never stops turning: in tests use `pump`, because
