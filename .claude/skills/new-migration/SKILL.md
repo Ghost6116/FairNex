@@ -7,14 +7,18 @@ disable-model-invocation: true
 
 Create a database migration named $ARGUMENTS.
 
-1. Read `docs/DATA_MODEL.md`, `docs/SECURITY_AND_PRIVACY.md` and `supabase/CLAUDE.md`.
+1. Read `docs/DATA_MODEL.md`, `docs/SECURITY_AND_PRIVACY.md`, `supabase/CLAUDE.md` and
+   `docs/decisions/0004-sync-and-write-path.md`.
 2. Run `supabase migration new $ARGUMENTS < /dev/null` (without the redirect it can wait for input
-   forever) and write the SQL in the new file: tables, check
-   constraints, foreign keys, indexes, `updated_at` triggers, `alter table … enable row level
-   security`, and policies for select, insert, update and delete.
+   forever) and write the SQL in the new file: tables, check constraints, foreign keys, indexes,
+   `alter table … enable row level security`, a select policy and a select grant. Apps only read
+   tables: no insert, update or delete policy. Each write is a `security invoker` function in
+   `public` that calls a `security definer` function in `private`, which starts with
+   `private.begin_write`. Grant every right by name.
 3. Add or update pgTAP tests in `supabase/tests/` that prove:
    - a group member can do what they should,
-   - a non-member can neither read nor write,
+   - a non-member can neither read nor write, also not through the functions,
+   - direct inserts, updates and deletes on the table fail,
    - an admin role cannot read expense rows, notes, receipts or comments.
 4. Run `supabase db reset`, then `supabase test db`. Fix until both pass.
 5. Update `docs/DATA_MODEL.md` (and `docs/diagrams/` if relationships changed).

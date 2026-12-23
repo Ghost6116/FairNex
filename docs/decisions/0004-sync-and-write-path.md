@@ -1,0 +1,102 @@
+# 0004 — Sync: apps read tables, write through functions, one counter per group
+
+Date: 2026-12-23 · Status: accepted · Adds to: 0001 · Replaces: "pull by `updated_at`" in the first
+version of ARCHITECTURE.md
+
+## Context
+FairNex works offline. Two people may edit the same expense without a connection and must still end
+with the same balances. The first design pushed rows table by table and pulled rows changed since the
+last `updated_at`. That loses data:
+- `updated_at` is the start of a transaction. One that commits late lands behind the cursor and is never
+  pulled. Neither are the older rows of a group someone joins later.
+- Every Data API request is its own transaction, so an expense and its shares cannot be saved together.
+- A retry after a lost answer overwrites the edit someone else made in between.
+
+## Decision
+
+### Writing
+- Apps may only **read** tables (`select`, limited by Row Level Security). Every write goes through one
+  function per thing: `save_profile`, `save_group`, `save_group_member`, `save_expense`,
+  `add_settlement`. These work offline through the outbox.
+- Only online, after everything that waits is sent: friend requests, removing a member, leaving or
+  deleting a group, changing the currency of a group that is already on the server.
+- `public.save_x(p_op_id uuid, p_device_id uuid, p_device_seq bigint, p jsonb) returns jsonb` is a thin
+  `security invoker` wrapper. The work happens in `private.save_x`, a `security definer` function with
+  `search_path = ''` in the schema `private`, which the API does not expose.
+- `private.begin_write` runs first in each of them. In this order: signed in and account active, payload
+  under 64 KB, known operation, daily limit, group lock, membership, late request.
+  - It claims the operation id with an insert. A second copy of the same request therefore waits for the
+    first one and gets the same stored answer.
+  - A request is late when its counter is lower than the last one from this device for this row.
+- **Payload:** a missing key means "unchanged", `null` means "clear". Lists (payers, splits, items) always
+  come complete and are replaced as a whole. Deleting an expense is `save_expense` with
+  `"deleted": true`. It carries the whole expense, so it leaves a normal row with `deleted_at` even for
+  an id the server never saw.
+- **Answer:** `{"status": "ok" | "gone" | "stale", "rev": number | null}`. `gone`: somebody deleted it.
+  `stale`: an older request that arrived late. `rev` is the number the row has on the server after this
+  request, or null for a row without one (the profile). The server stores the answer with the operation
+  id, so a retry gets the same one.
+- **Errors:** `raise sqlstate 'PT4xx' using message = '<key>'`. The key is translated by the app.
+
+### Order and conflicts
+- The last change to **reach the server** wins, for the whole expense. Clocks of devices are never
+  compared. A deleted expense stays deleted.
+- Each device has a random id and a counter in its local database, one pair per user, created and wiped
+  together. The server keeps the last counter in a private table with the key (user, device, row) and
+  never returns it.
+- Ids come from the app, so everything can be created offline. They are random UUIDs, with two
+  exceptions, so that two phones that do the same thing offline create the same row:
+  - a real member: UUID v5, namespace = group id, name = user id as lower-case text;
+  - the undo of a payment: UUID v5, namespace = payment id, name = `reversal`.
+
+### Reading
+- `groups.rev` rises by one with every change in a group, under the row lock of the group. Commit order
+  is therefore number order. Members, expenses and payments carry the number of their last change.
+- `public.sync_overview()` returns `epoch`, my profile, my groups with their `rev`, friends and requests.
+  `public.sync_group(p_group_id, p_after, p_limit)` returns one page of changes. Both are
+  `stable security invoker`.
+- `rev` is the only cursor. `updated_at` is for display.
+- `epoch` changes only when a backup is restored. The numbers on the server are then lower than before,
+  so every device starts again: see rule 8.
+- While a group is open, a private Realtime message says "group changed" without any content. The app
+  then pulls as usual.
+
+### Rules for the app
+1. A pulled row is skipped while a local change to it waits. Otherwise it is applied when its number is
+   the same or higher.
+2. The cursor moves only if it still has the value the page was requested with, in the same local
+   transaction. After a push answer with number R it becomes the lower of the two, because a row that
+   was skipped under rule 1 may have a higher number.
+3. Before each request, and before using each answer, the signed-in user must be the owner of the open
+   database. If not: stop, change nothing, show "Sign in again".
+4. Errors are read by code. The client passes on the HTTP status only when the body has no code.
+   - 42501, 401, PT401 and PGRST30x stop the run: "Sign in again".
+   - No answer, 408, 429, PT429, 5xx, 40*, 53*, 57* and PGRST00x are tried again.
+   - Other PT4xx, 22* and 23* mean rejected.
+   - Any other code is tried again and counts as rejected after five times in a row.
+5. Answers: `ok` clears the waiting change, if it is still the one that was sent. `gone` also marks the
+   local row as deleted. `stale` never counts as saved: if the change that was sent is still the waiting
+   one, it is sent again with a new operation id and counter; otherwise the answer is ignored.
+6. A rejected change stays visible as "Not saved for the others", with "Try again" and "Discard". It counts
+   in the balance unless its currency differs from the group's. "Discard" deletes the local copy. If the
+   server never had the row (it has no number, and no pulled version of it was skipped), that is all.
+   Otherwise the group's cursor goes back to 0 in the same transaction, and the group shows no balance
+   until it is completely loaded again.
+7. A group is removed from the device only if it had a server number before the question was sent. Another
+   browser tab may just have created it.
+8. New `epoch`: delete every row that is not waiting, except the group and members that a waiting change
+   needs. Forget the numbers of the rows that stay, set all cursors to 0 and load everything again.
+
+## Alternatives considered
+- **`updated_at` with an overlap window**: simple, but only probably correct.
+- **Transaction ids (`xid8`)**: correct, but break when the database moves to another server.
+- **Write policies on the tables**: shorter, but the sums cannot be checked, and a changed app could set
+  `created_by` or a role.
+- **CRDT or a sync product**: more than a bill needs, and one more backend.
+
+## Consequences
+- Tables have a select policy and no write policies. Tests prove that direct writes fail.
+- One lock per group: writers in the same group wait for each other for a few milliseconds.
+- A phone that was offline for days can overwrite a newer edit. The activity log shows who changed what.
+- Security definer functions skip Row Level Security. Every one of them needs a test with a stranger.
+- The app's fake server must follow the same rules. The same contract tests run against both.

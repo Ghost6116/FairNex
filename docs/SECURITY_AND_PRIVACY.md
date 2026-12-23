@@ -4,22 +4,67 @@ The promise: people's spending is private. Only the members of a group see its e
 app never shows them, only a copy of text that someone reported.
 
 The limit: expenses are not end-to-end encrypted. Whoever can open the Supabase project (dashboard,
-database password or service-role key) can read them, and so can the hosting provider. So never
+database password or a secret key) can read them, and so can the hosting provider. So never
 promise in public that the people running the app cannot read them.
 
+This file describes the target. What is built already is ticked in [phases/](phases/).
+
 ## Users and groups
-- Row Level Security on every table. A user reaches only groups they belong to, checked by the
-  `security definer` helper `is_group_member(group_id)`.
+- Row Level Security on every table. A user reaches only groups they belong to, checked by the helper
+  `private.is_group_member(group_id)`.
+- **Writes:** apps have no right to insert, update or delete in any table. Every write goes through a
+  database function that checks who is asking, whether they belong to the group, the size of the data and
+  a daily limit. The server sets the author, roles and status itself. See
+  [decision 0004](decisions/0004-sync-and-write-path.md).
 - Placeholder members have no login; they cannot be used to read anything.
-- Settlements and audit logs are append-only (no update or delete policies).
-- Storage buckets for receipts and avatars use policies that mirror the group rules; files are
-  private and served through short-lived signed URLs.
+- Settlements and logs are append-only. A wrong payment is undone by a new row.
+- **Email addresses** are never shown to other members, who see only a name and a picture. They stay in
+  Supabase Auth. The one copy is the address someone typed into a friend request; it is removed when the
+  request is accepted.
+- **Someone who left a group** stays in its old expenses with the name of that day, without a picture.
+  They no longer see the group, and the group does not see their later names and pictures.
+- **Friend requests** need the exact email address. The answer is the same whether that address has an
+  account or not, a declined request looks like an open one, and the number of requests is limited.
+  Only an accepted friend can be added to a group as a real member.
+- **Live updates** carry no content. The message only says that a group changed; the app then asks for the
+  changes under the normal access rules.
+- **Photos** lie in private storage with the same access rules. A profile photo is saved again before the
+  upload, so the place where it was taken is not in the file. Receipts follow in Phase 2.
+
+## Sign-in
+- There are no passwords. People sign in with an 8-digit code by email that is valid for 10 minutes and
+  works once, later also with Google or Apple.
+- Supabase's own address for passwords stays reachable. The server therefore refuses every sign-in by
+  password (except for local test users), wants a confirmed address, and accepts no password under 15
+  characters.
+- Links that carry a ready-made session are refused. Otherwise a link could sign someone in to a
+  stranger's account.
+- "Sign out on all devices" ends every session of the account.
+- A saved session is used only for the person whose database is open on this device.
+
+## Encryption and protection of data
+"Phase" says when it is built. The reasons are in [decision 0005](decisions/0005-phase-1-packages.md).
+
+| Data | Protection | Phase |
+| --- | --- | --- |
+| Traffic between app and server | TLS. A release build refuses a server address without https, except localhost | 1 |
+| Database and files on the server | Encrypted disks (AES-256, by Supabase). The real protection is the access rules, so most tests go there. No encrypted columns: the server could not check the sums any more | 1 |
+| Saved sign-in on a phone | Encrypted; the key lies in the Android Keystore or the iOS Keychain | 1 |
+| Saved sign-in in a browser | Not encrypted: the key would lie next to it. Strict script rules (Content-Security-Policy) keep foreign scripts out | 2, before the web app goes online |
+| Expenses in the phone's database | The phone's own storage encryption and the separation between apps. No second encryption | 1 |
+| Expenses in a browser | Only the browser profile protects them. Sign out on a shared computer | 1 |
+| Copies outside an Android phone | No Google backup and no copy to a new phone. People sign in there and everything loads again | 1 |
+| Copies outside an iPhone | The database is left out of iCloud and computer backups | 2, before the first iPhone tester |
+| Shared phone or browser | One database per user. Signing out sends what waits or asks, then empties the database. An interrupted sign-out is finished at the next start | 1 |
+| Backups of the hosted database | Encrypted with `age` before upload. Only the owner has the private key | 2 |
 
 ## Admins
 See `docs/diagrams/admin_diagram.md`.
 - Roles live in `admin_users`: super_admin, support, viewer.
 - The admin app signs in with Supabase Auth and must use MFA (TOTP).
-- Admins have no direct table access. Every action is an `admin-*` Edge Function that:
+- Admins have no direct table access. The role that Edge Functions use (`service_role`) has no rights on
+  expenses, payments and comments either, so a mistake in a function cannot return them. Every action
+  is an `admin-*` Edge Function that:
   1. verifies the JWT,
   2. looks up the caller in `admin_users` and checks the role for this action,
   3. validates input,
@@ -42,8 +87,10 @@ See `docs/diagrams/admin_diagram.md`.
 
 ## Secrets
 - Apps receive only `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-- The service-role key lives only in Supabase. Third-party keys live only in Supabase secrets and
-  GitHub secrets.
+- The setting `SUPABASE_ANON_KEY` holds the publishable key (`sb_publishable_...`). It is public: the
+  access rules protect the data, not this key.
+- Secret keys (`sb_secret_...`, the old service-role key) live only in Supabase. `check.sh` fails when one
+  is in the repo. Third-party keys live only in Supabase secrets and GitHub secrets.
 - `.env`, `config/dev.json`, keystores and `key.properties` are git-ignored, and Claude Code is
   blocked from reading or editing them (`.claude/settings.json`, `.claude/hooks/`).
 
@@ -53,7 +100,8 @@ See `docs/diagrams/admin_diagram.md`.
 - Repeated failed admin sign-ins raise an alert.
 
 ## Logging
-- No email addresses, tokens or expense content in logs.
+- No email addresses, tokens or expense content in logs. The user app has one log function, which takes a
+  fixed text and an error code, never an error's own message.
 - Crash reporting is opt-in and strips personal data.
 
 ## User rights
@@ -61,8 +109,24 @@ See `docs/diagrams/admin_diagram.md`.
 - Delete my account: profile anonymised, personal fields removed; shared expenses stay for the
   other members with the name shown as "Deleted user".
 
+## What we do not do
+Public texts must not claim more than this.
+- Expenses are not end-to-end encrypted. A lost key would mean lost expenses, and the server could not
+  check the sums any more.
+- Someone who holds an unlocked phone can open the app and see its data. So can someone who uses the same
+  browser profile while a person is signed in.
+- "Sign out on all devices" does not erase what another device has already stored. That device shows the
+  sign-in page, at the latest after about an hour when it is online. The button says so.
+- Someone removed from a group can still receive "group changed" signals for up to about an hour. They
+  contain nothing, and the group's data is closed at once.
+- We cannot fully hide whether an email address has an account: Supabase's sign-in service itself can
+  answer differently. Limits per user and per address make testing long lists slow.
+
 ## Tests that must exist
-- Non-member cannot select, insert, update or delete any group data.
+- Non-member cannot select any group data, and every write function refuses them.
+- Nobody can insert, update or delete in a table directly, members included.
+- Someone who was removed from a group reads and writes nothing in it.
+- A member gets no email address, status or last-online time of another member.
 - Admin role cannot select from expense tables, notes, receipts or comments.
 - Each `admin-*` function returns 403 for a missing or wrong role and writes no data.
 - Storage: non-members cannot read a group's receipt files.

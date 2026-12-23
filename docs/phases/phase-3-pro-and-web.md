@@ -15,9 +15,13 @@ good as the phone app.
 - [ ] Charts by category, month and person; per group and overall.
 - [ ] CSV and PDF export of a group or all data.
 - [ ] Invites: link (`/join/:inviteCode`), QR code, email; contacts picker on mobile only.
+- [ ] Linking a placeholder member to an account, together with the invites. The history and all balances
+      stay the same.
 - [ ] Payment deep links (UPI, PayPal.me, Venmo) that open the user's own app; never handle money.
 - [ ] Web polish: every screen laid out for phone width and desktop width; keyboard navigation;
       PWA manifest and icons; tested in Chrome, Safari and Firefox and in phone browsers.
+- [ ] Our own small service worker, so the web app opens and reloads without a connection. Flutter no longer
+      caches the app itself. Until then only an open tab works offline.
 - [ ] Tests: export totals equal on-screen totals; currency conversion keeps nets summing to zero.
 
 ## Gate

@@ -1,5 +1,6 @@
 # Gate 2 of the pipeline: the same checks as /check, on every pull request and on main.
-# Branch protection refers to the two job names. Keep them, or change both places.
+# Branch protection refers to the job names. Keep them, or change both places.
+# The Ubuntu version is pinned: `ubuntu-latest` changes without a commit. Raise it on purpose.
 name: CI
 
 on:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   flutter:
     name: Format, analyze, test, web builds
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
 
@@ -41,9 +42,17 @@ jobs:
               --dart-define=SUPABASE_ANON_KEY=ci-placeholder)
           done
 
+      # Google's sign-in script would contact Google for every visitor, also without a click.
+      - name: The web apps do not load Google's sign-in script
+        run: |
+          if grep -rl 'accounts\.google\.com/gsi' apps/*/build/web; then
+            echo "These files load Google's sign-in script. See docs/decisions/0005-phase-1-packages.md."
+            exit 1
+          fi
+
   database:
     name: Migrations, RLS and privacy tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
 

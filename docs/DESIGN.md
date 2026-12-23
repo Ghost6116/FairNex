@@ -167,14 +167,14 @@ needs it. Phase 0 only needs the theme, tokens and the scaffold.
 | Status bar | not built (the OS draws it) | none |
 | Badge: Positive, Negative, Warning, Info, Neutral, Brand | `StatusBadge(label, tone)` | 4 |
 | Admin side nav | admin shell side panel using dark `AppColors` | 4 |
-| Icons (outline, 24 px, 2 px stroke) | Phase 0: Material outlined icons from the SDK; package decision in Phase 1 | 0 / 1 |
+| Icons (outline, 24 px, 2 px stroke) | Phase 0: Material outlined icons from the SDK; Phase 1: the Lucide font | 0 / 1 |
 
-**Tab icons until the icon package is chosen** (closest Material icons to M03): Groups `group`,
+**Tab icons until the Lucide font is in** (closest Material icons to M03): Groups `group`,
 Friends `person`, Activity `monitor_heart` (the pulse line), Account `tune` (the sliders). The bell is
 not a tab icon: it is a button in the header. The open tab shows the filled version, unlike Figma,
 on purpose: its highlight has a contrast of only 1.13:1 in light mode and 1.51:1 in dark mode, too
 weak to be a sign on its own. `tune` has no filled shape, so for Account the page title is the only
-sign besides colour. The icon package should solve this for all four tabs.
+sign besides colour. The change to Lucide must solve this for all four tabs.
 
 Every widget takes its words as parameters. app_ui contains no hard-coded text, and all text comes
 from the apps' ARB files. Amounts are always formatted by expense_core.
@@ -182,7 +182,11 @@ from the apps' ARB files. Amounts are always formatted by expense_core.
 ## 7. Screens
 
 Links open the frame in Figma (`node-id`). Routes are suggestions; `docs/diagrams/user_diagram.md`
-and the router decide. Phase = when the screen is built.
+and the router decide. Phase = when the screen is built; `1c` and `1e` mean slices 9 and 12, and 16 to 27,
+in `docs/phases/phase-1-core.md`.
+
+Sign-in has two steps that are not in Figma: `/welcome/email` (type the address) and `/welcome/code` (type
+the 8-digit code from the mail).
 
 ### Mobile (390 × 844)
 
@@ -271,7 +275,7 @@ Build these from the tokens and components, following the closest designed scree
 first if they are big:
 
 - Empty states, loading skeletons, error and offline banners (Phase 2 task).
-- The step after "Continue with email" (check your inbox, enter the code).
+- The two steps after "Continue with email" (section 7).
 - Join a group from an invite link (`/join/:inviteCode`), edit group, members, placeholder members,
   leave or delete a group.
 - Add expense variants: exact, percent, shares, adjust and by-item with the live "amount left" hint;
@@ -287,9 +291,9 @@ first if they are big:
 - [ ] Logo (the teal "F" square is a placeholder).
 - [ ] 16 px icons: an earlier version of this file named them, but tokens.json has only 24 and 20.
       If Figma uses them, add a token.
-- [ ] Icon package for Flutter. The Figma icons are outline icons (24 px, 2 px stroke) drawn in
-      the style of the Lucide set. Options: Material outlined icons (in the SDK) or a Lucide
-      package (ISC licence). Decide in Phase 1.
+- [x] Icons in Flutter: the official Lucide font as a file in app_ui, no package
+      (`docs/decisions/0005-phase-1-packages.md`). It comes with the sign-in screens in Phase 1. Lucide
+      has no filled icons, so the open tab then needs another sign besides colour.
 - [ ] Google and Apple sign-in buttons: the designs show neutral placeholders. The real buttons
       must follow Google's and Apple's branding rules and use their official assets.
 - [ ] Announcements in English and German: `announcements` has one `title` and `body`. Decide

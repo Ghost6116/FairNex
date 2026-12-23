@@ -5,6 +5,8 @@ before changing navigation.
 
 ## Layout (lib/)
 - `core/config` — APP_ENV, SUPABASE_URL, SUPABASE_ANON_KEY from `String.fromEnvironment`
+- `core/backend` — creates the Supabase client
+- `core/log` — the only place that writes to the console
 - `core/router` — go_router; every screen has a path; invites at `/join/:inviteCode`
 - `core/db` — Drift database (WebAssembly build on web)
 - `core/sync` — outbox, push and pull, Realtime, sync status provider
@@ -14,7 +16,10 @@ before changing navigation.
   activity, search, reports, account
 
 ## Rules
-- Screens read and write Drift through repositories. Only `core/sync` talks to Supabase.
+- Screens read and write Drift through repositories. Only `core/sync` talks to Supabase. Sign-in is the
+  one exception: `features/auth/data` and `core/backend`.
+- Log only through `core/log`: a fixed text and an error code. Never an error's own message: it can
+  contain amounts, names and email addresses.
 - Every split, balance and simplification goes through `expense_core`. No money maths in widgets.
 - Shell (`AppScaffold` in app_ui): NavigationBar under 600 px, NavigationRail from 600 px, 264 px side
   panel from 1200 px. Check all three.
@@ -26,6 +31,6 @@ before changing navigation.
   Without them the web app downloads fonts and its drawing engine from Google.
 
 ## Commands
-- Chrome: `flutter run -d chrome --dart-define-from-file=../../config/dev.json`
+- Chrome: `flutter run -d chrome --web-port=3000 --dart-define-from-file=../../config/dev.json`
 - Android emulator with a local backend: set `SUPABASE_URL` to `http://10.0.2.2:54321`
-- Tests: `flutter test` · end to end: `flutter test integration_test`
+- Tests: `flutter test` · end to end: `integration_test/`, from the last branch of phase 1 on

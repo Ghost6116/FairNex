@@ -18,7 +18,7 @@ permissions:
 jobs:
   android:
     name: Android App Bundle
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
@@ -59,6 +59,16 @@ jobs:
             "keyPassword=$KEY_PASSWORD" \
             "keyAlias=$KEY_ALIAS" \
             'storeFile=upload-keystore.jks' > apps/user_app/android/key.properties
+
+      - if: steps.guard.outputs.ready == 'true'
+        name: The backend address is https
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          case "$SUPABASE_URL" in
+            https://?*) ;;
+            *) echo "The secret SUPABASE_URL must start with https://. The app would not start."; exit 1 ;;
+          esac
 
       - if: steps.guard.outputs.ready == 'true'
         run: flutter pub get --enforce-lockfile

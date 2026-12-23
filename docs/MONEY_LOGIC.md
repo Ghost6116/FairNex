@@ -24,8 +24,8 @@ Each returns one `owed` amount per participant, and the amounts add up exactly t
 | Exact | amount per person | must add up to the total, otherwise a validation error that says how much is left |
 | Percent | basis points per person (10000 = 100%) | must add up to 10000; largest-remainder rounding |
 | Shares | integer weight per person | largest-remainder rounding over the weights |
-| Adjustment | +/- amount per person | equal split of (total - sum of adjustments), then add each adjustment; that base must not be negative |
-| Itemized | items, each with a set of people; total includes tax, tip and discounts | split each item equally among its people; spread (total - sum of items) in proportion to each person's item subtotal with largest-remainder rounding |
+| Adjustment | +/- amount per person | equal split of (total - sum of adjustments), then add each adjustment; neither that base nor a final share may be negative |
+| Itemized | items, each with a set of people; total includes tax, tip and discounts | each person's weight is the exact sum of their parts of the items (a fraction, not rounded); split the total once over these weights with largest-remainder rounding. Every item is above 0 and has at least one person |
 
 Largest remainder: ideal_i = total * w_i / W. Give each person floor(ideal_i). Hand the leftover
 units one each to the largest fractional parts; break ties by sorted member id.
@@ -36,8 +36,10 @@ Multiple payers: `paid` amounts must add up to the total, validated the same way
 For one group, in the group currency:
 
 ```
-net(member) = sum(paid) - sum(owed) + settlements received - settlements paid
+net(member) = sum(paid) - sum(owed) + settlements paid - settlements received
 ```
+
+Example: B owes A 50 and pays 50. Both nets are 0 afterwards.
 
 - Positive net means the group owes this member.
 - Currency conversion: for an expense in another currency, compute each member's net for that
@@ -61,7 +63,7 @@ net(member) = sum(paid) - sum(owed) + settlements received - settlements paid
 - One participant; the payer is the only participant (net zero).
 - Totals that do not divide evenly (1 unit split 3 ways; 100.00 split 3 ways = 33.34, 33.33, 33.33).
 - Zero total (rejected) and very large totals (10^12 minor units, on VM and web).
-- Negative adjustments; adjustments that exceed the total (rejected).
+- Negative adjustments; adjustments that exceed the total or make one share negative (rejected).
 - Currencies with exponent 0 and 3.
 - Deleting an expense after a settlement (balances change; the settlement stays).
 - Removing a member with a non-zero balance (blocked).

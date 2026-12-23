@@ -1,6 +1,6 @@
 ## What this changes
 
-<!-- One or two sentences. Link the phase task, e.g. docs/phases/phase-1-core.md, slice 1e. -->
+<!-- One or two sentences. Link the phase task, e.g. docs/phases/phase-1-core.md, slice 9. -->
 
 ## Checklist
 

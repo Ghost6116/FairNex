@@ -18,18 +18,24 @@ See `docs/diagrams/architecture.md` for the picture.
 presentation  widgets + Riverpod notifiers      (features/*/presentation)
 domain        expense_core + feature use cases  (features/*/domain)
 data          repositories -> Drift database    (features/*/data, core/db)
-sync          outbox + pull + realtime          (core/sync)  -> Supabase
+sync          outbox + push + pull + signal     (core/sync)  -> Supabase
+sign-in       Supabase Auth                     (features/auth/data, core/backend)
 ```
-Rules: widgets never call Supabase; repositories never call Supabase directly; only `core/sync`
-does. Money maths happens only in expense_core.
+- Only `core/sync` talks to Supabase, also for photos. Sign-in is the one exception: `core/backend`
+  creates the client, and `features/auth/data` requests and checks the code. A test checks the imports.
+- Widgets and all other repositories never call Supabase. Money maths happens only in expense_core.
+- Repositories return domain types, never Drift's row classes: the code generators for Riverpod and
+  freezed cannot see those.
 
 ### Folder layout (lib/)
 ```
 core/
   config/    String.fromEnvironment values (APP_ENV, SUPABASE_URL, SUPABASE_ANON_KEY)
-  router/    go_router; every screen has a path; /join/:inviteCode for invites
-  db/        Drift database and tables
-  sync/      outbox, push, pull, realtime, sync status
+  backend/   creates the Supabase client
+  log/       the only place that writes to the console: a fixed text and an error code
+  router/    go_router and the route guard; every screen has a path
+  db/        Drift database and tables; one database per user
+  sync/      outbox, push, pull, live signal, sync status
   l10n/      ARB files
   platform/  services that hide mobile-only features (OCR, contacts) behind web fallbacks
 features/
@@ -37,18 +43,40 @@ features/
     data/ domain/ presentation/
 ```
 
+## Routes and sign-in
+- `/welcome`, `/welcome/email`, `/welcome/code` and `/profile-setup` lie outside the four tabs.
+- The route guard sends a signed-out person to `/welcome`, and after sign-in back to the page they
+  wanted. Without a name and a currency they first go to `/profile-setup`.
+- There is no loading route. While the session and the database open, the address stays the same and the
+  page shows a loading or error view.
+- Invites use `/join/:inviteCode` (Phase 3).
+
 ## Sync design
-1. Every write goes to Drift first and adds a row to the `outbox` table.
-2. The sync service pushes outbox rows in order when online, then pulls rows changed since the
-   last `updated_at` cursor per table.
-3. Conflicts: last write wins per row, by server `updated_at`. Deletes are soft (`deleted_at`).
-   Settlements are append-only, so they never conflict.
-4. While a group screen is open, a Realtime subscription pulls that group's changes at once.
-5. The UI shows sync status (synced, pending n changes, offline, error with retry).
-6. Placeholder members who sign up later are merged on the server; the client pulls the result.
+The protocol, its rules and the reasons are in
+[decision 0004](decisions/0004-sync-and-write-path.md). In short:
+
+1. Every change goes to Drift first and marks its row in the `outbox` table, in one transaction.
+2. When online, the app sends what waits, each thing through one database function. An expense goes
+   together with its payers, splits and items. Then it pulls what changed.
+3. Each group has a number, `rev`, that rises with every change. It is the only cursor.
+4. The last change that reaches the server wins, for the whole expense. A deleted expense stays deleted.
+   Payments are only ever added; a wrong one is undone by a new one.
+5. While a group is open, a private signal says "group changed", without any content. The app then
+   pulls as usual.
+6. Friend requests, removing a member, leaving or deleting a group, and changing the currency of a synced
+   group need a connection.
+7. The UI shows the sync status (synced, n changes waiting, offline, error with "Try again"). A change
+   that the server rejects stays visible, marked "Not saved for the others".
+
+Each user has their own local database. Signing out empties it, after a question if changes still wait.
+An expired session deletes nothing.
 
 ## Web specifics
-- Drift on web uses its WebAssembly build (`sqlite3.wasm` and the Drift worker in `web/`).
+- **Offline:** an open tab keeps working without a connection and syncs later. Opening or reloading the
+  web app needs a connection, because Flutter no longer caches the app itself. Our own service worker
+  changes that in Phase 3.
+- Drift on web uses its WebAssembly build. `sqlite3.wasm` and the Drift worker lie in `web/` and must fit
+  the locked package versions; `check.sh` compares them (from Phase 1, slice 10).
   Follow Drift's current web setup guide.
 - Path URL strategy (no `#` in URLs); the static host must serve `index.html` for unknown paths.
 - Responsive shell: NavigationBar under 600 px, NavigationRail from 600 px, 264 px side panel from
