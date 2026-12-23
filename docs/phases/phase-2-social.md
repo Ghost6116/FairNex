@@ -16,6 +16,8 @@ Goal: the app feels complete for a real trip with friends.
       `device_tokens` table (`/new-migration`).
 - [ ] Dark mode; more languages if the owner picks any (English and German exist since phase 0, see
       MEMORY.md); RTL check.
+      On Android, list the app's languages in `res/xml/locales_config.xml`, so users can choose one
+      for FairNex in the system settings.
 - [ ] Empty states that explain the next step; skeleton loaders; friendly error messages.
 - [ ] Integration tests for comments, activity and recurring expenses.
 

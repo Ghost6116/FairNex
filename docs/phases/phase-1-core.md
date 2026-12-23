@@ -26,6 +26,8 @@ settle up, on a phone and in a browser, online or offline.
 - [ ] **1d Local database and sync**: Drift tables mirroring the server, WebAssembly setup on web,
       repositories, outbox, push then pull by `updated_at`, Realtime for the open group,
       last-write-wins, sync status indicator.
+      Android backs up app data to the user's Google account by default. Decide whether the local
+      database may be part of that (`android:allowBackup`).
 - [ ] **1e Screens**: friends list and add friend; groups list, create, edit, members, placeholder
       members; Add or Edit Expense with every split method, several payers and a live "amount
       left" hint; expense detail; group and friend balances; settle up.

@@ -6,9 +6,9 @@
 #   2. In that same environment, under "Environment secrets", add SUPABASE_ACCESS_TOKEN,
 #      SUPABASE_DB_PASSWORD and SUPABASE_PROJECT_REF. Never add these three as repository secrets:
 #      any workflow on any branch can read those without your approval.
-#   3. Settings > Environments > New environment "web": allow only the main branch, no reviewer. Add
-#      CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID there, for the same reason: whoever has that
-#      token can replace the live apps.
+#   3. Settings > Environments > "web": the first deploy creates it without any protection, so first
+#      allow only the main branch (no reviewer needed). Only then add CLOUDFLARE_API_TOKEN and
+#      CLOUDFLARE_ACCOUNT_ID there: whoever has that token can replace the live apps.
 #   4. Settings > Secrets and variables > Actions: add SUPABASE_URL and SUPABASE_ANON_KEY. These two
 #      are public: they are inside every app.
 #   5. Create three Cloudflare Pages projects (or change the deploy steps to your static host)
