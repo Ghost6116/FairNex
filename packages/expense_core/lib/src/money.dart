@@ -1,3 +1,10 @@
+/// The highest amount of one expense or payment, in minor units: 10 billion euros.
+///
+/// It is far below [Money.maxAmountMinor], so that a balance over thousands of entries still fits
+/// into [Money]. `parseAmount`, `computeSplit` and `checkPayers` refuse more, and the database has the
+/// same limit. `LedgerEntry` does not check it, because it reads what is already saved.
+const int maxEntryMinor = 1000000000000;
+
 /// An exact amount of money: integer minor units (cents, paise) plus an ISO 4217 code.
 ///
 /// Amounts are never `double`. The number of decimals of a currency is not stored here, so
@@ -10,7 +17,7 @@ final class Money {
   Money(int amountMinor, this.currency)
     // Browsers have a second zero, -0.0, which sorts below 0. Keep only the normal one.
     : amountMinor = amountMinor == 0 ? 0 : amountMinor {
-    if (!_currencyCode.hasMatch(currency)) {
+    if (!_isCurrencyCode(currency)) {
       throw ArgumentError.value(
         currency,
         'currency',
@@ -33,8 +40,6 @@ final class Money {
 
   /// The smallest amount, the negative of [maxAmountMinor].
   static const int minAmountMinor = -maxAmountMinor;
-
-  static final RegExp _currencyCode = RegExp(r'^[A-Z]{3}$');
 
   /// The amount in minor units. It can be negative or zero.
   final int amountMinor;
@@ -63,9 +68,15 @@ final class Money {
   @override
   int get hashCode => Object.hash(amountMinor, currency);
 
-  /// For logs and test output only. Text for users comes from the formatter (phase 1).
+  /// For logs and test output only. Text for users comes from `formatAmount`.
   @override
   String toString() => 'Money($amountMinor, $currency)';
+
+  // A regular expression is several times slower, and the balances of a large group need 100,000
+  // amounts.
+  static bool _isCurrencyCode(String text) =>
+      text.length == 3 &&
+      text.codeUnits.every((unit) => unit >= 0x41 && unit <= 0x5A);
 
   void _requireSameCurrency(Money other) {
     if (other.currency != currency) {

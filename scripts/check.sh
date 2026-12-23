@@ -152,6 +152,8 @@ else
       start "test and coverage: $pkg" check_money
       if command -v node >/dev/null 2>&1; then
         start "test as JavaScript: $pkg" check_money_js
+      elif [ -n "${CI:-}" ]; then
+        FAILED+=("Node.js is missing, so the money tests did not run as JavaScript")
       else
         WARNINGS+=("Node.js is not installed, so the money tests did not run as JavaScript.")
       fi
