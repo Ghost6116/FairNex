@@ -28,12 +28,15 @@ Read `docs/ARCHITECTURE.md` before changing structure, `docs/SYNC_CONTRACT.md` b
 - ML Kit OCR and the contacts picker are mobile-only; the web gets manual receipt items and invite
   links.
 - `integration_test/` holds one test per path listed in `docs/diagrams/user_diagram.md`.
-- The Dart package is `user_app`; the app id on Android and iOS is `com.fairnex.app`.
+- The Dart package is `user_app`; the app id on Android and iOS is `com.fairnex.app`. The Android test version
+  FairNex Beta is an app of its own, `com.fairnex.app.beta` (`docs/HOSTED_TEST_SETUP.md`).
 - Keep the `Roboto` font entry in `pubspec.yaml`, and build the web app with `--no-web-resources-cdn`.
   Without them the web app downloads fonts and its drawing engine from Google.
 
 ## Commands
 - Chrome: `flutter run -d chrome --web-port=3000 --dart-define-from-file=../../config/dev.json`
+- Android: every command names the app, for example `flutter run --flavor store ...` or
+  `flutter build apk --debug --flavor store`. The beta exists only as a release build with its own key.
 - Android emulator with a local backend: set `SUPABASE_URL` to `http://10.0.2.2:54321`
 - Pictures of the screens with the real fonts, to compare with the designs: set `USER_APP_PICTURES` to a
   folder outside the repo and run `flutter test test/welcome_pictures_test.dart`. New screens use

@@ -3,7 +3,7 @@
     <!-- No copy of the expenses or of the sign-in leaves the phone. Some phones still copy app data
          to a new phone with allowBackup="false", so the rules file is needed as well. -->
     <application
-        android:label="FairNex"
+        android:label="${appName}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

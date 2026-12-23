@@ -35,8 +35,48 @@ env:
   PAGES_PROJECT_LANDING: fairnex
 
 jobs:
+  # Uses no secrets, so it runs before the approval: the owner sees what they are about to approve.
+  migrations:
+    name: List what the approval will change
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # to compare with the commit before this push
+
+      - name: Show them on the page of this run
+        env:
+          BEFORE: ${{ github.event.before }} # empty when started by hand
+        run: |
+          changed=""
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-status --no-renames "$BEFORE" HEAD -- 'supabase/migrations/*.sql')
+          fi
+          {
+            echo "### Database migrations"
+            echo "Changed by this push (A new, M edited, D deleted):"
+            echo '```'
+            echo "${changed:-none found (a run that was started by hand cannot tell)}"
+            echo '```'
+            echo "All of them, oldest first. Your approval applies every file that the hosted database does not"
+            echo "have yet, also from earlier runs that were rejected or cancelled:"
+            echo '```'
+            git ls-files 'supabase/migrations/*.sql'
+            echo '```'
+            echo "Edge Functions, all replaced by your approval:"
+            echo '```'
+            functions=$(git ls-files 'supabase/functions/*/index.ts')
+            echo "${functions:-none yet}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^[MD]' <<< "$changed"; then
+            echo "::warning::A migration was edited or deleted. A database that already has it will not run it again."
+          fi
+
   database:
     name: Database migrations and Edge Functions
+    needs: migrations
     # Also when started by hand: other branches hold unreviewed migrations. The other jobs need this one.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04

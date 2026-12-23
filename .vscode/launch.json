@@ -2,12 +2,12 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "User app (phone or emulator)",
+      "name": "User app (Android)",
       "type": "dart",
       "request": "launch",
       "cwd": "${workspaceFolder}/apps/user_app",
       "program": "${workspaceFolder}/apps/user_app/lib/main.dart",
-      "args": ["--dart-define-from-file=${workspaceFolder}/config/dev.json"]
+      "args": ["--flavor", "store", "--dart-define-from-file=${workspaceFolder}/config/dev.json"]
     },
     {
       "name": "User app (Chrome)",

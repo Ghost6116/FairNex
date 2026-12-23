@@ -55,10 +55,10 @@ jobs:
           # printf writes $ and backticks as they are. Use no backslash in the passwords: in a
           # properties file it is an escape character.
           printf '%s\n' \
-            "storePassword=$STORE_PASSWORD" \
-            "keyPassword=$KEY_PASSWORD" \
-            "keyAlias=$KEY_ALIAS" \
-            'storeFile=upload-keystore.jks' > apps/user_app/android/key.properties
+            "store.storePassword=$STORE_PASSWORD" \
+            "store.keyPassword=$KEY_PASSWORD" \
+            "store.keyAlias=$KEY_ALIAS" \
+            'store.storeFile=upload-keystore.jks' > apps/user_app/android/key.properties
 
       - if: steps.guard.outputs.ready == 'true'
         name: The backend address is https, and the key is the public one
@@ -82,7 +82,7 @@ jobs:
       - if: steps.guard.outputs.ready == 'true'
         working-directory: apps/user_app
         run: |
-          flutter build appbundle --release \
+          flutter build appbundle --release --flavor store \
             --dart-define=APP_ENV=prod \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
@@ -91,7 +91,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: android-app-bundle
-          path: apps/user_app/build/app/outputs/bundle/release/app-release.aab
+          path: apps/user_app/build/app/outputs/bundle/storeRelease/app-store-release.aab
 
   ios:
     name: iOS build check
