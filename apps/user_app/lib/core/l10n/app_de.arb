@@ -6,5 +6,7 @@
   "tabActivity": "Aktivität",
   "tabAccount": "Konto",
   "pageNotFound": "Seite nicht gefunden",
-  "goToGroups": "Zu den Gruppen"
+  "goToGroups": "Zu den Gruppen",
+  "startProblemTitle": "FairNex kann nicht starten",
+  "startProblemText": "FairNex muss auf diesem Gerät Daten speichern. Erlaube das in den Einstellungen deines Browsers oder Handys und öffne FairNex dann noch einmal."
 }

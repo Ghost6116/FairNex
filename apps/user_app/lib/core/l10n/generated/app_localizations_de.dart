@@ -29,4 +29,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get goToGroups => 'Zu den Gruppen';
+
+  @override
+  String get startProblemTitle => 'FairNex kann nicht starten';
+
+  @override
+  String get startProblemText =>
+      'FairNex muss auf diesem Gerät Daten speichern. Erlaube das in den Einstellungen deines Browsers oder Handys und öffne FairNex dann noch einmal.';
 }

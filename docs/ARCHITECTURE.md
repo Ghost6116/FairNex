@@ -96,7 +96,7 @@ An expired session deletes nothing.
 | Environment | Backend | App config |
 | --- | --- | --- |
 | Local | `supabase start` (Docker) | `config/dev.json` via `--dart-define-from-file` |
-| CI | `supabase db start` for tests | placeholder defines |
+| CI | `supabase db start` for the database tests, `supabase start` for the backend tests | placeholder defines; the backend tests use the keys of their own Supabase |
 | Production | Supabase cloud project | GitHub secrets at build time |
 
 Add a staging project later if you need one; the workflows only need new secrets.

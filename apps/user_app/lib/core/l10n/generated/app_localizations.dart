@@ -136,6 +136,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to Groups'**
   String get goToGroups;
+
+  /// Title of the page that is shown instead of the app when the device lets it save nothing
+  ///
+  /// In en, this message translates to:
+  /// **'FairNex cannot start'**
+  String get startProblemTitle;
+
+  /// Says what to do when the device lets the app save nothing
+  ///
+  /// In en, this message translates to:
+  /// **'FairNex needs to save data on this device. Allow it in the settings of your browser or phone, then open FairNex again.'**
+  String get startProblemText;
 }
 
 class _AppLocalizationsDelegate

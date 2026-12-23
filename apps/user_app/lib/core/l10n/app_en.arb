@@ -27,5 +27,13 @@
   "goToGroups": "Go to Groups",
   "@goToGroups": {
     "description": "Button on the page-not-found screen. Opens the Groups page"
+  },
+  "startProblemTitle": "FairNex cannot start",
+  "@startProblemTitle": {
+    "description": "Title of the page that is shown instead of the app when the device lets it save nothing"
+  },
+  "startProblemText": "FairNex needs to save data on this device. Allow it in the settings of your browser or phone, then open FairNex again.",
+  "@startProblemText": {
+    "description": "Says what to do when the device lets the app save nothing"
   }
 }

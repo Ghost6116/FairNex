@@ -37,7 +37,7 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
       settings, sign-in by password closed on the server.
 - [x] **7** Base of the app: testable start, `android.permission.INTERNET` for release builds, https check,
       no Android backup, one log function, fixed Chrome ports, CI job "Android debug build".
-- [ ] **8** Sign-in data layer: encrypted session on phones, link filter, tested with the real code mail
+- [x] **8** Sign-in data layer: encrypted session on phones, link filter, tested with the real code mail
       of the local Supabase, CI job "Backend tests".
 - [ ] **9** Icon font, logo widget, then the welcome, email and code screens with the route guard
       (Foundations, M01, W01).

@@ -39,7 +39,7 @@ jobs:
             (cd "$app" && flutter build web --release --no-web-resources-cdn \
               --dart-define=APP_ENV=ci \
               --dart-define=SUPABASE_URL=http://localhost:54321 \
-              --dart-define=SUPABASE_ANON_KEY=ci-placeholder)
+              --dart-define=SUPABASE_ANON_KEY=sb_publishable_ci_placeholder)
           done
 
       # Google's sign-in script would contact Google for every visitor, also without a click.
@@ -70,6 +70,33 @@ jobs:
         run: |
           supabase db lint --level warning --fail-on error
           supabase db advisors --type security --fail-on warn
+
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.7.0
+
+      - run: flutter pub get --enforce-lockfile
+
+      # Only what the app needs. The output holds the keys of this throw-away Supabase.
+      - name: Start Supabase
+        run: |
+          supabase start --agent no > /dev/null \
+            -x studio,postgres-meta,edge-runtime,imgproxy,logflare,vector,storage-api,realtime
+
+      - name: Sign in with real mails and codes
+        run: bash scripts/test_backend.sh
 
   android:
     name: Android debug build

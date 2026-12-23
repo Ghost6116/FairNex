@@ -61,13 +61,19 @@ jobs:
             'storeFile=upload-keystore.jks' > apps/user_app/android/key.properties
 
       - if: steps.guard.outputs.ready == 'true'
-        name: The backend address is https
+        name: The backend address is https, and the key is the public one
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           case "$SUPABASE_URL" in
             https://?*) ;;
             *) echo "The secret SUPABASE_URL must start with https://. The app would not start."; exit 1 ;;
+          esac
+          # Whatever is in there ends up in the app, where everybody can read it.
+          case "$SUPABASE_ANON_KEY" in
+            sb_publishable_?*) ;;
+            *) echo "The secret SUPABASE_ANON_KEY must be the publishable key (sb_publishable_...)."; exit 1 ;;
           esac
 
       - if: steps.guard.outputs.ready == 'true'

@@ -104,7 +104,12 @@ check_money() {
 # In a browser an int is a JavaScript number, so the money tests also run as JavaScript.
 check_money_js() { cd packages/expense_core && dart test -p node; }
 
-check_flutter_tests() { cd "$1" && flutter test --no-pub; }
+# Four files at a time per package: more would need more memory than a normal laptop has free.
+check_flutter_tests() { (cd "$1" && flutter test --no-pub --concurrency=4); }
+
+# The second one tests the sign-in against the local Supabase. It waits for the first: both use the same
+# build folder.
+check_user_app_and_backend() { check_flutter_tests apps/user_app && bash scripts/test_backend.sh; }
 
 # One after the other: the tests add pgTAP for a moment, and the lint would read that too.
 check_database() {
@@ -112,6 +117,12 @@ check_database() {
   supabase db lint --level warning --fail-on error || return 1
   supabase db advisors --type security --fail-on warn
 }
+
+has_local_supabase() {
+  [ "$RUN_DB" = 1 ] && command -v supabase >/dev/null 2>&1 && supabase status >/dev/null 2>&1
+}
+HAS_SUPABASE=0
+has_local_supabase && HAS_SUPABASE=1
 
 start "secret keys" check_secrets
 
@@ -144,6 +155,8 @@ else
       else
         WARNINGS+=("Node.js is not installed, so the money tests did not run as JavaScript.")
       fi
+    elif [ "$pkg" = apps/user_app ] && [ "$HAS_SUPABASE" = 1 ]; then
+      start "test: $pkg, also with the local Supabase" check_user_app_and_backend
     else
       start "test: $pkg" check_flutter_tests "$pkg"
     fi
@@ -160,10 +173,10 @@ fi
 if [ "$RUN_DB" = 1 ] && ls supabase/migrations/*.sql >/dev/null 2>&1; then
   if [ ! -f supabase/config.jsonc ] && [ ! -f supabase/config.json ] && [ ! -f supabase/config.toml ]; then
     FAILED+=("there are migrations but no Supabase config file")
-  elif command -v supabase >/dev/null 2>&1 && supabase status >/dev/null 2>&1; then
+  elif [ "$HAS_SUPABASE" = 1 ]; then
     start "database tests" check_database
   else
-    WARNINGS+=("Local Supabase is not running, so the RLS tests did not run. Start it with: supabase start")
+    WARNINGS+=("Local Supabase is not running, so the RLS and backend tests did not run. Start it with: supabase start")
   fi
 fi
 

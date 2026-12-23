@@ -20,10 +20,8 @@ abstract final class AppConfig {
 /// Stops the start of the app when [url] is no address that this build may talk to.
 ///
 /// A release build needs https, except for a backend on the same device: neither Android nor iOS
-/// checks that for the connections of a Flutter app. Other builds may also use http, or no backend.
+/// checks that for the connections of a Flutter app. Other builds may also use http.
 void checkSupabaseUrl(String url, {required bool isRelease}) {
-  if (url.isEmpty && !isRelease) return;
-
   final uri = Uri.tryParse(url);
   final isAllowed =
       uri != null &&
@@ -38,7 +36,23 @@ void checkSupabaseUrl(String url, {required bool isRelease}) {
 
   // Without the value: it could be the key, put into the wrong setting.
   throw StateError(
-    'SUPABASE_URL is missing or not allowed. A release build needs an https address. '
-    'Pass it with --dart-define or --dart-define-from-file.',
+    'SUPABASE_URL is missing or not allowed. A release build needs an https address. $_howToSet',
   );
 }
+
+/// Stops the start of the app when the [key] is not a publishable one.
+///
+/// The secret key stands right next to it in Supabase, and it would open the whole database to everybody
+/// who has the app.
+void checkSupabaseKey(String key) {
+  if (key.startsWith('sb_publishable_') && !key.contains(RegExp(r'\s'))) return;
+
+  // Without the value: it could be the secret one.
+  throw StateError(
+    'SUPABASE_ANON_KEY is missing or not a publishable key (sb_publishable_...). $_howToSet',
+  );
+}
+
+const _howToSet =
+    'Copy config/dev.example.json to config/dev.json, fill it in, and start the app with '
+    '--dart-define-from-file=../../config/dev.json';

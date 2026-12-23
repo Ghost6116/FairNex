@@ -1,0 +1,309 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:user_app/core/log/app_log.dart';
+import 'package:user_app/features/auth/data/account_note_store.dart';
+import 'package:user_app/features/auth/domain/account_state.dart';
+import 'package:user_app/features/auth/domain/auth_repository.dart';
+import 'package:user_app/features/auth/domain/sign_in_failure.dart';
+
+/// Signs in with Supabase Auth.
+///
+/// The note on the device decides who is signed in. The session only decides whether that person can
+/// sync, and it counts only when it belongs to the same person.
+class SupabaseAuthRepository implements AuthRepository {
+  SupabaseAuthRepository._(
+    this._auth,
+    this._notes,
+    this._emptyLocalData,
+    Stream<String> endedSessions,
+  ) {
+    _endedSessions = endedSessions.listen(_onSessionEnded);
+  }
+
+  /// Finishes interrupted sign-outs, finds out who uses this device and then watches the session.
+  ///
+  /// Call it right after the start of [auth]. [endedSessions] are the refresh tokens of sessions that
+  /// the server has ended. [emptyLocalData] empties what the device has stored for a user id.
+  /// Fails when the device cannot say who uses it.
+  static Future<SupabaseAuthRepository> open({
+    required GoTrueClient auth,
+    required Stream<String> endedSessions,
+    required AccountNoteStore notes,
+    required Future<void> Function(String userId) emptyLocalData,
+  }) async {
+    final repository = SupabaseAuthRepository._(
+      auth,
+      notes,
+      emptyLocalData,
+      endedSessions,
+    );
+    await repository._start();
+    return repository;
+  }
+
+  /// How long another tab needs at most between its new session and its note.
+  static const _noteDelay = Duration(seconds: 1);
+
+  final GoTrueClient _auth;
+  final AccountNoteStore _notes;
+  final Future<void> Function(String userId) _emptyLocalData;
+
+  AccountState? _current;
+  final _changes = StreamController<AccountState>.broadcast();
+  final _emptying = <String, Future<void>>{};
+
+  late final StreamSubscription<String> _endedSessions;
+  StreamSubscription<AuthState>? _sessionChanges;
+  AppLifecycleListener? _lifecycle;
+  Timer? _secondLook;
+
+  @override
+  AccountState get current => _current!;
+
+  @override
+  Stream<AccountState> watch() => _changes.stream;
+
+  @override
+  String? get email => switch (_current) {
+    SignedIn(canSync: true) => _auth.currentUser?.email,
+    _ => null,
+  };
+
+  Future<void> _start() async {
+    for (final userId in (await _notes.read()).toEmpty) {
+      await _finishSignOut(userId);
+    }
+
+    if (_hasForeignSession(await _notes.read())) {
+      // Perhaps another tab is signing in right now. If not, the session survived a sign-out or a
+      // new installation on an iPhone, or a sign-in was interrupted.
+      await Future<void>.delayed(_noteDelay);
+      await _lockIf(_hasForeignSession);
+      if (_hasForeignSession(await _notes.read())) unawaited(_endSession());
+    }
+    _show(await _notes.read());
+
+    // Without onError, a lost connection would count as an error that nothing catches. The session
+    // stays in that case, so there is nothing to do.
+    _sessionChanges = _auth.onAuthStateChange.listen(
+      (_) => _onSessionChange(),
+      onError: (Object _) {},
+    );
+    _lifecycle = AppLifecycleListener(onResume: _look);
+  }
+
+  bool _hasForeignSession(AccountNote note) {
+    final user = _auth.currentUser;
+    return user != null && user.id != note.userId;
+  }
+
+  /// Other tabs share the session. A sign-in there can arrive before its note, and a sign-out comes
+  /// without a reason. So this never signs out by itself, which would also sign out the other tab.
+  void _onSessionChange() {
+    unawaited(_look());
+    _secondLook?.cancel();
+    _secondLook = Timer(_noteDelay, _look);
+  }
+
+  Future<void> _look() async {
+    try {
+      _show(await _notes.read());
+    } catch (error, stackTrace) {
+      logProblem(
+        'The note who uses this device could not be read',
+        code: '${error.runtimeType}',
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  void _show(AccountNote note, {bool endedByServer = false}) {
+    final account = switch (note.userId) {
+      final userId? => SignedIn(
+        userId,
+        canSync: _auth.currentUser?.id == userId,
+      ),
+      // A later look must not forget the reason.
+      null when _current is SignedOut => _current!,
+      null => SignedOut(endedByServer: endedByServer),
+    };
+    if (account == _current) return;
+    _current = account;
+    _changes.add(account);
+  }
+
+  Future<void> _onSessionEnded(String refreshToken) async {
+    // Read at once: Supabase forgets the session as soon as it has the answer.
+    final session = _auth.currentSession;
+    if (session == null || session.refreshToken != refreshToken) return;
+    final userId = session.user.id;
+    await _lockIf((note) => note.userId == userId, endedByServer: true);
+  }
+
+  /// Signs the person out without a mark: their data stays for their next sign-in.
+  Future<void> _lockIf(
+    bool Function(AccountNote note) condition, {
+    bool endedByServer = false,
+  }) async {
+    try {
+      final note = await _notes.update(
+        (note) => condition(note) ? note.locked() : note,
+      );
+      _show(note, endedByServer: endedByServer);
+    } catch (error, stackTrace) {
+      logProblem(
+        'The note who uses this device could not be saved',
+        code: '${error.runtimeType}',
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  @override
+  Future<void> requestCode(String email) => _withFailures(
+    () => _auth.signInWithOtp(email: email.trim(), shouldCreateUser: true),
+    whenInvalid: SignInProblem.invalidEmail,
+  );
+
+  @override
+  Future<void> confirmCode({required String email, required String code}) =>
+      _withFailures(() async {
+        final response = await _auth.verifyOTP(
+          email: email.trim(),
+          token: code.trim(),
+          type: OtpType.email,
+        );
+        final userId = response.session!.user.id;
+        try {
+          // If the last sign-out of this person is not finished, it ends here and not in their new data.
+          await _finishSignOut(userId);
+          _show(await _notes.update((note) => note.signedIn(userId)));
+        } catch (_) {
+          // The session is saved already, but nobody is signed in.
+          await _endSession();
+          rethrow;
+        }
+      }, whenInvalid: SignInProblem.wrongOrExpiredCode);
+
+  @override
+  Future<void> signOut({bool everywhere = false}) async {
+    final account = current;
+    if (account is! SignedIn) return;
+    final userId = account.userId;
+
+    // From here on, every start of the app finishes the rest.
+    await _withFailures(
+      () async => _show(await _notes.update((note) => note.signedOut(userId))),
+    );
+    // The sign-in page is visible now, so the data must not wait for a server that does not answer.
+    final emptying = _finishSignOut(userId);
+
+    SignInFailure? othersStaySignedIn;
+    if (everywhere) {
+      try {
+        await _withFailures(() => _endAllSessions(userId));
+      } on SignInFailure catch (failure) {
+        othersStaySignedIn = failure;
+      }
+    }
+    final user = _auth.currentUser;
+    final now = current;
+    // Perhaps the same person has signed in again meanwhile. Then this is their new session.
+    final isBack = now is SignedIn && now.userId == userId;
+    if (!isBack && (user == null || user.id == userId)) await _endSession();
+    await emptying;
+    if (othersStaySignedIn != null) throw othersStaySignedIn;
+  }
+
+  /// Asks the server directly: `signOut` of the library hides when the server refuses.
+  Future<void> _endAllSessions(String userId) async {
+    final session = await _auth.getSession(); // Renews an expired one.
+    if (session?.user.id != userId) {
+      throw const SignInFailure(SignInProblem.unknown);
+    }
+    Future<void> end(Session session) =>
+        _auth.admin.signOut(session.accessToken, scope: SignOutScope.global);
+    try {
+      await end(session!);
+    } on AuthException catch (error) {
+      // When the clock of the device is behind, an expired session looks valid here.
+      final isRefused = const ['401', '403'].contains(error.statusCode);
+      final isSame =
+          _auth.currentSession?.refreshToken == session!.refreshToken;
+      if (!isRefused || !isSame) rethrow;
+      final renewed = await _auth.refreshSession();
+      await end(renewed.session!);
+    }
+  }
+
+  /// Ends the session of this device. The device forgets it first, so this also works offline.
+  Future<void> _endSession() async {
+    try {
+      await _auth.signOut();
+    } catch (error, stackTrace) {
+      logProblem(
+        'The server does not know about a sign-out',
+        code: '${error.runtimeType}',
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Empties the local data of [userId] if a sign-out has left a mark, and removes the mark.
+  ///
+  /// Whoever asks while that is running waits for the same one. A second one could finish later, in
+  /// the new data of the person.
+  Future<void> _finishSignOut(String userId) =>
+      _emptying[userId] ??= _empty(userId).whenComplete(() {
+        _emptying.remove(userId);
+      });
+
+  Future<void> _empty(String userId) async {
+    try {
+      if (!(await _notes.read()).toEmpty.contains(userId)) return;
+      await _emptyLocalData(userId);
+      await _notes.update((note) => note.emptied(userId));
+    } catch (error, stackTrace) {
+      // The mark stays, so the next start tries again.
+      logProblem(
+        'The data of a signed-out person could not be emptied',
+        code: '${error.runtimeType}',
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Turns every error of [action] into a [SignInFailure] without personal data.
+  Future<void> _withFailures(
+    Future<void> Function() action, {
+    SignInProblem whenInvalid = SignInProblem.unknown,
+  }) async {
+    try {
+      await action();
+    } on SignInFailure {
+      rethrow;
+    } catch (error, stackTrace) {
+      final problem = switch (error) {
+        // Supabase uses this one for every request without an answer. An answer has a status.
+        AuthRetryableFetchException(statusCode: null) => SignInProblem.offline,
+        AuthException(statusCode: '429') => SignInProblem.tooManyRequests,
+        AuthException(code: 'otp_expired') => SignInProblem.wrongOrExpiredCode,
+        AuthException(code: 'validation_failed' || 'email_address_invalid') =>
+          whenInvalid,
+        _ => SignInProblem.unknown,
+      };
+      Error.throwWithStackTrace(SignInFailure(problem), stackTrace);
+    }
+  }
+
+  /// Stops watching. Only tests need it: the app keeps the repository until it ends.
+  void dispose() {
+    unawaited(_endedSessions.cancel());
+    unawaited(_sessionChanges?.cancel());
+    _lifecycle?.dispose();
+    _secondLook?.cancel();
+    unawaited(_changes.close());
+  }
+}

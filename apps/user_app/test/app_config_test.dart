@@ -37,7 +37,6 @@ void main() {
 
   group('a debug or profile build', () {
     for (final url in [
-      '', // The app shell runs without a backend.
       'http://10.0.2.2:54321',
       'http://192.168.0.10:54321',
       'https://abc.supabase.co',
@@ -45,12 +44,11 @@ void main() {
       test('accepts "$url"', () => check(url, isRelease: false));
     }
 
-    test('refuses something that is no address', () {
-      expect(
-        () => check('abc.supabase.co', isRelease: false),
-        throwsStateError,
-      );
-    });
+    for (final url in ['', 'abc.supabase.co']) {
+      test('refuses "$url"', () {
+        expect(() => check(url, isRelease: false), throwsStateError);
+      });
+    }
   });
 
   test('the error names the setting but not its value', () {
@@ -67,5 +65,47 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('only a publishable key is accepted', () {
+    checkSupabaseKey('sb_publishable_made_up');
+
+    for (final key in [
+      '',
+      ' ',
+      'sb_publishable_made_up ',
+      'sb_${'secret'}_made_up',
+      // The older keys: the public and the secret one look alike.
+      'eyJhbGciOiJIUzI1NiJ9.made-up.made-up',
+    ]) {
+      expect(
+        () => checkSupabaseKey(key),
+        throwsA(
+          isA<StateError>().having(
+            (error) => key.trim().isEmpty || !'$error'.contains(key),
+            'text without the key',
+            isTrue,
+          ),
+        ),
+      );
+    }
+  });
+
+  test('both errors say what to do', () {
+    for (final (setting, start) in [
+      ('SUPABASE_URL', () => check('', isRelease: false)),
+      ('SUPABASE_ANON_KEY', () => checkSupabaseKey('')),
+    ]) {
+      expect(
+        start,
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'text',
+            allOf(contains(setting), contains('config/dev.example.json')),
+          ),
+        ),
+      );
+    }
   });
 }
