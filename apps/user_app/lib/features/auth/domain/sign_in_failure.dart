@@ -3,7 +3,7 @@ enum SignInProblem {
   /// The server did not answer.
   offline,
 
-  /// The server does not accept the email address.
+  /// This is not an email address, or the server does not accept it.
   invalidEmail,
 
   /// The code is wrong, too old or already used. The server does not tell which.

@@ -25,6 +25,12 @@ void main() {
     });
   }
 
+  test('the colours of the logo match tokens.json', () {
+    final logo = tokens.child('color').child('logo').values;
+
+    expect(AppColors.logoMintStrong, _colorFrom(logo['logo/mint-strong']));
+  });
+
   test('text styles match tokens.json', () {
     final typography = tokens.child('typography');
     final design = typography.child('styles');

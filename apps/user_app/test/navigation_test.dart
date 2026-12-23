@@ -13,13 +13,6 @@ import 'package:user_app/features/groups/presentation/groups_screen.dart';
 import 'support/open_app.dart';
 
 void main() {
-  String currentUrl(WidgetTester tester) =>
-      GoRouter.of(tester.element(find.byType(Scaffold).first))
-          .routerDelegate
-          .currentConfiguration
-          .uri
-          .toString();
-
   final navigation = find.byWidgetPredicate(
     (widget) => widget is NavigationBar || widget is NavigationRail,
   );

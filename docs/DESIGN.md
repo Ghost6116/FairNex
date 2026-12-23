@@ -21,6 +21,8 @@ tests that compare code values with `docs/design/tokens.json`.
   - **Mobile app**: 15 screens, 390 × 844
   - **Web app + Admin**: two sections, the user web app (13 screens) and FairNex Admin
     (14 screens), all 1440 × 960
+- Pictures of all 42 screens, of the Foundations page and of the logo board (PNG, 2x, exported on
+  23 Dec 2026) are in the owner's folder, not in this public repo. Look there before any Figma call.
 - Colour variables: collection `FairNex colors` (light) and `FairNex colors (dark)`. The Starter
   plan allows one mode per collection, so dark is a second collection with the same names.
 - Font: **Plus Jakarta Sans** (SIL Open Font License 1.1).
@@ -66,6 +68,11 @@ Names are the Figma variable names. The Flutter column is the suggested mapping.
 buttons, selected chips and the tab highlight), `onError` = bg/surface, `errorContainer` =
 status/negative-bg, every other surface level = bg/surface.
 
+The logo has colours of its own, the same in light and dark mode. All but one equal a token above, so
+only that one was added: `logo/mint-strong` `#14B8A6`, `AppColors.logoMintStrong`. The others that the
+apps use are `logo/teal` (light brand/primary), `logo/white` (light brand/on-primary) and `logo/mint`
+(dark brand/primary).
+
 ### Contrast (WCAG 2.2)
 
 - Every text colour meets 4.5:1 on surface, canvas and muted, with one exception: light
@@ -95,6 +102,7 @@ One family, four weights: 400, 500, 600, 700. Sizes are logical pixels.
 | Label | 12 / 16 | 600 | 0.2 | Tabs, badges, table headers | `labelSmall` |
 | Amount/Large | 36 / 44 | 700 | -0.8 | Main amount on a screen | `AppTypography.amountLarge` |
 | Amount/Medium | 20 / 26 | 700 | -0.3 | Amounts on cards | `AppTypography.amountMedium` |
+| Body/Strong with tabular figures | 15 / 22 | 600 | 0 | Amounts in lists | `AppTypography.amountSmall` |
 
 - Bundle the font in `packages/app_ui/lib/assets/fonts/` (static TTFs for 400/500/600/700 plus
   `OFL.txt`). Each app's pubspec also declares a `Roboto` family that points at it, because Flutter
@@ -121,8 +129,12 @@ One family, four weights: 400, 500, 600, 700. Sizes are logical pixels.
   start at 20 px.
 - **Sizes**: large button 48 · small button 36 · chip 36 · field box 52 · list row 64 ·
   settings row 52 · app bar 56 · bottom nav 84 (with safe area; in Flutter 64 plus the safe area) ·
-  side panel 264 · FAB 60 · icon button 40 · icons 24 (20 when small), 2 px stroke ·
-  avatar 40 (32, 72, 96).
+  side panel 264 · FAB 60 · icon button 40 · icons 24 (20 when small, also in small buttons), 2 px
+  stroke · avatar 40 (32, 72, 96).
+- **Forms (M02, W01)**: label, 6 px, field box, 6 px, help or error. 16 px between two fields.
+- **Keyboard focus**: buttons get a ring in `brand/primary`, 2 px wide, with a gap of 2 px. Fields get their
+  2 px outline. The ring is our choice, no picture shows a focus. Material only tints the button, with a
+  contrast of about 1.2:1.
 - **Elevation**: almost flat. Only the FAB (0/8/20, teal at 32%) and dialogs (0/24/48, near-black
   at 18%) cast shadows. Cards use `border/subtle` instead of shadows.
 
@@ -138,13 +150,15 @@ One family, four weights: 400, 500, 600, 700. Sizes are logical pixels.
   (Phase 3). On phones, Search is in the Groups header and Reports is in Account.
 - On wide screens, Create group, Add expense and Settle up open as dialogs over the current page
   (W05, W07, W09). On phones they are full screens (M05, M08, M10).
+- Forms that fill a page have 24 px at the sides and the main button at the bottom (M01, M02). On tablets
+  they stay in the middle, at most 480 px wide. The 480 is our choice: no tablet is designed.
 - Admin: desktop-first, must still work at 1024 px. The admin side panel uses the **dark** colour
   set on a light page, so the admin app never looks like the user app.
 
 ## 6. Components → Flutter
 
 Figma components live on the Foundations page. Build each one in `app_ui` in the phase that first
-needs it. Phase 0 only needs the theme, tokens and the scaffold.
+needs it.
 
 | Figma component | Flutter (`packages/app_ui`) | Phase |
 | --- | --- | --- |
@@ -152,7 +166,7 @@ needs it. Phase 0 only needs the theme, tokens and the scaffold.
 | Text styles | `AppTypography` + `TextTheme` | 0 |
 | Button: Primary, Secondary, Ghost, Danger × Large, Small | `FilledButton`, `FilledButton.tonal`, `OutlinedButton` (border/strong), danger style helper; heights 48/36 | 0 (themes) |
 | Chip: Default, Selected | `ChoiceChip` / `FilterChip` theme | 0 (theme) |
-| Text field | `InputDecorationTheme`: filled `bg/muted`, 1 px `border/strong`, radius 14. The label above the box needs a small widget | 0 (theme), 1 (label) |
+| Text field | `LabeledField`: label above the box, help or error below. The box comes from `InputDecorationTheme`: filled `bg/muted`, 1 px `border/strong`, radius 14 | 0 (theme), 1 |
 | Switch | `Switch`; its colours come from the `ColorScheme` | 0 (theme) |
 | App bar | `AppBarTheme`: 56 high, canvas colour, Title/Medium. For sub-pages. The four tab pages use `TabAppBar` in user_app: Title/Large, always on the left | 0 |
 | Bottom nav | `NavigationBarTheme` inside `AppScaffold`; indicator `primary-container`; icon and label of the open tab `on-container` | 0 |
@@ -167,14 +181,28 @@ needs it. Phase 0 only needs the theme, tokens and the scaffold.
 | Status bar | not built (the OS draws it) | none |
 | Badge: Positive, Negative, Warning, Info, Neutral, Brand | `StatusBadge(label, tone)` | 4 |
 | Admin side nav | admin shell side panel using dark `AppColors` | 4 |
-| Icons (outline, 24 px, 2 px stroke) | Phase 0: Material outlined icons from the SDK; Phase 1: the Lucide font | 0 / 1 |
+| Icons (outline, 24 px, 2 px stroke) | `AppIcons`: the Lucide font, named by meaning | 1 |
+| Logo: Tile, Light tile, Plain | `FairNexLogo(size, style)` | 1 |
+| none: button that is working | `ProgressButton`: a ring instead of the words, same size | 1 |
+| none: page with a form | `FormFrame` (section 5) | 1 |
 
-**Tab icons until the Lucide font is in** (closest Material icons to M03): Groups `group`,
-Friends `person`, Activity `monitor_heart` (the pulse line), Account `tune` (the sliders). The bell is
-not a tab icon: it is a button in the header. The open tab shows the filled version, unlike Figma,
-on purpose: its highlight has a contrast of only 1.13:1 in light mode and 1.51:1 in dark mode, too
-weak to be a sign on its own. `tune` has no filled shape, so for Account the page title is the only
-sign besides colour. The change to Lucide must solve this for all four tabs.
+**Icons** are decided: the official Lucide font, as a file in app_ui
+(`docs/decisions/0005-phase-1-packages.md`). Two of them differ from the pictures: "Sign out" has its
+own icon instead of the lock in M14, and Lucide's bin now has two lines. Icons that no picture shows
+yet: sync, offline, warning, info.
+
+**Logo** is decided: A, "Even split", a coin cut into two equal halves. Rules from the logo board: at
+least 16 px with a tile and 24 px without one, a quarter of its size free around it, never stretched,
+turned, recoloured or with a shadow. Tile on light and dark pages, Light tile on teal, Plain only on
+light backgrounds. The name next to it is text: "FairNex", in near-black (white on teal).
+
+**The four tabs still have Material icons** (closest to M03): Groups `group`, Friends `person`, Activity
+`monitor_heart` (the pulse line), Account `tune` (the sliders). The bell is not a tab icon: it is a
+button in the header. The open tab shows the filled version, unlike Figma, on purpose: its highlight
+has a contrast of only 1.13:1 in light mode and 1.51:1 in dark mode, too weak to be a sign on its own.
+`tune` has no filled shape, so for Account the page title is the only sign besides colour. Lucide has no
+filled icons at all, so the tabs change to `AppIcons` together with another sign for the open tab
+(slice 13 in `docs/phases/phase-1-core.md`).
 
 Every widget takes its words as parameters. app_ui contains no hard-coded text, and all text comes
 from the apps' ARB files. Amounts are always formatted by expense_core.
@@ -186,7 +214,18 @@ and the router decide. Phase = when the screen is built; `1c` and `1e` mean slic
 in `docs/phases/phase-1-core.md`.
 
 Sign-in has two steps that are not in Figma: `/welcome/email` (type the address) and `/welcome/code` (type
-the 8-digit code from the mail).
+the 8-digit code from the mail). How the app differs from M01 and W01:
+
+- W01 starts at 1200 px, because its panel alone is 640 px wide. Below that, tablets included, the app
+  shows M01, in the middle and at most 480 px wide.
+- W01 has the email field in its card, so `/welcome` and `/welcome/email` look the same there.
+- The mail holds a code, so no text speaks of a link.
+- The people in the sample card are our own, and the card is marked "Example".
+- The panel does not say "Works offline", but that FairNex keeps working without a connection. In a browser
+  only an open tab does (`docs/ARCHITECTURE.md`, "Web specifics").
+- The open language is underlined. The pictures show no difference.
+- The teal panel keeps its light colours in dark mode. No dark W01 is designed.
+- The Google and Apple buttons, the "or" line and the line about terms are left out until they work.
 
 ### Mobile (390 × 844)
 
@@ -275,7 +314,7 @@ Build these from the tokens and components, following the closest designed scree
 first if they are big:
 
 - Empty states, loading skeletons, error and offline banners (Phase 2 task).
-- The two steps after "Continue with email" (section 7).
+- The two steps after "Continue with email". Built in slice 9 from the tokens and from M02 (section 7).
 - Join a group from an invite link (`/join/:inviteCode`), edit group, members, placeholder members,
   leave or delete a group.
 - Add expense variants: exact, percent, shares, adjust and by-item with the live "amount left" hint;
@@ -284,16 +323,15 @@ first if they are big:
 - In-app: report content, contact us, announcement banner placement, update-required and
   maintenance screens, delete-account flow (Phase 4); support and donation screen (Phase 5).
 - Admin: what a viewer sees (hidden modules), the deletion-request dialog, legal data requests.
-- App icon, splash screen and logo. The "F" mark is a placeholder.
+- Splash screen. The app icon is on the logo board, but the apps still ship Flutter's own icon.
 
 ## 10. Open design questions
 
-- [ ] Logo (the teal "F" square is a placeholder).
+- [x] Logo: A, "Even split" (section 6).
 - [ ] 16 px icons: an earlier version of this file named them, but tokens.json has only 24 and 20.
       If Figma uses them, add a token.
-- [x] Icons in Flutter: the official Lucide font as a file in app_ui, no package
-      (`docs/decisions/0005-phase-1-packages.md`). It comes with the sign-in screens in Phase 1. Lucide
-      has no filled icons, so the open tab then needs another sign besides colour.
+- [x] Icons in Flutter: the official Lucide font as a file in app_ui, no package (section 6).
+- [ ] The sign for the open tab besides colour, once the tabs have Lucide icons (section 6).
 - [ ] Google and Apple sign-in buttons: the designs show neutral placeholders. The real buttons
       must follow Google's and Apple's branding rules and use their official assets.
 - [ ] Announcements in English and German: `announcements` has one `title` and `body`. Decide

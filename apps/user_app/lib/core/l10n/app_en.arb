@@ -32,8 +32,213 @@
   "@startProblemTitle": {
     "description": "Title of the page that is shown instead of the app when the device lets it save nothing"
   },
-  "startProblemText": "FairNex needs to save data on this device. Allow it in the settings of your browser or phone, then open FairNex again.",
+  "startProblemText": "FairNex needs to save data on this device. If it is open in another tab, close that tab first. Otherwise allow saving data in the settings of your browser or phone. Then open FairNex again.",
   "@startProblemText": {
     "description": "Says what to do when the device lets the app save nothing"
+  },
+  "owesYou": "owes you",
+  "@owesYou": {
+    "description": "Small text above an amount that the person next to it owes the user"
+  },
+  "youOwe": "you owe",
+  "@youOwe": {
+    "description": "Small text above an amount that the user owes the person next to it"
+  },
+  "languageName": "English",
+  "@languageName": {
+    "description": "Name of this language in the language itself, for the choice of the language"
+  },
+  "welcomeTagline": "Split bills. Stay friends.",
+  "@welcomeTagline": {
+    "description": "Slogan on the first page, below the name of the app"
+  },
+  "welcomeHeadline": "Split bills.\nStay friends.",
+  "@welcomeHeadline": {
+    "description": "The slogan as a large headline with a line break. Wide windows only"
+  },
+  "welcomeAbout": "Track shared costs with friends, flatmates and trips. When the connection drops, FairNex keeps working and syncs later.",
+  "@welcomeAbout": {
+    "description": "Says next to the sign-in what the app does. Wide windows only. In a browser only an open tab works offline, so it does not promise more"
+  },
+  "welcomePointExact": "Exact splits, down to the cent",
+  "@welcomePointExact": {
+    "description": "One of three advantages next to the sign-in"
+  },
+  "welcomePointOffline": "Keeps working without a connection, syncs later",
+  "@welcomePointOffline": {
+    "description": "One of three advantages next to the sign-in"
+  },
+  "welcomePointLanguages": "In English and German",
+  "@welcomePointLanguages": {
+    "description": "One of three advantages next to the sign-in"
+  },
+  "welcomeLicense": "Free and open source · AGPL-3.0",
+  "@welcomeLicense": {
+    "description": "At the bottom of the panel next to the sign-in. AGPL-3.0 is the name of the licence"
+  },
+  "exampleBadge": "Example",
+  "@exampleBadge": {
+    "description": "Marks the card with made-up people and amounts on the first page"
+  },
+  "exampleDescription": "Example: a list that shows who owes whom",
+  "@exampleDescription": {
+    "description": "Screen readers say this instead of the made-up people and amounts"
+  },
+  "exampleName1": "Alex",
+  "@exampleName1": {
+    "description": "Made-up person on the example card"
+  },
+  "exampleGroup1": "Weekend away",
+  "@exampleGroup1": {
+    "description": "Made-up group of the first person on the example card"
+  },
+  "exampleAmount1": "€18.50",
+  "@exampleAmount1": {
+    "description": "Made-up amount on the example card. The first person owes it"
+  },
+  "exampleName2": "Kim",
+  "@exampleName2": {
+    "description": "Made-up person on the example card"
+  },
+  "exampleGroup2": "Shared kitchen",
+  "@exampleGroup2": {
+    "description": "Made-up group of the second person on the example card"
+  },
+  "exampleAmount2": "€7.20",
+  "@exampleAmount2": {
+    "description": "Made-up amount on the example card. The user owes it"
+  },
+  "exampleName3": "Robin",
+  "@exampleName3": {
+    "description": "Made-up person on the example card"
+  },
+  "exampleGroup3": "Film night",
+  "@exampleGroup3": {
+    "description": "Made-up group of the third person on the example card"
+  },
+  "exampleAmount3": "€9.00",
+  "@exampleAmount3": {
+    "description": "Made-up amount on the example card. The third person owes it"
+  },
+  "continueWithEmail": "Continue with email",
+  "@continueWithEmail": {
+    "description": "Button on the first page. Leads to the page for the email address"
+  },
+  "welcomeTitle": "Welcome to FairNex",
+  "@welcomeTitle": {
+    "description": "Title of the sign-in card in wide windows"
+  },
+  "welcomeSubtitle": "Sign in or create a free account.",
+  "@welcomeSubtitle": {
+    "description": "Below the title of the sign-in card. Both work the same way"
+  },
+  "sessionEndedTitle": "You have been signed out",
+  "@sessionEndedTitle": {
+    "description": "Title of a note on the first page after the server has ended the session"
+  },
+  "sessionEndedText": "This happens, for example, when you sign out on all devices. Your data is still on this device. Sign in with the same address to see it again.",
+  "@sessionEndedText": {
+    "description": "Explains the note that the user was signed out"
+  },
+  "emailTitle": "What is your email address?",
+  "@emailTitle": {
+    "description": "Title of the first step of the sign-in"
+  },
+  "emailLabel": "Email",
+  "@emailLabel": {
+    "description": "Name of the field for the email address"
+  },
+  "emailExample": "name@example.com",
+  "@emailExample": {
+    "description": "Example in the empty field for the email address"
+  },
+  "emailNoPassword": "No password needed. We email you a code that works once.",
+  "@emailNoPassword": {
+    "description": "Explains the sign-in below the email address"
+  },
+  "sendCode": "Email me a code",
+  "@sendCode": {
+    "description": "Button that sends the mail with the sign-in code"
+  },
+  "sendingCode": "Sending the code",
+  "@sendingCode": {
+    "description": "Shown while a new code is on its way. Screen readers also say it for the first one"
+  },
+  "haveCode": "I already have a code",
+  "@haveCode": {
+    "description": "Button below the email address after the server has refused another mail. Leads to the page for the code"
+  },
+  "codeTitle": "Check your email",
+  "@codeTitle": {
+    "description": "Title of the second step of the sign-in"
+  },
+  "codeSentTo": "We sent a code with 8 digits to:",
+  "@codeSentTo": {
+    "description": "The email address follows in the next line"
+  },
+  "codeLabel": "Code",
+  "@codeLabel": {
+    "description": "Name of the field for the code from the mail"
+  },
+  "codeHelp": "The last digit signs you in. Valid for 10 minutes. No email? Look in your spam folder.",
+  "@codeHelp": {
+    "description": "Below the field for the code. People have to know beforehand that the last digit already sends it"
+  },
+  "confirmCode": "Sign in",
+  "@confirmCode": {
+    "description": "Button that signs in with the code"
+  },
+  "confirmingCode": "Checking the code",
+  "@confirmingCode": {
+    "description": "Screen readers say this while the code is being checked"
+  },
+  "sendNewCode": "Send a new code",
+  "@sendNewCode": {
+    "description": "Button that sends another mail"
+  },
+  "sendNewCodeIn": "New code in {seconds}\u00a0s",
+  "@sendNewCodeIn": {
+    "description": "On the button for a new code while the user has to wait",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "sendNewCodeSoon": "You can send a new code in less than a minute",
+  "@sendNewCodeSoon": {
+    "description": "Screen readers say this instead of the seconds on the button for a new code"
+  },
+  "newCodeSent": "We sent a new code. Only the newest one works.",
+  "@newCodeSent": {
+    "description": "Shown after another mail was sent"
+  },
+  "useAnotherAddress": "Use another address",
+  "@useAnotherAddress": {
+    "description": "Goes back to the step for the email address"
+  },
+  "signInOffline": "No connection. Check your internet and try again.",
+  "@signInOffline": {
+    "description": "The server did not answer during the sign-in"
+  },
+  "signInInvalidEmail": "This does not look like an email address. Check it for typos.",
+  "@signInInvalidEmail": {
+    "description": "The email address is incomplete, or the server does not accept it"
+  },
+  "signInIncompleteCode": "The code has 8 digits. Some are still missing.",
+  "@signInIncompleteCode": {
+    "description": "The user pressed the button before the code was complete"
+  },
+  "signInWrongCode": "This code is wrong or too old. Check the newest email or send a new code.",
+  "@signInWrongCode": {
+    "description": "The server refused the code. It does not say which of the two it is"
+  },
+  "signInTooManyRequests": "Too many tries in a short time. Wait a few minutes and try again.",
+  "@signInTooManyRequests": {
+    "description": "The server refuses more mails or codes for a while"
+  },
+  "signInUnknownProblem": "Something went wrong. Try again in a moment.",
+  "@signInUnknownProblem": {
+    "description": "Any other problem during the sign-in"
   }
 }

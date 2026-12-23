@@ -56,6 +56,7 @@ void main() {
   testWidgets('nobody can take the admin app for the user app', (tester) async {
     await open(tester);
 
+    expect(find.byType(FairNexLogo), findsOneWidget);
     expect(find.text('FairNex'), findsOneWidget);
     expect(find.text('Admin'), findsOneWidget);
     expect(tester.widget<Title>(find.byType(Title)).title, 'FairNex Admin');

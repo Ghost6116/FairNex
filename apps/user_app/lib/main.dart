@@ -13,6 +13,7 @@ import 'package:user_app/core/backend/supabase_backend.dart';
 import 'package:user_app/core/config/app_config.dart';
 import 'package:user_app/core/db/database_providers.dart';
 import 'package:user_app/core/db/database_store.dart';
+import 'package:user_app/core/l10n/app_language.dart';
 import 'package:user_app/core/l10n/generated/app_localizations.dart';
 import 'package:user_app/core/log/app_log.dart';
 import 'package:user_app/core/router/app_router.dart';
@@ -36,10 +37,12 @@ void main() {
 
 /// Opens the sign-in and then shows the app, or a page that says why it cannot start.
 ///
-/// Tests pass a sign-in without a backend and [databases] in the memory, and replace more with [overrides].
+/// Tests pass a sign-in without a backend, [databases] in the memory and other [preferences], and replace
+/// more with [overrides].
 Future<void> startApp(
   Future<AuthRepository> Function(DatabaseStore databases) openAuth, {
   DatabaseStore? databases,
+  SharedPreferencesAsync? preferences,
   List<Override> overrides = const [],
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,12 +50,18 @@ Future<void> startApp(
   // The sign-out and the app share it: a database can only be deleted when the app has closed it.
   final store = databases ?? DeviceDatabaseStore();
   Widget appOrProblem;
+  Locale? chosenLanguage;
   try {
+    final language = await LanguageStore.open(
+      preferences ?? SharedPreferencesAsync(),
+    );
+    chosenLanguage = language.saved;
     final auth = await openAuth(store);
     appOrProblem = buildApp(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         databaseStoreProvider.overrideWithValue(store),
+        languageStoreProvider.overrideWithValue(language),
         ...overrides,
       ],
     );
@@ -62,7 +71,7 @@ Future<void> startApp(
       code: '${error.runtimeType}',
       stackTrace: stackTrace,
     );
-    appOrProblem = const StartProblemApp();
+    appOrProblem = StartProblemApp(locale: chosenLanguage);
   }
   runApp(appOrProblem);
   // Otherwise screen readers get nothing on the web until someone finds a hidden button.
@@ -106,9 +115,10 @@ class FairNexApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
     // Watched here, the database opens and closes with the person, whatever page is shown.
     if (ref.watch(currentDatabaseReadyProvider).hasError) {
-      return const StartProblemApp();
+      return StartProblemApp(locale: language);
     }
     // The sync runs as long as somebody listens.
     ref.listen(syncRunnerProvider, (_, _) {});
@@ -116,6 +126,7 @@ class FairNexApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
+      locale: language,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(appRouterProvider),

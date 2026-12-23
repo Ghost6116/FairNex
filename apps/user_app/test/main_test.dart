@@ -37,6 +37,7 @@ void main() {
     final start = app.startApp(
       (_) => auth.future,
       databases: databases,
+      preferences: FakePreferences({}),
       overrides: [server.override],
     );
     await tester.pump();
@@ -54,7 +55,10 @@ void main() {
     final console = <String?>[];
     final debugPrintBefore = debugPrint;
     debugPrint = (text, {wrapWidth}) => console.add(text);
-    await app.startApp((_) => throw StateError('blocked for $anaEmail'));
+    await app.startApp(
+      (_) => throw StateError('blocked for $anaEmail'),
+      preferences: FakePreferences({}),
+    );
     debugPrint = debugPrintBefore;
     await tester.pumpAndSettle();
 
@@ -106,6 +110,19 @@ void main() {
     debugPrint = debugPrintBefore;
 
     expect(find.text('FairNex cannot start'), findsOneWidget);
+  });
+
+  testWidgets('that page speaks the chosen language', (tester) async {
+    final debugPrintBefore = debugPrint;
+    debugPrint = (text, {wrapWidth}) {};
+    await app.startApp(
+      (_) => throw StateError('blocked'),
+      preferences: FakePreferences({'language': 'de'}),
+    );
+    debugPrint = debugPrintBefore;
+    await tester.pumpAndSettle();
+
+    expect(find.text('FairNex kann nicht starten'), findsOneWidget);
   });
 
   // Tests have no settings, like a start without --dart-define-from-file.

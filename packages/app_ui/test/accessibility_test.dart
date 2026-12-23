@@ -1,5 +1,6 @@
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,7 +22,7 @@ void main() {
     testWidgets('themed components, $name', (tester) async {
       final handle = tester.ensureSemantics();
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.physicalSize = const Size(800, 1400);
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
@@ -50,6 +51,61 @@ void main() {
         handle.dispose();
       });
     }
+
+    testWidgets('a ring shows which button has the focus, $name', (
+      tester,
+    ) async {
+      void press() {}
+      const text = Text('Aa');
+      for (final build in <Widget Function(BuildContext)>[
+        (_) => FilledButton(onPressed: press, child: text),
+        (_) => FilledButton.tonal(onPressed: press, child: text),
+        (context) => FilledButton(
+          onPressed: press,
+          style: AppButtonStyles.danger(context)
+              .merge(AppButtonStyles.small(context)),
+          child: text,
+        ),
+        (_) => OutlinedButton(onPressed: press, child: text),
+        (_) => TextButton(onPressed: press, child: text),
+        (_) => BackButton(onPressed: press),
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              appBar: AppBar(leading: Builder(builder: build)),
+            ),
+          ),
+        );
+        final button = find.byWidgetPredicate((w) => w is ButtonStyleButton);
+        BorderSide side() {
+          final shape = tester
+              .widget<Material>(
+                find.descendant(of: button, matching: find.byType(Material)),
+              )
+              .shape;
+          return (shape! as OutlinedBorder).side;
+        }
+
+        final before = side();
+        final type = '${tester.widget(button)}';
+        expect(before.strokeOutset, 0, reason: type);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final BorderSide(:color, :strokeInset, :strokeOutset) = side();
+        expect((-strokeInset, strokeOutset), (2, 4), reason: type);
+        // The page lies on both sides of the ring, and is its surroundings without the focus too.
+        for (final page in [colors.canvas, colors.surface]) {
+          expect(_contrast(color, page), greaterThan(3), reason: type);
+        }
+
+        FocusManager.instance.primaryFocus!.unfocus();
+        await tester.pumpAndSettle();
+        expect(side(), before, reason: type);
+      }
+    });
 
     test('token contrast, $name', () {
       final backgrounds = {
@@ -118,7 +174,11 @@ class _Showcase extends StatelessWidget {
     void press() {}
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Title')),
+      appBar: AppBar(
+        leading: BackButton(onPressed: press),
+        title: const Text('Title'),
+        actions: [CloseButton(onPressed: press)],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: press,
         tooltip: 'Add',
@@ -156,6 +216,16 @@ class _Showcase extends StatelessWidget {
             ],
           ),
           const TextField(decoration: InputDecoration(hintText: 'Hint')),
+          const LabeledField(label: 'Label', helperText: 'Help'),
+          const LabeledField(label: 'Label', errorText: 'Error'),
+          for (final isBusy in [false, true])
+            ProgressButton(
+              label: 'Send',
+              busyLabel: 'Sending',
+              isBusy: isBusy,
+              onPressed: press,
+              icon: AppIcons.mail,
+            ),
           SwitchListTile(
             title: const Text('Switch'),
             value: false,

@@ -180,6 +180,13 @@ class FakePreferences extends Fake implements SharedPreferencesAsync {
     values[key] = value;
     after?.call();
   }
+
+  @override
+  Future<void> remove(String key) async {
+    await before?.call();
+    values.remove(key);
+    after?.call();
+  }
 }
 
 class _MemoryStorage extends GotrueAsyncStorage {
