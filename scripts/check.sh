@@ -141,6 +141,7 @@ else
   done < <(comm -13 "$LOGS/before" "$LOGS/after")
 
   start "format" check_format
+  start "web database files" bash scripts/check_web_db_files.sh
   start "analyze" dart analyze --fatal-infos packages apps
 
   for pkg in packages/expense_core packages/app_ui apps/user_app apps/admin_web; do

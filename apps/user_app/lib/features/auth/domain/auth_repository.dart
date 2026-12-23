@@ -17,7 +17,8 @@ abstract interface class AuthRepository {
   /// Signs in with the [code] from the mail that went to [email].
   Future<void> confirmCode({required String email, required String code});
 
-  /// Signs this device out, also offline, and empties its local data.
+  /// Signs this device out, also offline, and empties its local data. When that is impossible right now, for
+  /// example because another tab holds the database, every next start tries again.
   ///
   /// With [everywhere] all other devices are signed out too. If the server did not confirm that, this
   /// device is signed out all the same, and then a `SignInFailure` tells that the others are not.

@@ -22,8 +22,9 @@ sync          outbox + push + pull + signal     (core/sync)  -> Supabase
 sign-in       Supabase Auth                     (features/auth/data, core/backend)
 ```
 - Only `core/sync` talks to Supabase, also for photos. Sign-in is the one exception: `core/backend`
-  creates the client, and `features/auth/data` requests and checks the code. A test checks the imports.
-- Widgets and all other repositories never call Supabase. Money maths happens only in expense_core.
+  creates the client, and `features/auth/data` requests and checks the code.
+- Widgets and all other repositories never call Supabase, and widgets reach the database only through
+  repositories. A test checks the imports. Money maths happens only in expense_core.
 - Repositories return domain types, never Drift's row classes: the code generators for Riverpod and
   freezed cannot see those.
 
@@ -35,13 +36,43 @@ core/
   log/       the only place that writes to the console: a fixed text and an error code
   router/    go_router and the route guard; every screen has a path
   db/        Drift database and tables; one database per user
-  sync/      outbox, push, pull, live signal, sync status
+  sync/      outbox, push, pull, live signal, sync status, and the rules for texts that others see
   l10n/      ARB files
   platform/  services that hide mobile-only features (OCR, contacts) behind web fallbacks
 features/
   auth/ friends/ groups/ expenses/ settle_up/ activity/ search/ reports/ account/
     data/ domain/ presentation/
 ```
+
+## Local database
+- `core/db` holds one Drift database per person, named `fairnex_<user id>`. On a phone it lies in the
+  private support folder of the app; in a browser, drift picks the storage (IndexedDB in Chrome, Edge and
+  Safari, private files in Firefox). One function opens it on every platform.
+- `currentDatabaseProvider` gives the database of the person who uses the device, or null. When the person
+  changes, the old one is closed and every query on it fails. So nothing keeps it: always `watch` the
+  provider.
+- Opening takes at most 15 seconds. After that, or after an error, the app shows "FairNex cannot start". The
+  same happens in a browser that could keep the data only in the memory, or in which two tabs could overwrite
+  each other's changes.
+- Signing out deletes the database. The deletion waits up to 5 seconds until nobody uses it. In a browser
+  that is a lock which all tabs share: every open tab holds it, and closes the database as soon as it hears of
+  the sign-out. With a slow server that can be late, so the sign-out tries once more at its end. If a tab still
+  does not let go, nothing is deleted, the mark "to be emptied" stays, and the next start tries again in the
+  background. Never delete a browser database without this lock: the browser would do it later, perhaps when
+  new data is in it.
+- The outbox has one row for each changed thing, however often it was changed.
+
+**Changing the tables:**
+1. Change `core/db/tables.dart` and raise `schemaVersion` in `app_database.dart`.
+2. In `apps/user_app`, run `dart run build_runner build` and `dart run drift_dev make-migrations`. That saves
+   the new tables in `drift_schemas/` and writes `app_database.steps.dart`.
+3. Run the steps in `onUpgrade`, in one transaction:
+   `transaction(() => VersionedSchema.runMigrationSteps(..., steps: migrationSteps(from1To2: ...)))`. Without
+   it (also with the generated `stepByStep`), an app that is stopped in the middle of a step can never start
+   again. Keep the error for a higher `from` before it. Only add things: in a browser, a tab with the older app
+   can still be open.
+4. `test/drift/app_database/migration_test.dart` checks every old version by itself. Add a test that stops the
+   upgrade of a real file halfway and opens it again, and one with data when a step changes existing rows.
 
 ## Routes and sign-in
 - `/welcome`, `/welcome/email`, `/welcome/code` and `/profile-setup` lie outside the four tabs.
@@ -68,16 +99,58 @@ The protocol, its rules and the reasons are in
 7. The UI shows the sync status (synced, n changes waiting, offline, error with "Try again"). A change
    that the server rejects stays visible, marked "Not saved for the others".
 
-Each user has their own local database. Signing out empties it, after a question if changes still wait.
-An expired session deletes nothing.
+Signing out deletes the local database, after a question if changes still wait. An expired session deletes
+nothing.
+
+### In the code
+Everything is in `core/sync`:
+
+| File | Does |
+| --- | --- |
+| `sync_api.dart`, `supabase_sync_api.dart` | The functions of the server. The second one is the only place that calls them. Every request carries the token of the person whose database is open, and no other |
+| `sync_failure.dart` | Sorts every error by what the app does next |
+| `sync_engine.dart` | One run: load, send what waits, load again if something was sent |
+| `sync_kind.dart`, `profile_sync.dart` | What the engine has to know about one kind of thing |
+| `outbox.dart` | `noteChange`: a repository calls it in the transaction that changes the row |
+| `sync_runner.dart` | Decides when to run, and keeps the status |
+| `sync_providers.dart` | `syncRunnerProvider` (sync now, send everything, try again, discard) and `currentSyncStatusProvider` |
+
+- **When it runs:** at the start and after a sign-in, after every local change, when the app comes back to the
+  front, when the browser is online again, and by hand. After a failure it waits 2 seconds, then twice as long
+  each time up to a minute, plus up to a quarter by chance. "Sign in again" and a disabled account end that.
+- **Never twice at once:** a run that is asked for during another one follows it. The tabs of a browser take
+  turns with a Web Lock. That only saves work: if two tabs do run at once, for example because one hangs with
+  the lock, the operation ids, the counters and the transactions keep the data right.
+- **The profile** has no `rev`. So a loaded one counts only when nothing waited or changed on the device since
+  the question was sent. Its outbox row holds only the fields that the person changed: a new name on
+  one device and a new currency on another one do not undo each other. One case is left: the answer to a new
+  name gets lost, another device changes the name, and then the first one changes its currency. It sends both
+  fields again, and its older name wins.
+- **After "Discard"** without a connection the profile still shows the discarded values. `isOutdated` says so
+  until the next sync, and until then everything that the person saves is sent, also if it looks the same.
+- **A late request** (`stale`) that still matters goes out again at once, with a number that is a million
+  higher. So a device whose data comes from an old backup catches up with one request.
+- **Offline** means that the last request got no answer. No package tells the app about networks.
+- **Logs** hold a fixed text and the code of the error.
+
+**Adding a kind** (groups, members, expenses, payments):
+1. Add its value to `OutboxKind`, at its place in the sending order, and its tables.
+2. Write a `SyncKind` and put it into the list in `sync_runner.dart`. Something that is sent as a whole, like
+   an expense, notes no fields: its `payloadOf` reads the tables. When something that it refers to has no number
+   from the server yet, `payloadOf` returns null and the change waits.
+3. Teach `test/support/fake_sync_server.dart` the new function, and `sync_api_contract.dart` its rules. The
+   contract runs against the fake server in `test/` and against the real one in `test_backend/`.
+4. Add its actions to `test/sync_convergence_test.dart`: devices with a bad network must end up equal.
 
 ## Web specifics
 - **Offline:** an open tab keeps working without a connection and syncs later. Opening or reloading the
   web app needs a connection, because Flutter no longer caches the app itself. Our own service worker
   changes that in Phase 3.
-- Drift on web uses its WebAssembly build. `sqlite3.wasm` and the Drift worker lie in `web/` and must fit
-  the locked package versions; `check.sh` compares them (from Phase 1, slice 10).
-  Follow Drift's current web setup guide.
+- Drift on web uses its WebAssembly build. `sqlite3.wasm` and `drift_worker.js` lie in `web/` and must fit
+  the locked package versions. `check.sh` runs `check_web_db_files.sh`, which compares them and says what to
+  download after an update. The app loads both from its own address, never from another one.
+- The app sends no COOP or COEP headers. Drift would be a little faster with them, but they break sign-in
+  windows and pictures from other sites.
 - Path URL strategy (no `#` in URLs); the static host must serve `index.html` for unknown paths.
 - Responsive shell: NavigationBar under 600 px, NavigationRail from 600 px, 264 px side panel from
   1200 px (`docs/DESIGN.md` section 5).

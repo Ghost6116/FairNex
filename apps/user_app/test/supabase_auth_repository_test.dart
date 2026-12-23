@@ -675,6 +675,28 @@ void main() {
       expect(device.emptied, [ana]);
     });
 
+    testOnDevice('empties the data when the other tabs hear of it late', (
+      device,
+    ) async {
+      final repository = await startWithAna(device);
+      device
+        // Another tab closes the database when the session is gone. The deletion waits 5 seconds for it.
+        ..onEmpty = (_) async {
+          if (device.savedSession == null) return;
+          await wait();
+          throw TimeoutException('The database is in use');
+        }
+        ..server.answers['logout'] = (_) async {
+          await wait(const Duration(seconds: 8));
+          return Response('', 204);
+        };
+
+      await repository.signOut(everywhere: true);
+
+      expect(device.emptied, [ana]);
+      expect(device.note, nobody);
+    });
+
     testOnDevice('first renews an expired session', (device) async {
       // The server refuses an expired one, and the library would hide that.
       final repository = await startWithAna(device);
@@ -771,12 +793,11 @@ void main() {
           ..steps.clear()
           ..server.answers.clear();
         repository = await device.start();
+        await wait();
 
-        // Before anybody can use the app.
         expect(device.emptied, [ana]);
         expect(device.note, nobody);
         expect(repository.current, signedOut);
-        await wait();
         expect(device.savedSession, isNull);
       });
     }
@@ -801,6 +822,7 @@ void main() {
         ..onEmpty = (_) => throw StateError('The file is in use');
 
       final repository = await device.start();
+      await wait();
 
       expect(repository.current, benOnline);
       expect(device.note, noteOf(ben, toEmpty: [ana]));
@@ -809,6 +831,7 @@ void main() {
         ..stop()
         ..onEmpty = null;
       await device.start();
+      await wait();
       expect(device.emptied, [ana]);
       expect(device.note, noteOf(ben));
     });
@@ -817,6 +840,7 @@ void main() {
       await device.writeNote(null, toEmpty: {ana});
       device.onEmpty = (_) => throw StateError('The file is in use');
       final repository = await device.start();
+      await wait();
       device
         ..onEmpty = null
         ..steps.clear();
@@ -827,6 +851,25 @@ void main() {
       expect(device.steps.first, 'empty $ana');
       expect(device.note, noteOf(ana));
     });
+  });
+
+  testOnDevice('the start does not wait for an old sign-out', (device) async {
+    await device.writeNote(ben, toEmpty: {ana});
+    device
+      ..savedSession = saved(ben)
+      // Something still uses the data of Ana.
+      ..onEmpty = (_) => wait();
+
+    final repository = await device.start().timeout(const Duration(seconds: 1));
+
+    expect(repository.current, benOnline);
+
+    // Ana herself waits. Otherwise it could end in her new data.
+    await signIn(repository, anaEmail);
+    expect(device.emptied, [ana]);
+    await wait(const Duration(minutes: 1));
+    expect(device.emptied, [ana]);
+    expect(device.note, noteOf(ana));
   });
 
   group('another tab of the same browser', () {

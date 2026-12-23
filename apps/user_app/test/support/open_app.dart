@@ -1,13 +1,17 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:user_app/core/db/database_providers.dart';
 import 'package:user_app/features/auth/domain/auth_providers.dart';
 import 'package:user_app/features/auth/domain/auth_repository.dart';
 import 'package:user_app/main.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_sync_server.dart';
+import 'memory_databases.dart';
 
-/// Opens the real app at [url] in a window of [size] logical pixels, with a fake sign-in.
+/// Opens the real app at [url] in a window of [size] logical pixels, with a fake sign-in, databases in the
+/// memory and a fake server.
 Future<void> openApp(
   WidgetTester tester, {
   String url = '/',
@@ -16,6 +20,8 @@ Future<void> openApp(
   double textScale = 1,
   Brightness brightness = Brightness.light,
   AuthRepository? auth,
+  MemoryDatabases? databases,
+  FakeSyncServer? server,
   List<Override> overrides = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -32,6 +38,8 @@ Future<void> openApp(
     buildApp(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+        databaseStoreProvider.overrideWithValue(databases ?? MemoryDatabases()),
+        (server ?? FakeSyncServer()).override,
         ...overrides,
       ],
     ),

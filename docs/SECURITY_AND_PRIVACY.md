@@ -54,7 +54,7 @@ This file describes the target. What is built already is ticked in [phases/](pha
 | Expenses in a browser | Only the browser profile protects them. Sign out on a shared computer | 1 |
 | Copies outside an Android phone | No Google backup and no copy to a new phone. People sign in there and everything loads again | 1 |
 | Copies outside an iPhone | The database is left out of iCloud and computer backups | 2, before the first iPhone tester |
-| Shared phone or browser | One database per user. Signing out sends what waits or asks, then empties the database. An interrupted sign-out is finished at the next start | 1 |
+| Shared phone or browser | One database per user. Signing out sends what waits or asks, then empties the database. If that is interrupted, or another tab does not let go of the database, every next start tries again | 1 |
 | Backups of the hosted database | Encrypted with `age` before upload. Only the owner has the private key | 2 |
 
 ## Admins

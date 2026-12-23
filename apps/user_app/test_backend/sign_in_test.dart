@@ -1,10 +1,6 @@
 // The sign-in of the app against the real server: Supabase Auth and its mails, on this computer.
 // Run it with: bash scripts/test_backend.sh
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:user_app/core/config/app_config.dart';
 import 'package:user_app/features/auth/domain/account_state.dart';
@@ -13,24 +9,14 @@ import 'package:user_app/features/auth/domain/sign_in_failure.dart';
 import 'package:user_app/main.dart' as app;
 
 import '../test/support/auth_device.dart' show FakePreferences, emptyStorage;
-
-/// Shows the mails that the local Supabase would have sent.
-const _mailbox = 'http://127.0.0.1:54324/api/v1';
+import '../test/support/memory_databases.dart';
+import 'support/local_backend.dart';
 
 /// The server sends one mail per second to an address.
 const _untilNextMail = Duration(milliseconds: 1100);
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  // The line above cuts tests off from the network. These ones need it.
-  HttpOverrides.global = null;
-  // They create accounts, so never let them loose on a real project.
-  if (!const [
-    '127.0.0.1',
-    'localhost',
-  ].contains(Uri.parse(AppConfig.supabaseUrl).host)) {
-    throw StateError('Run this with scripts/test_backend.sh');
-  }
+  allowLocalBackendOnly();
 
   late AuthRepository auth;
   late String email;
@@ -40,21 +26,27 @@ void main() {
   Future<void> restart() async {
     await pumpEventQueue();
     await Supabase.instance.dispose();
-    auth = await app.openAuth(preferences: FakePreferences(notes));
+    auth = await app.openAuth(
+      MemoryDatabases(),
+      preferences: FakePreferences(notes),
+    );
   }
 
   setUp(() async {
-    email = 'test-${DateTime.now().microsecondsSinceEpoch}@example.com';
+    email = newEmail();
     notes = {};
     emptyStorage();
-    auth = await app.openAuth(preferences: FakePreferences(notes));
+    auth = await app.openAuth(
+      MemoryDatabases(),
+      preferences: FakePreferences(notes),
+    );
     addTearDown(() => Supabase.instance.dispose());
   });
 
   /// Asks for a code and returns the one in the mail.
   Future<String> newCode() async {
     await auth.requestCode(email);
-    return _codeFor(email);
+    return codeFor(email);
   }
 
   Future<String> signIn() async {
@@ -152,7 +144,7 @@ void main() {
       await other.signInWithOtp(email: email);
       await other.verifyOTP(
         email: email,
-        token: await _codeFor(email),
+        token: await codeFor(email),
         type: OtpType.email,
       );
     }
@@ -203,27 +195,3 @@ Future<void> _expectProblem(Future<void> action, SignInProblem problem) =>
         ),
       ),
     );
-
-final _readMails = <String>{};
-
-/// The code in the next mail to [email]. Reads every mail once.
-Future<String> _codeFor(String email) async {
-  Future<Map<String, Object?>> get(String path) async =>
-      jsonDecode((await http.get(Uri.parse('$_mailbox/$path'))).body)
-          as Map<String, Object?>;
-
-  for (var i = 0; i < 50; i++) {
-    final found = await get(
-      'search?query=${Uri.encodeQueryComponent('to:$email')}',
-    );
-    for (final mail
-        in (found['messages']! as List<Object?>).cast<Map<String, Object?>>()) {
-      final id = mail['ID']! as String;
-      if (!_readMails.add(id)) continue;
-      final text = (await get('message/$id'))['HTML']! as String;
-      return RegExp(r'>\s*(\d+)\s*<').firstMatch(text)!.group(1)!;
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-  }
-  throw StateError('No mail arrived');
-}

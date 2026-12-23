@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the sign-in of the user app against the local Supabase, with real mails and codes.
+# Tests the sign-in and the sync of the user app against the local Supabase, with real mails and codes.
 # Needs `supabase start`. Used by check.sh and by CI.
 # It leaves made-up accounts in the local database: `supabase db reset` removes them.
 

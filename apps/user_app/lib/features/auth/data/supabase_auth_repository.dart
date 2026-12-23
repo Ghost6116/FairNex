@@ -22,7 +22,7 @@ class SupabaseAuthRepository implements AuthRepository {
     _endedSessions = endedSessions.listen(_onSessionEnded);
   }
 
-  /// Finishes interrupted sign-outs, finds out who uses this device and then watches the session.
+  /// Begins to finish interrupted sign-outs, finds out who uses this device and then watches the session.
   ///
   /// Call it right after the start of [auth]. [endedSessions] are the refresh tokens of sessions that
   /// the server has ended. [emptyLocalData] empties what the device has stored for a user id.
@@ -72,8 +72,9 @@ class SupabaseAuthRepository implements AuthRepository {
   };
 
   Future<void> _start() async {
+    // The app does not wait for it: something may still use the data. The next sign-in of that person does.
     for (final userId in (await _notes.read()).toEmpty) {
-      await _finishSignOut(userId);
+      unawaited(_finishSignOut(userId));
     }
 
     if (_hasForeignSession(await _notes.read())) {
@@ -214,6 +215,9 @@ class SupabaseAuthRepository implements AuthRepository {
     final isBack = now is SignedIn && now.userId == userId;
     if (!isBack && (user == null || user.id == userId)) await _endSession();
     await emptying;
+    // The other tabs keep the data open until the session is gone. With a slow server that is later than the
+    // first try can wait.
+    await _finishSignOut(userId);
     if (othersStaySignedIn != null) throw othersStaySignedIn;
   }
 

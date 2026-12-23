@@ -9,6 +9,12 @@ final _supabaseImport = RegExp(
   multiLine: true,
 );
 
+/// Drift itself, and the tables of the app.
+final _databaseImport = RegExp(
+  r'''^\s*(?:import|export)\s+['"]package:(?:drift|user_app/core/db/)''',
+  multiLine: true,
+);
+
 /// A class that draws something, for example `extends ConsumerWidget`.
 final _widget = RegExp(r'\bextends\s+(?:\w*Widget|\w*State<\w+>)');
 
@@ -20,18 +26,25 @@ const _allowedFolders = [
 
 /// Says what is wrong with the file at [path], or null.
 String? _problemOf(String path, String source) {
-  if (!_supabaseImport.hasMatch(source)) return null;
-  if (!_allowedFolders.any(path.startsWith)) {
-    return '$path imports Supabase. Only ${_allowedFolders.join(', ')} may';
+  final hasWidget = path.contains('/presentation/') || _widget.hasMatch(source);
+  if (_supabaseImport.hasMatch(source)) {
+    if (!_allowedFolders.any(path.startsWith)) {
+      return '$path imports Supabase. Only ${_allowedFolders.join(', ')} may';
+    }
+    if (hasWidget) return '$path has a widget and imports Supabase';
   }
-  if (path.contains('/presentation/') || _widget.hasMatch(source)) {
-    return '$path has a widget and imports Supabase';
+  // main.dart opens the database, and says so when that fails.
+  if (hasWidget &&
+      path != 'lib/main.dart' &&
+      _databaseImport.hasMatch(source)) {
+    return '$path has a widget and imports the database. Use a repository';
   }
   return null;
 }
 
 void main() {
-  test('only the sign-in and the sync talk to Supabase, never a widget', () {
+  test('widgets reach neither Supabase nor the database, and only the sign-in '
+      'and the sync talk to Supabase', () {
     final sources = {
       for (final file in Directory('lib').listSync(recursive: true))
         if (file is File && file.path.endsWith('.dart'))
@@ -69,6 +82,20 @@ void main() {
       ),
     ]) {
       expect(_problemOf(path, source), isNotNull, reason: '$path: $source');
+    }
+
+    for (final import in const [
+      "import 'package:drift/drift.dart';\n",
+      "import 'package:user_app/core/db/database_providers.dart';\n",
+    ]) {
+      for (final (path, source) in [
+        ('lib/features/groups/presentation/groups_screen.dart', import),
+        ('lib/core/start/page.dart', '$import$widget'),
+      ]) {
+        expect(_problemOf(path, source), isNotNull, reason: '$path: $source');
+      }
+      expect(_problemOf('lib/features/groups/data/a.dart', import), isNull);
+      expect(_problemOf('lib/main.dart', '$import$widget'), isNull);
     }
 
     expect(_problemOf('lib/core/sync/engine.dart', import), isNull);

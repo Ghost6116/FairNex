@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Changing this later would need a migration of every date.
+          store_date_time_values_as_text: true
+          databases:
+            app_database: lib/core/db/app_database.dart
