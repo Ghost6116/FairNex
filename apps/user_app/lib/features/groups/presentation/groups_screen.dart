@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:user_app/core/l10n/generated/app_localizations.dart';
+import 'package:user_app/core/router/tab_app_bar.dart';
 
 /// Placeholder for the Groups tab.
 class GroupsScreen extends StatelessWidget {
@@ -7,6 +8,6 @@ class GroupsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).tabGroups)),
+    appBar: TabAppBar(title: AppLocalizations.of(context).tabGroups),
   );
 }

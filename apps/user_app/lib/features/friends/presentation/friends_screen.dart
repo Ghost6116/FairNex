@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:user_app/core/l10n/generated/app_localizations.dart';
+import 'package:user_app/core/router/tab_app_bar.dart';
 
 /// Placeholder for the Friends tab.
 class FriendsScreen extends StatelessWidget {
@@ -7,6 +8,6 @@ class FriendsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).tabFriends)),
+    appBar: TabAppBar(title: AppLocalizations.of(context).tabFriends),
   );
 }

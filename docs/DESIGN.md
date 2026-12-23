@@ -117,6 +117,8 @@ One family, four weights: 400, 500, 600, 700. Sizes are logical pixels.
 - **Spacing scale**: 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 56, 64. Mobile screen
   padding 16 (forms 24); web content padding 32; card padding 16 (large cards 24); gap between
   cards 16; gap between page sections 24.
+- **Page edges on a phone (M03)**: cards start 16 px from the edge; page titles and section text
+  start at 20 px.
 - **Sizes**: large button 48 · small button 36 · chip 36 · field box 52 · list row 64 ·
   settings row 52 · app bar 56 · bottom nav 84 (with safe area; in Flutter 64 plus the safe area) ·
   side panel 264 · FAB 60 · icon button 40 · icons 24 (20 when small), 2 px stroke ·
@@ -152,8 +154,8 @@ needs it. Phase 0 only needs the theme, tokens and the scaffold.
 | Chip: Default, Selected | `ChoiceChip` / `FilterChip` theme | 0 (theme) |
 | Text field | `InputDecorationTheme`: filled `bg/muted`, 1 px `border/strong`, radius 14. The label above the box needs a small widget | 0 (theme), 1 (label) |
 | Switch | `Switch`; its colours come from the `ColorScheme` | 0 (theme) |
-| App bar | `AppBarTheme`: 56 high, canvas colour, Title/Medium | 0 (theme) |
-| Bottom nav | `NavigationBarTheme` inside `AppScaffold`; indicator `primary-container` | 0 |
+| App bar | `AppBarTheme`: 56 high, canvas colour, Title/Medium. For sub-pages. The four tab pages use `TabAppBar` in user_app: Title/Large, always on the left | 0 |
+| Bottom nav | `NavigationBarTheme` inside `AppScaffold`; indicator `primary-container`; icon and label of the open tab `on-container` | 0 |
 | Side nav (web) | `AppScaffold` side panel, exactly 264 px, own widget (not an extended `NavigationRail`) | 0 (destinations only), 1 (Add expense, sync status) |
 | FAB | `FloatingActionButtonThemeData`: 60, radius 20. The teal shadow needs a small widget | 0 (theme), 1 (shadow) |
 | Icon button: Plain, Tonal | `IconButton`, `IconButton.filledTonal` | 0 (theme) |
@@ -166,6 +168,13 @@ needs it. Phase 0 only needs the theme, tokens and the scaffold.
 | Badge: Positive, Negative, Warning, Info, Neutral, Brand | `StatusBadge(label, tone)` | 4 |
 | Admin side nav | admin shell side panel using dark `AppColors` | 4 |
 | Icons (outline, 24 px, 2 px stroke) | Phase 0: Material outlined icons from the SDK; package decision in Phase 1 | 0 / 1 |
+
+**Tab icons until the icon package is chosen** (closest Material icons to M03): Groups `group`,
+Friends `person`, Activity `monitor_heart` (the pulse line), Account `tune` (the sliders). The bell is
+not a tab icon: it is a button in the header. The open tab shows the filled version, unlike Figma,
+on purpose: its highlight has a contrast of only 1.13:1 in light mode and 1.51:1 in dark mode, too
+weak to be a sign on its own. `tune` has no filled shape, so for Account the page title is the only
+sign besides colour. The icon package should solve this for all four tabs.
 
 Every widget takes its words as parameters. app_ui contains no hard-coded text, and all text comes
 from the apps' ARB files. Amounts are always formatted by expense_core.

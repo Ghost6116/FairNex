@@ -213,7 +213,7 @@ abstract final class AppTheme {
     AppColors colors, {
     required bool selected,
   }) => AppTypography.label.copyWith(
-    color: selected ? colors.primary : colors.textSecondary,
+    color: selected ? colors.onContainer : colors.textSecondary,
     // The bottom bar has room for one line. A long press shows the whole label.
     overflow: TextOverflow.ellipsis,
   );

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:user_app/core/router/not_found_screen.dart';
+import 'package:user_app/core/router/tab_app_bar.dart';
 import 'package:user_app/features/account/presentation/account_screen.dart';
 import 'package:user_app/features/activity/presentation/activity_screen.dart';
 import 'package:user_app/features/friends/presentation/friends_screen.dart';
@@ -56,7 +57,7 @@ void main() {
 
       expect(find.byType(screen), findsOneWidget);
       expect(currentUrl(tester), url);
-      expect(find.widgetWithText(AppBar, label), findsOneWidget);
+      expect(find.widgetWithText(TabAppBar, label), findsOneWidget);
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
       expect(bar.selectedIndex, index);
     });

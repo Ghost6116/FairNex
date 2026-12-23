@@ -25,8 +25,8 @@ class HomeShell extends StatelessWidget {
         // In the order of AppRoutes.tabs.
         destinations: [
           AppDestination(
-            icon: Icons.groups_outlined,
-            selectedIcon: Icons.groups,
+            icon: Icons.group_outlined,
+            selectedIcon: Icons.group,
             label: l10n.tabGroups,
           ),
           AppDestination(
@@ -35,13 +35,13 @@ class HomeShell extends StatelessWidget {
             label: l10n.tabFriends,
           ),
           AppDestination(
-            icon: Icons.notifications_outlined,
-            selectedIcon: Icons.notifications,
+            icon: Icons.monitor_heart_outlined,
+            selectedIcon: Icons.monitor_heart,
             label: l10n.tabActivity,
           ),
           AppDestination(
-            icon: Icons.account_circle_outlined,
-            selectedIcon: Icons.account_circle,
+            icon: Icons.tune_outlined,
+            selectedIcon: Icons.tune,
             label: l10n.tabAccount,
           ),
         ],

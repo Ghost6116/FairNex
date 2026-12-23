@@ -90,9 +90,13 @@ void main() {
         expect(bar.indicatorColor, colors.primaryContainer);
         expect(bar.iconTheme!.resolve(on)!.color, colors.onContainer);
         expect(bar.iconTheme!.resolve(off)!.color, colors.textSecondary);
+        expect(bar.labelTextStyle!.resolve(on)!.color, colors.onContainer);
+        expect(bar.labelTextStyle!.resolve(off)!.color, colors.textSecondary);
         expect(rail.indicatorColor, colors.primaryContainer);
         expect(rail.selectedIconTheme!.color, colors.onContainer);
         expect(rail.unselectedIconTheme!.color, colors.textSecondary);
+        expect(rail.selectedLabelTextStyle!.color, colors.onContainer);
+        expect(rail.unselectedLabelTextStyle!.color, colors.textSecondary);
         expect(radio.resolve(on), colors.primary);
         expect(radio.resolve(off), colors.borderStrong);
         expect(chip.resolve(on), colors.primaryContainer);
