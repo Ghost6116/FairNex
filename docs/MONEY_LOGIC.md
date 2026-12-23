@@ -6,6 +6,8 @@ Both apps and the tests use the same code, so a phone and a browser can never di
 ## Money
 - `Money(int amountMinor, String currency)`. Currency exponents come from a table
   (JPY 0, USD 2, INR 2, KWD 3, ...).
+- Amounts lie between -9007199254740991 and 9007199254740991 (2^53 - 1), on every platform. `Money`
+  throws beyond that. The database has the same limit (docs/DATA_MODEL.md).
 - Parse user input as a decimal string into minor units; never through `double`.
 - **Web gotcha:** on the web, Dart `int` is a JavaScript number and is exact only up to 2^53.
   Do every multiply-then-divide (`total * weight / sum`) with `BigInt`, then convert back.

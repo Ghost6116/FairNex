@@ -33,7 +33,7 @@ core/
   l10n/      ARB files
   platform/  services that hide mobile-only features (OCR, contacts) behind web fallbacks
 features/
-  auth/ friends/ groups/ expenses/ settle_up/ activity/ search/ reports/ settings/
+  auth/ friends/ groups/ expenses/ settle_up/ activity/ search/ reports/ account/
     data/ domain/ presentation/
 ```
 
@@ -51,7 +51,8 @@ features/
 - Drift on web uses its WebAssembly build (`sqlite3.wasm` and the Drift worker in `web/`).
   Follow Drift's current web setup guide.
 - Path URL strategy (no `#` in URLs); the static host must serve `index.html` for unknown paths.
-- Responsive shell: NavigationBar under 600 px wide, NavigationRail above.
+- Responsive shell: NavigationBar under 600 px, NavigationRail from 600 px, 264 px side panel from
+  1200 px (`docs/DESIGN.md` section 5).
 - PWA manifest and icons so users can install the web app.
 - Push on web uses Firebase Cloud Messaging web push (needs a service worker).
 - Mobile-only: ML Kit OCR and the contacts picker. Web falls back to manual receipt items and
@@ -80,4 +81,4 @@ Add a staging project later if you need one; the workflows only need new secrets
 
 ## Keeping costs near zero
 Offline-first reads, delta sync, on-device OCR and charts, one shared FX fetch, compressed and
-capped photos, static hosting. See section 13 of the plan doc.
+capped photos, static hosting.

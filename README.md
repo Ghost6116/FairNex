@@ -2,6 +2,9 @@
 
 Split bills with friends, flatmates and trip groups. Free for everyone, open source.
 
+**Status: early development.** The project is set up, but no feature works yet. The text below
+describes the goal; `docs/ROADMAP.md` shows the way there.
+
 FairNex is made for a new generation of users: add an expense in seconds, settle up with your
 favourite payment app, and use it on Android, iOS or the web, even offline. Every feature is free
 for everyone: unlimited expenses, multi-currency, receipt scanning, search, charts and export.
@@ -15,24 +18,28 @@ for everyone: unlimited expenses, multi-currency, receipt scanning, search, char
 | Backend | Supabase | `supabase` |
 
 ## Prerequisites
-- Git, Flutter (stable channel), Docker Desktop (for the local Supabase), the Supabase CLI, `jq`
+- Git, `jq`, Docker Desktop (for the local Supabase) and the Supabase CLI 3
+- Flutter, exactly the version in the root `pubspec.yaml`
+- Node.js: the money tests also run as JavaScript, like in a browser
 - VS Code with the Claude Code extension (search "Claude Code" in Extensions)
-- On Windows, follow `docs/SETUP_WINDOWS.md`: Claude Code installs the command-line tools for you
-  with `scripts/windows/install-tools.ps1`. Run the scripts and hooks from Git Bash or WSL.
+- On Windows, clone the repo first, then follow `docs/SETUP_WINDOWS.md`: Claude Code installs the
+  command-line tools for you. Run every command below in Git Bash.
 
 ## Quick start
 ```bash
 git clone https://github.com/Ghost6116/FairNex.git && cd FairNex
 bash scripts/bootstrap.sh        # checks tools, makes scripts executable, creates config files
-supabase start                   # local backend; copy the anon key it prints into config/dev.json
+supabase start                   # local backend; the first start downloads about 2 GB
 ```
-Then open the folder in VS Code, open the Claude Code panel and type `/start-phase 0`.
-Phase 0 creates the Flutter apps and packages inside the existing folders.
-
-After phase 0:
+`supabase start` prints a "Publishable" key. Paste it into `config/dev.json` as `SUPABASE_ANON_KEY`,
+and nothing else: the keys called "Secret" never go into a file. Then start one of the apps:
 ```bash
-cd apps/user_app && flutter run -d chrome --dart-define-from-file=../../config/dev.json
-bash scripts/check.sh            # every check, the same as CI
+(cd apps/user_app && flutter run -d chrome --dart-define-from-file=../../config/dev.json)
+(cd apps/admin_web && flutter run -d chrome --dart-define-from-file=../../config/dev.json)
+```
+Before you commit, run every check, the same as CI:
+```bash
+bash scripts/check.sh
 ```
 
 ## How this repo is meant to be built
@@ -42,11 +49,13 @@ With Claude Code, phase by phase. Read `docs/WORKFLOW.md` first.
 - `MEMORY.md` — where the project stands; updated at the end of each session
 - `docs/phases/` — one file per phase, with tasks and a gate to pass
 - `docs/diagrams/` — architecture, pipeline, user and admin diagrams (Mermaid)
+- `docs/DESIGN.md` — the Figma file, screens, colours and type
 
 ## Principles
 - Free for everyone, and no data selling.
 - Money is exact: integer minor units, shares always add up to the total.
-- Private by design: admins see totals and account details, never anyone's expenses.
+- Private by design: the admin app shows totals and account details, never anyone's expenses, only a
+  copy of text that a user reported.
 - Works offline.
 
 ## License

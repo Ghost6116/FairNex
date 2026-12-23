@@ -1,0 +1,35 @@
+{
+  "@@locale": "en",
+  "appTitle": "FairNex Admin",
+  "@appTitle": {
+    "description": "Name of the admin app, shown on the browser tab. Never translated."
+  },
+  "brandName": "FairNex",
+  "@brandName": {
+    "description": "Name of the product. Never translated."
+  },
+  "adminBadge": "Admin",
+  "@adminBadge": {
+    "description": "Badge next to the product name. Tells the admin app from the user app"
+  },
+  "signInTitle": "Sign in",
+  "@signInTitle": {
+    "description": "Heading of the sign-in page"
+  },
+  "signInNotReady": "Signing in is not possible yet. It comes with a later version.",
+  "@signInNotReady": {
+    "description": "Shown on the sign-in page until sign-in is built (phase 4)"
+  },
+  "overviewTitle": "Overview",
+  "@overviewTitle": {
+    "description": "Title of the first page after sign-in"
+  },
+  "pageNotFound": "Page not found",
+  "@pageNotFound": {
+    "description": "Shown when a web address leads nowhere"
+  },
+  "goToSignIn": "Go to sign-in",
+  "@goToSignIn": {
+    "description": "Button on the page-not-found screen. Opens the sign-in page"
+  }
+}

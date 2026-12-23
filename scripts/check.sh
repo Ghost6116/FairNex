@@ -2,6 +2,8 @@
 # Runs every quality check. Used by you, by the /check skill and by CI.
 # Usage: bash scripts/check.sh [--no-db]
 #   --no-db  skip the database tests (CI runs them in a separate job)
+#
+# Checks that do not depend on each other run at the same time; their output is printed in order.
 
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -10,49 +12,149 @@ RUN_DB=1
 [ "${1:-}" = "--no-db" ] && RUN_DB=0
 FAILED=()
 WARNINGS=()
+NAMES=()
+PIDS=()
+LOGS=$(mktemp -d)
+trap 'rm -r "$LOGS"' EXIT
 
-step() { printf '\n==> %s\n' "$*"; }
+# start <name> <command...>: runs a check in the background.
+start() {
+  local name=$1
+  shift
+  "$@" >"$LOGS/${#NAMES[@]}" 2>&1 &
+  PIDS+=($!)
+  NAMES+=("$name")
+}
 
-# 1. Dart and Flutter (only once phase 0 has created the workspace)
+# Waits for every started check, prints its output and remembers the ones that failed.
+finish_all() {
+  local i
+  for i in "${!NAMES[@]}"; do
+    wait "${PIDS[$i]}" || FAILED+=("${NAMES[$i]}")
+    printf '\n==> %s\n' "${NAMES[$i]}"
+    cat "$LOGS/$i"
+  done
+}
+
+# Lists the committed files that `flutter pub get` writes, each with a checksum.
+pub_outputs() {
+  git ls-files -z --cached --others --exclude-standard -- pubspec.lock '*app_localizations*.dart' |
+    xargs -0 -r cksum 2>/dev/null | sort
+  return 0 # a missing file is fine here: it shows up as changed
+}
+
+check_format() {
+  # Generated files are skipped: build_runner formats them with its own version of the formatter.
+  git ls-files -z --cached --others --exclude-standard -- '*.dart' \
+    ':(exclude)*.g.dart' ':(exclude)*.freezed.dart' ':(exclude)*app_localizations*.dart' |
+    while IFS= read -r -d '' file; do
+      if [ -f "$file" ]; then printf '%s\0' "$file"; fi
+    done |
+    # In batches: on Windows a command line may have at most 8,191 characters.
+    xargs -0 -r -s 7000 dart format --output=none --set-exit-if-changed
+}
+
+check_generated() {
+  cd "$1" && dart run build_runner build --only-check && return
+  echo "Out of date. Run 'dart run build_runner build' in $1."
+  return 1
+}
+
+check_translations() {
+  # Flutter lists missing translations in this file and silently shows English for them.
+  jq -e 'length == 0' "$1/untranslated_messages.json" >/dev/null && echo "Nothing missing." && return
+  jq . "$1/untranslated_messages.json"
+  return 1
+}
+
+# Tests expense_core and fails unless every line is covered. Lists the lines that are not.
+check_money() {
+  cd packages/expense_core || return 1
+  rm -f coverage/lcov.info
+  # The coverage report leaves out files that no test loads, so load every file.
+  local load_all=.dart_tool/load_all_test.dart
+  git ls-files -z --cached --others --exclude-standard -- 'lib/*.dart' | xargs -0 grep -L '^part of ' |
+    sed "s|^lib/\(.*\)|import 'package:expense_core/\1';|" >"$load_all"
+  echo 'void main() {}' >>"$load_all"
+  dart test test "$load_all" --coverage-path=coverage/lcov.info --coverage-package='^expense_core$' || return 1
+  awk '
+    /^SF:/ { file = substr($0, 4) }
+    /^DA:/ { split(substr($0, 4), d, ","); total++
+             if (d[2] + 0 == 0) { missed++; print "not covered: " file ":" d[1] } }
+    END { printf "%d of %d lines covered\n", total - missed, total
+          exit (total == 0 || missed > 0) }
+  ' coverage/lcov.info
+}
+
+# In a browser an int is a JavaScript number, so the money tests also run as JavaScript.
+check_money_js() { cd packages/expense_core && dart test -p node; }
+
+check_flutter_tests() { cd "$1" && flutter test --no-pub; }
+
+# 1. Dart and Flutter
+pub_outputs >"$LOGS/before"
 if [ ! -f pubspec.yaml ]; then
-  echo "No root pubspec.yaml yet. Run /start-phase 0 in Claude Code to create the Flutter workspace."
+  FAILED+=("root pubspec.yaml is missing")
+# Once, up front: it also regenerates translations, and parallel checks must not do it themselves.
+elif ! flutter pub get >"$LOGS/pub" 2>&1; then
+  cat "$LOGS/pub"
+  FAILED+=("flutter pub get")
 else
-  step "dart format (check only)"
-  dart format --output=none --set-exit-if-changed apps packages || FAILED+=("format")
+  pub_outputs >"$LOGS/after"
+  while read -r _ _ file; do
+    FAILED+=("$file was out of date. It is updated now: commit it")
+  done < <(comm -13 "$LOGS/before" "$LOGS/after")
+
+  start "format" check_format
+  start "analyze" dart analyze --fatal-infos packages apps
 
   for pkg in packages/expense_core packages/app_ui apps/user_app apps/admin_web; do
     [ -f "$pkg/pubspec.yaml" ] || continue
 
-    step "analyze: $pkg"
-    (cd "$pkg" && flutter analyze --fatal-infos) || FAILED+=("analyze $pkg")
-
-    if [ -d "$pkg/test" ]; then
-      step "test: $pkg"
-      if [ "$pkg" = "packages/expense_core" ]; then
-        (cd "$pkg" && dart test) || FAILED+=("test $pkg")
+    if [ ! -d "$pkg/test" ]; then
+      FAILED+=("no tests in $pkg")
+    elif [ "$pkg" = packages/expense_core ]; then
+      start "test and coverage: $pkg" check_money
+      if command -v node >/dev/null 2>&1; then
+        start "test as JavaScript: $pkg" check_money_js
       else
-        (cd "$pkg" && flutter test) || FAILED+=("test $pkg")
+        WARNINGS+=("Node.js is not installed, so the money tests did not run as JavaScript.")
       fi
+    else
+      start "test: $pkg" check_flutter_tests "$pkg"
+    fi
+    if grep -q '^  build_runner:' "$pkg/pubspec.yaml"; then
+      start "generated code: $pkg" check_generated "$pkg"
+    fi
+    if [ -f "$pkg/l10n.yaml" ]; then
+      start "translations: $pkg" check_translations "$pkg"
     fi
   done
 fi
 
 # 2. Database: migrations, RLS and privacy tests (pgTAP)
-if [ "$RUN_DB" = 1 ] && [ -f supabase/config.toml ] && ls supabase/migrations/*.sql >/dev/null 2>&1; then
-  if command -v supabase >/dev/null 2>&1 && supabase status >/dev/null 2>&1; then
-    step "database tests"
-    supabase test db || FAILED+=("database tests")
+if [ "$RUN_DB" = 1 ] && ls supabase/migrations/*.sql >/dev/null 2>&1; then
+  if [ ! -f supabase/config.jsonc ] && [ ! -f supabase/config.json ] && [ ! -f supabase/config.toml ]; then
+    FAILED+=("there are migrations but no Supabase config file")
+  elif command -v supabase >/dev/null 2>&1 && supabase status >/dev/null 2>&1; then
+    start "database tests" supabase test db
   else
     WARNINGS+=("Local Supabase is not running, so the RLS tests did not run. Start it with: supabase start")
   fi
 fi
 
+finish_all
+
 # 3. Summary
 echo
 for w in "${WARNINGS[@]+"${WARNINGS[@]}"}"; do echo "WARNING: $w"; done
-if [ ${#FAILED[@]} -eq 0 ]; then
-  echo "All checks passed."
-else
-  echo "FAILED: ${FAILED[*]}"
+if [ ${#FAILED[@]} -gt 0 ]; then
+  printf 'FAILED: %s\n' "${FAILED[@]}"
   exit 1
+elif [ ${#WARNINGS[@]} -gt 0 ]; then
+  echo "The checks that ran passed, but some were skipped (see the warnings above)."
+elif [ "$RUN_DB" = 0 ]; then
+  echo "All checks passed (database tests not included)."
+else
+  echo "All checks passed."
 fi

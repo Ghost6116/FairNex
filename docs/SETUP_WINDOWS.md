@@ -1,7 +1,10 @@
 # Windows setup for FairNex
 
-Do this once, before Phase 0. Claude Code runs the command-line steps. The owner does the steps
-marked **OWNER**, because they need a window, a click, or the owner's agreement.
+Do this once per PC. Claude Code runs the command-line steps. You do the steps marked **OWNER**,
+because they need a window, a click, or your agreement.
+
+Before you start, you need Git for Windows, VS Code with the Claude Code extension, and a clone of
+this repo.
 
 ## How to start
 Open the FairNex folder in VS Code, open the Claude Code panel in normal mode (not Plan mode),
@@ -19,7 +22,7 @@ and send:
 - Run PowerShell scripts from Git Bash like this:
   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows/install-tools.ps1`
 - Until jq is installed and VS Code is restarted, the file-protection hook blocks your file
-  edits. This setup only runs commands until Step 7, so that is expected. Never work around the hook.
+  edits. This setup only runs commands, so that is expected. Never work around the hook.
 - If a command fails, show the error and stop. Do not try a different installer without asking.
 - After each step, report ✓ or ✗ with the one output line that proves it.
 
@@ -35,9 +38,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows/install-
 It skips anything already installed. In order, it:
 1. turns on Git long paths (`git config --global core.longpaths true`),
 2. installs Scoop for the owner's user account,
-3. installs jq through Scoop,
+3. installs jq and Node.js through Scoop,
 4. installs the Supabase CLI through Scoop,
-5. downloads Flutter (stable, which includes Dart) into `C:\dev\flutter`,
+5. downloads Flutter (which includes Dart) into `C:\dev\flutter`, in the exact version that the root
+   `pubspec.yaml` asks for,
 6. adds Scoop and Flutter to the owner's user PATH.
 
 The Flutter download takes several minutes, so run the command with a long timeout (up to 10
@@ -50,7 +54,11 @@ Report the "Check" section it prints at the end.
 2. Open it once and finish the setup wizard (choose Standard). It downloads the Android SDK.
 3. In Android Studio: More Actions → SDK Manager → SDK Tools tab → tick
    **Android SDK Command-line Tools (latest)** → Apply. Flutter needs it to accept licenses.
-4. Start Docker Desktop and leave it running.
+4. In the same tab tick **Show Package Details**, then **NDK (Side by side)** → **28.2.13676358** →
+   Apply. Flutter can fail when it installs the NDK by itself on Windows.
+5. Download Docker Desktop from docs.docker.com/desktop/setup/install/windows-install, install it
+   with the WSL 2 option and accept its agreement.
+6. Start Docker Desktop and leave it running.
 
 ## Step 4: Restart (OWNER)
 New PATH entries only reach programs started after the install. Fully quit VS Code (File → Exit),
@@ -63,7 +71,7 @@ Run these and report a table of results:
 - `bash scripts/bootstrap.sh` should say **All tools found**.
 - `flutter doctor`: Flutter ✓ and Chrome ✓ are required. Android toolchain may only complain
   about licenses until Step 6. A ✗ for "Visual Studio" is fine: FairNex has no Windows desktop app.
-- `jq --version`, `supabase --version`, `docker info`
+- `jq --version`, `node --version`, `supabase --version`, `docker info`
 - Hook test: `echo '{"tool_input":{"file_path":"test.dart"}}' | jq -r '.tool_input.file_path'`
   must print `test.dart`.
 
@@ -71,10 +79,9 @@ Run these and report a table of results:
 In Git Bash run `flutter doctor --android-licenses`, read each license and accept it with `y`.
 Then run `flutter doctor` again; the Android toolchain should show ✓.
 
-## Step 7: Record and finish (Claude Code)
-Add the installed versions and the Flutter path (`C:\dev\flutter`) to MEMORY.md under
-"Known issues and gotchas". Do not commit; the Phase 0 branch will include it. Then tell the owner
-setup is done and that the next message is the Phase 0 kickoff prompt, sent in Plan mode.
+## Step 7: Finish (Claude Code)
+Report the installed versions in the chat. Then say that setup is done, and that `docs/WORKFLOW.md`
+continues with step 4 of its one-time setup.
 
 ## Troubleshooting
 | Problem | Fix |
@@ -85,4 +92,12 @@ setup is done and that the next message is the Phase 0 kickoff prompt, sent in P
 | Flutter says it cannot find git | Restart VS Code so it sees the PATH |
 | `supabase start`: cannot connect to the Docker daemon | Start Docker Desktop |
 | A hook says "can't read hook input (is jq installed?)" | jq is not on PATH yet: do Step 4 |
+| `flutter pub get` says the project requires another Flutter version | Use the version in the root `pubspec.yaml`: `git -C /c/dev/flutter fetch --tags`, `git -C /c/dev/flutter checkout <version>`, then `flutter doctor` |
+| `flutter build apk` fails on the NDK, for example "did not have a source.properties file" | Delete that version's folder in the SDK's `ndk` folder, then do Step 3.4 |
+| Android Studio does not install the NDK, or `sdkmanager` says "Package ndk not found" | In Git Bash, from the SDK folder: `cmdline-tools/latest/bin/android.exe --sdk=. sdk install ndk/28.2.13676358` |
+| Drive C: is almost full | Move the folders to another internal drive and set these user variables: `ANDROID_HOME`, `ANDROID_AVD_HOME`, `GRADLE_USER_HOME`, `PUB_CACHE`. Run `flutter config --android-sdk <folder>`, correct Flutter's entry in PATH, restart VS Code. Docker: Settings, Resources, Disk image location |
+| `flutter build apk`: "this and base files have different roots" | The repo and the pub cache are on different drives. Check that `apps/user_app/android/gradle.properties` has `kotlin.incremental=false`, run `flutter clean`, build again |
+| `supabase start`: a port is "forbidden by its access permissions" | Windows reserved it. In an administrator terminal: `net stop winnat`, then `net start winnat` |
+| `check.sh` warns that Node.js is not installed | `scoop install nodejs-lts`, then restart VS Code |
+| Generated files vanish after copying the project folder | Never copy a folder that contains `.dart_tool`: running Flutter in the copy deletes files in the original. Use `git clone` or `git worktree` |
 | The script says `C:\dev\flutter` exists but has no Flutter in it | A download was interrupted: delete that folder, then run Step 2 again |

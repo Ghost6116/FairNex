@@ -12,44 +12,56 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   android:
     name: Android App Bundle
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Is the Android project there yet?
+      # Until phase 5 sets up signing, a release build would be signed with the public debug key.
+      - name: Is signing set up yet?
         id: guard
         run: |
-          if [ -d apps/user_app/android ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
-          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "apps/user_app/android not created yet. Skipping."; fi
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No ANDROID_KEYSTORE_BASE64 secret yet. Skipping."; fi
 
       - if: steps.guard.outputs.ready == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25' # like Android Studio; the Android lint step can crash on 17
 
       - if: steps.guard.outputs.ready == 'true'
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
+          flutter-version-file: pubspec.yaml
           cache: true
 
       - if: steps.guard.outputs.ready == 'true'
         name: Restore the upload key
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > apps/user_app/android/app/upload-keystore.jks
-          cat > apps/user_app/android/key.properties <<EOF
-          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          storeFile=upload-keystore.jks
-          EOF
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > apps/user_app/android/app/upload-keystore.jks
+          # printf writes $ and backticks as they are. Use no backslash in the passwords: in a
+          # properties file it is an escape character.
+          printf '%s\n' \
+            "storePassword=$STORE_PASSWORD" \
+            "keyPassword=$KEY_PASSWORD" \
+            "keyAlias=$KEY_ALIAS" \
+            'storeFile=upload-keystore.jks' > apps/user_app/android/key.properties
 
       - if: steps.guard.outputs.ready == 'true'
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - if: steps.guard.outputs.ready == 'true'
         working-directory: apps/user_app
@@ -60,7 +72,7 @@ jobs:
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
 
       - if: steps.guard.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-app-bundle
           path: apps/user_app/build/app/outputs/bundle/release/app-release.aab
@@ -69,25 +81,17 @@ jobs:
     name: iOS build check
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Is the iOS project there yet?
-        id: guard
-        run: |
-          if [ -d apps/user_app/ios ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
-          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "apps/user_app/ios not created yet. Skipping."; fi
-
-      - if: steps.guard.outputs.ready == 'true'
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
+          flutter-version-file: pubspec.yaml
           cache: true
 
-      - if: steps.guard.outputs.ready == 'true'
-        run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
 
-      - if: steps.guard.outputs.ready == 'true'
-        working-directory: apps/user_app
+      - working-directory: apps/user_app
         run: |
           flutter build ios --release --no-codesign \
             --dart-define=APP_ENV=prod \

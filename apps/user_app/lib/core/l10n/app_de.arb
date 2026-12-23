@@ -1,0 +1,10 @@
+{
+  "@@locale": "de",
+  "appTitle": "FairNex",
+  "tabGroups": "Gruppen",
+  "tabFriends": "Freunde",
+  "tabActivity": "Aktivität",
+  "tabAccount": "Konto",
+  "pageNotFound": "Seite nicht gefunden",
+  "goToGroups": "Zu den Gruppen"
+}

@@ -26,20 +26,41 @@
       "Bash(git commit *)",
       "Bash(git push *)",
       "Bash(git checkout *)",
-      "Bash(supabase functions deploy *)"
+      "Bash(supabase functions deploy *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git push *)",
+      "mcp__figma",
+      "mcp__plugin_design_figma",
+      "mcp__plugin_figma_figma"
     ],
     "deny": [
       "Read(./.env)",
       "Read(./.env.local)",
       "Read(./.env.production)",
+      "Read(./config/dev.json)",
+      "Read(./config/prod.json)",
       "Read(./**/*.jks)",
       "Read(./**/*.keystore)",
       "Read(./**/key.properties)",
       "Bash(supabase db push *)",
       "Bash(supabase link *)",
+      "Bash(supabase * --remote*)",
+      "Bash(supabase * --linked*)",
+      "Bash(supabase * --db-url*)",
+      "Bash(supabase * --project-ref*)",
+      "Bash(supabase config push *)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
-      "Bash(rm -rf *)"
+      "Bash(rm -rf *)",
+      "PowerShell(supabase db push *)",
+      "PowerShell(supabase link *)",
+      "PowerShell(supabase * --remote*)",
+      "PowerShell(supabase * --linked*)",
+      "PowerShell(supabase * --db-url*)",
+      "PowerShell(supabase * --project-ref*)",
+      "PowerShell(supabase config push *)",
+      "PowerShell(git push --force *)",
+      "PowerShell(git push -f *)"
     ]
   },
   "hooks": {

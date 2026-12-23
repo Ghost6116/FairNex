@@ -1,6 +1,11 @@
 # Security and privacy
 
-The promise: people's spending is private. Not even the people running the app can read it.
+The promise: people's spending is private. Only the members of a group see its expenses. The admin
+app never shows them, only a copy of text that someone reported.
+
+The limit: expenses are not end-to-end encrypted. Whoever can open the Supabase project (dashboard,
+database password or service-role key) can read them, and so can the hosting provider. So never
+promise in public that the people running the app cannot read them.
 
 ## Users and groups
 - Row Level Security on every table. A user reaches only groups they belong to, checked by the
@@ -37,7 +42,8 @@ See `docs/diagrams/admin_diagram.md`.
 
 ## Secrets
 - Apps receive only `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-- The service-role key and third-party keys live only in Supabase secrets and GitHub secrets.
+- The service-role key lives only in Supabase. Third-party keys live only in Supabase secrets and
+  GitHub secrets.
 - `.env`, `config/dev.json`, keystores and `key.properties` are git-ignored, and Claude Code is
   blocked from reading or editing them (`.claude/settings.json`, `.claude/hooks/`).
 
@@ -51,7 +57,7 @@ See `docs/diagrams/admin_diagram.md`.
 - Crash reporting is opt-in and strips personal data.
 
 ## User rights
-- Export all my data (JSON and CSV) from Settings.
+- Export all my data (JSON and CSV) from Account.
 - Delete my account: profile anonymised, personal fields removed; shared expenses stay for the
   other members with the name shown as "Deleted user".
 

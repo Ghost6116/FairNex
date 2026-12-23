@@ -1,0 +1,10 @@
+arb-dir: lib/core/l10n
+template-arb-file: app_en.arb
+output-dir: lib/core/l10n/generated
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+# English first: it is what people see whose language FairNex does not have yet.
+preferred-supported-locales: [en]
+# scripts/check.sh fails when this file lists a missing translation.
+untranslated-messages-file: untranslated_messages.json

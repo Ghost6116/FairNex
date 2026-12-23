@@ -14,7 +14,10 @@ Goal: the app feels complete for a real trip with friends.
 - [ ] Recurring expenses: `recurrence_rule` plus a pg_cron job that creates the next expense.
 - [ ] Push notifications through FCM on Android, iOS and web: new expense, settlement, reminder.
       `device_tokens` table (`/new-migration`).
-- [ ] Dark mode; two more languages (see MEMORY.md); RTL check.
+- [ ] Dark mode; more languages if the owner picks any (English and German exist since phase 0, see
+      MEMORY.md); RTL check.
+      On Android, list the app's languages in `res/xml/locales_config.xml`, so users can choose one
+      for FairNex in the system settings.
 - [ ] Empty states that explain the next step; skeleton loaders; friendly error messages.
 - [ ] Integration tests for comments, activity and recurring expenses.
 

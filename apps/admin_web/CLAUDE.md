@@ -13,6 +13,8 @@ Read `docs/diagrams/admin_diagram.md` and `docs/SECURITY_AND_PRIVACY.md` before 
 - Modules: overview, cost monitor, users, reports and moderation, announcements, app config,
   sync and FX health, support inbox, audit log.
 - Desktop-first layout; must still work at 1024 px wide.
+- Keep the `Roboto` font entry in `pubspec.yaml`, and build with `--no-web-resources-cdn`. Without them
+  the web app downloads fonts and its drawing engine from Google.
 
 ## Commands
 - `flutter run -d chrome --dart-define-from-file=../../config/dev.json`

@@ -1,0 +1,14 @@
+name: expense_core
+description: Pure-Dart money logic for FairNex.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dev_dependencies:
+  # flutter_test in Flutter 3.50.4 pins test_api 0.7.14, which only test 1.32.0 fits. The whole
+  # workspace shares one lock file, so raise this together with Flutter.
+  test: ">=1.32.0 <1.33.0"

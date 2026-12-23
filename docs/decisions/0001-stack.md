@@ -1,6 +1,6 @@
 # 0001 — Stack: Flutter everywhere, Supabase backend
 
-Date: 2026-12-22 · Status: accepted
+Date: 2026-12-22 · Status: accepted · Versions and tools: see 0002 · Design system: see 0003
 
 ## Context
 One developer, working with Claude Code, is building FairNex: a free bill-splitting app on

@@ -1,0 +1,35 @@
+name: admin_web
+description: FairNex admin web app.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  app_ui: ^0.1.0
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  go_router: ^18.2.1
+  # Used by the generated translations.
+  intl: ^0.20.3
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  # Generates lib/core/l10n/generated from the ARB files.
+  generate: true
+  uses-material-design: true
+  # Flutter web downloads Roboto from Google at every start unless the app has a family with that
+  # name. This one is the bundled Plus Jakarta Sans (docs/decisions/0003-design-system.md).
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: packages/app_ui/assets/fonts/PlusJakartaSans-Regular.ttf
