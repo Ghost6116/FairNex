@@ -55,4 +55,5 @@ void checkSupabaseKey(String key) {
 
 const _howToSet =
     'Copy config/dev.example.json to config/dev.json, fill it in, and start the app with '
-    '--dart-define-from-file=../../config/dev.json';
+    '--dart-define-from-file=../../config/dev.json. A test version for other people uses '
+    'config/prod.json: see docs/HOSTED_TEST_SETUP.md.';

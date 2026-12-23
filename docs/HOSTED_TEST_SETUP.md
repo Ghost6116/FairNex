@@ -298,6 +298,16 @@ select to_regprocedure('private.check_access_token(jsonb)');
 **Check:** the answer is `private.check_access_token(jsonb)`. If it is empty, stop: the token hook (C5) would lock
 everybody out.
 
+### C1b. Does the API show only our functions?
+In the **SQL Editor** run:
+```sql
+select rolconfig from pg_roles where rolname = 'authenticator';
+```
+**Check:** the answer contains `pgrst.db_schemas=api`. If not, stop and tell Claude. Never run `alter role
+authenticator reset pgrst.db_schemas`, even if a help page suggests it: the dashboard value would count again.
+
+Then open **Integrations > Data API > Settings** and set **Exposed schemas** to `api` only.
+
 ### C2. Mail server
 1. Sign in to the Google account from A8, open [App passwords](https://myaccount.google.com/apppasswords) and create
    one with the name `FairNex Supabase`. It is shown once. Save it in your password manager.
@@ -388,11 +398,12 @@ Compare this table once a month and after every change to the mail server. Most 
 | Multi-Factor | TOTP (App Authenticator) | Disabled, until the admin app needs it |
 | Attack Protection | Enable Captcha protection | off: the app cannot do it yet |
 | Audit Logs | Write audit logs to the database | off. Otherwise email addresses stay there after an account is deleted |
-| Integrations > Data API > Settings | Exposed schemas | `public`, `graphql_public`. Never `private`, `net` or `auth` |
+| Integrations > Data API > Settings | Exposed schemas | `api`, nothing else. A migration sets the same in the database, and that wins over this field. Keep both equal, so that nobody is misled |
 | | Extra search path | `public`, `extensions` |
 | | Max rows | `1000` |
 | | Automatically expose new tables | off |
 | | **Exposed tables, Exposed functions** | never touch, even if they show a warning: a change can give everybody rights on a table, or lock the app out. If it happened, tell Claude: D1 tries only one table and one function |
+| Realtime > Settings | Allow public access to channels | off. Otherwise anybody with the public key can send messages through the project |
 | Database > Settings > SSL Configuration | Enforce SSL on incoming connections | on |
 | Settings > API Keys | Legacy `anon` and `service_role` keys | disabled |
 
@@ -422,7 +433,7 @@ get "$U/auth/v1/health" -H "apikey: $K"
 get "$U/rest/v1/profiles?select=id&limit=1" -H "apikey: $K"
 get "$U/rest/v1/rpc/sync_overview" -H "apikey: $K"
 get "$U/rest/v1/client_ops?limit=1" -H "apikey: $K" -H 'Accept-Profile: private'
-get "$U/rest/v1/client_ops?limit=1" -H "apikey: $K"
+get "$U/rest/v1/profiles?select=id&limit=1" -H "apikey: $K" -H 'Accept-Profile: public'
 get "$U/auth/v1/admin/users" -H "apikey: $K"
 get "$U/rest/v1/profiles?select=id"
 ```
@@ -430,14 +441,15 @@ get "$U/rest/v1/profiles?select=id"
 | --- | --- | --- |
 | Settings | `disable_signup` is `true`, the next four are `false`, `on` holds only `email` | only sign-in by mail is on |
 | 1 | `200` | the key works |
-| 2 | `401` and `42501` | nobody reads a table without a sign-in |
+| 2 | `404` and `PGRST205` | the API shows no table |
 | 3 | `401` and `42501` | nobody calls a function without a sign-in |
 | 4 | `406` and `PGRST106` | the internal tables are not reachable |
-| 5 | `404` and `PGRST205` | they are not in the public part either |
+| 5 | `406` and `PGRST106` | the schema with the tables is not reachable |
 | 6 | `401` or `403`, never a list | the list of users is closed |
 | 7 | `401` | nothing works without a key |
 
-If 2 or 3 answers `200`, even with `[]`, stop and tell Claude. If only `phone_autoconfirm` is `true`, open **Sign In /
+If 2 or 5 answers anything else, also `401` or an empty list `[]`, the API shows the tables: stop and tell Claude.
+The same if 3 answers `200`. If only `phone_autoconfirm` is `true`, open **Sign In /
 Providers > Phone** and switch **Enable phone confirmations** on, but not the provider. If that cannot be saved, tell
 Claude: it matters only when sign-in by phone is on.
 
@@ -513,6 +525,13 @@ What it will do:
   key opens it. Photos are not in it.
 - Its own database login can only read. It sees all rows despite Row Level Security, also the sign-in accounts.
 - The restore test loads a backup into the **local** Supabase. Accounts, groups and balances must be the same as before.
+
+After every restore into another project, run this in its SQL Editor before anybody uses its address, because a backup
+does not contain it. Then repeat C1b and D1.
+```sql
+alter role authenticator set pgrst.db_schemas = 'api';
+notify pgrst, 'reload config';
+```
 
 What you will prepare then:
 1. The key pair for `age`. The private key goes into your password manager and on paper, never to GitHub and never onto

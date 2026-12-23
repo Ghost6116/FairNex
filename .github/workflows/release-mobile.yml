@@ -107,9 +107,10 @@ jobs:
 
       - run: flutter pub get --enforce-lockfile
 
+      # Nobody gets this build, so it needs no real address or key.
       - working-directory: apps/user_app
         run: |
           flutter build ios --release --no-codesign \
-            --dart-define=APP_ENV=prod \
-            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
-            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+            --dart-define=APP_ENV=ci \
+            --dart-define=SUPABASE_URL=https://example.invalid \
+            --dart-define=SUPABASE_ANON_KEY=sb_publishable_ci_placeholder

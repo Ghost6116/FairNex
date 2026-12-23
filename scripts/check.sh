@@ -61,11 +61,13 @@ check_generated() {
 }
 
 # This repo is public. Lists only the file names, so that a found key does not end up in a CI log.
-# The three patterns: Supabase secret keys, the older keys and tokens (JWT), and private age keys.
+# The patterns: Supabase secret keys, Supabase access tokens, the older keys and tokens (JWT), and private
+# age keys.
 check_secrets() {
   local files
   files=$(git grep -lIE --untracked \
     -e 'sb_secret_[A-Za-z0-9_-]{16,}' \
+    -e 'sbp_[A-Za-z0-9_]{20,}' \
     -e 'eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}' \
     -e 'AGE-SECRET-KEY-[A-Z0-9-]{20,}')
   case $? in
