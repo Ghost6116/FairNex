@@ -8,12 +8,22 @@ This file is committed and shared. It is not the same as Claude Code's private a
 lives in your home folder.
 
 ## Status
-- Current phase: 0 — Setup (in progress on branch `chore/phase-0-setup`)
-- Last session: 2026-12-22
-- Next step: finish phase 0 slice by slice (docs/phases/phase-0-setup.md)
-- Blockers: none
+- Current phase: 0 — Setup, built on branch `Task/phase-0-setup`, gate not finished yet
+- Last session: 2026-12-23
+- Next step: finish the phase 0 gate (Android debug build, pull request, green CI, merge), then
+  `/start-phase 1`
+- Blockers: the owner's PC has NDK 30.0.16248370, but Flutter 3.50.4 asks for 28.2.13676358
+  (docs/SETUP_WINDOWS.md, step 3.4). A test copy set to version 30 builds the debug APK.
 
 ## Decisions (newest first)
+- 2026-12-23 — Android's back button goes to Groups first and leaves the app from there. Why: it is
+  what Android recommends and people expect.
+- 2026-12-23 — Deploy secrets live only in protected GitHub environments, never as repository
+  secrets: Supabase in `production` (owner approves, `main` only), Cloudflare in `web`. Why: any
+  branch can read repository secrets. The first deploy creates `web` without protection: limit it
+  to `main` before adding a secret. No `.env` file: nothing reads one.
+- 2026-12-23 — GitHub Actions that are not GitHub's own are pinned to a commit, because a tag can be
+  moved to other code. Update them by hand.
 - 2026-12-22 — Design: Figma file https://www.figma.com/design/RsniiHYORGOGUhVOWPEhAy (pages
   Foundations, Mobile app, Web app + Admin). Map and rules: docs/DESIGN.md. Values:
   docs/design/tokens.json. Change Figma first, then tokens.json, then app_ui. See decision 0003.
@@ -54,20 +64,33 @@ lives in your home folder.
 ## Done
 - Starter repo: docs, diagrams, Claude Code config (CLAUDE.md files, skills, agents, hooks),
   CI and deploy workflows, folder structure. Pushed to GitHub.
+- Phase 0: pub workspace; `Money` in expense_core; app_ui theme, tokens and `AppScaffold`; user_app
+  shell with four tabs; admin_web with a sign-in placeholder; local Supabase with the init
+  migration; CI, deploy and release workflows. Each slice was reviewed by separate agents.
 
 ## In progress
-- Phase 0 slices: groundwork, expense_core, app_ui, user_app, shell, admin_web, Supabase, CI, gate.
+- Phase 0 gate: Android debug build, pull request, CI, and the comparison of the shell with the
+  Figma frames M03, W03 and A01 (needs exported PNGs or one Figma read).
 
 ## Known issues and gotchas
 - Supabase Free pauses a project after 7 days with no activity, and has no automatic backups.
   Add a scheduled backup before real users arrive (phase 4).
 - Supabase Free storage is 1 GB: keep receipt photos optional and compressed to about 200 KB.
 - The deploy workflow skips the web deploys until the CLOUDFLARE_API_TOKEN secret exists, and
-  skips the database deploy until SUPABASE_PROJECT_REF exists.
+  skips the database deploy until SUPABASE_PROJECT_REF exists. Setup steps: top of deploy.yml.
+- Never copy a folder that contains `.dart_tool`: running Flutter in the copy deletes generated
+  files in the original. Use `git clone` or `git worktree`.
+- Web apps ask Google for nothing with today's texts (every page checked in Chrome on 2026-12-23),
+  because each app declares its own `Roboto` family and is built with `--no-web-resources-cdn`.
+  Keep both. Emoji and scripts that the font lacks still load from Google: see the open question.
+- `check.sh` fails when `pubspec.lock` or the translations were out of date. It has updated them:
+  commit them and run it again.
+- For phase 1: amounts in lists need the Body/Strong style with tabular figures.
 - On Windows: run .sh scripts from Git Bash; the hooks need jq on PATH.
 - Owner's Windows PC, set up and verified 2026-12-22 (docs/SETUP_WINDOWS.md): Flutter 3.50.4 stable
   at `C:\dev\flutter` (Dart 3.14.4), Android SDK 36.0.0 with licenses accepted, Supabase CLI 3.7.0,
-  Docker 29.9.2, jq 1.8.2, Git 2.47.1. `java` is not on PATH; Flutter uses Android Studio's JDK 25.
+  Docker 29.9.2, jq 1.8.2, Git 2.47.1, Node.js 22.11.0, GitHub CLI 2.108.0.
+  `java` is not on PATH; Flutter uses Android Studio's JDK 25.
   `flutter doctor` shows ✗ for Visual Studio: expected, FairNex has no Windows desktop app.
 
 ## Open questions for the owner
@@ -86,4 +109,8 @@ lives in your home folder.
 - [ ] Announcements in English and German (the data model has one title and body), before phase 4
 - [ ] Admin idle sign-out time (designed as 15 minutes)
 - [ ] One theme control (System, Light, Dark) on mobile and web Account
+- [ ] Branch names: `Task/…` for all branches, or only for phase 0? CLAUDE.md still says `feat/…`,
+      `fix/…`, `chore/…`, `docs/…`
+- [ ] Reword the privacy promise? The landing page and docs/SECURITY_AND_PRIVACY.md say not even the
+      people running the app can read expenses. Whoever has the database password can.
 - [x] Open-source license: AGPL-3.0
