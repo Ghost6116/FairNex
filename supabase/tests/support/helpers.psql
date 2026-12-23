@@ -1,0 +1,68 @@
+-- Helpers for the database tests. Load them right after "begin;" with: \ir support/helpers.psql
+-- The rollback at the end of the test removes them. The file is .psql because the test command runs
+-- every .sql file as a test.
+--
+--   select tests.create_user('anna@example.com', 'Anna');  returns the new user's id
+--   select tests.login(<user id>);                         from here on, act as this user
+--   select tests.login_anon();                             from here on, act as somebody not signed in
+--   reset role;                                            back to postgres, which may do everything
+--
+-- Switching from one user straight to another works too.
+
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+-- A confirmed user, with the values Supabase Auth writes after a sign-in by email code.
+create function tests.create_user(p_email text, p_name text) returns uuid
+language sql
+set search_path = ''
+as $$
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  )
+  select
+    '00000000-0000-0000-0000-000000000000', new_id, 'authenticated', 'authenticated',
+    lower(p_email), '', now(),
+    '{"provider": "email", "providers": ["email"]}',
+    jsonb_build_object(
+      'sub', new_id, 'email', lower(p_email), 'name', p_name,
+      'email_verified', true, 'phone_verified', false
+    ),
+    now(), now()
+  from gen_random_uuid() as new_id
+  returning id
+$$;
+
+-- Does what the API does for a request: puts the token's content in request.jwt.claims and takes the
+-- role from it.
+create function tests.login(p_user_id uuid) returns void
+language plpgsql
+as $$
+declare
+  v_email text;
+begin
+  -- Back to postgres first: only postgres may read auth.users.
+  perform set_config('role', 'none', true);
+  -- strict: an unknown id is an error. Otherwise a test could pass because nobody is signed in.
+  select email into strict v_email from auth.users where id = p_user_id;
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', p_user_id, 'email', v_email, 'role', 'authenticated')::text,
+    true
+  );
+  perform set_config('role', 'authenticated', true);
+end
+$$;
+
+create function tests.login_anon() returns void
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims', '{"role": "anon"}', true);
+  perform set_config('role', 'anon', true);
+end
+$$;
+
+-- For switching between users. create_user needs postgres.
+grant execute on function tests.login(uuid), tests.login_anon() to anon, authenticated;

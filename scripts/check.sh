@@ -60,6 +60,21 @@ check_generated() {
   return 1
 }
 
+# This repo is public. Lists only the file names, so that a found key does not end up in a CI log.
+# The three patterns: Supabase secret keys, the older keys and tokens (JWT), and private age keys.
+check_secrets() {
+  local files
+  files=$(git grep -lIE --untracked \
+    -e 'sb_secret_[A-Za-z0-9_-]{16,}' \
+    -e 'eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}' \
+    -e 'AGE-SECRET-KEY-[A-Z0-9-]{20,}')
+  case $? in
+    1) echo "No secret key found." ;;
+    0) printf 'Contains a secret key: %s\n' "$files"; return 1 ;;
+    *) echo "The search itself failed."; return 1 ;;
+  esac
+}
+
 check_translations() {
   # Flutter lists missing translations in this file and silently shows English for them.
   jq -e 'length == 0' "$1/untranslated_messages.json" >/dev/null && echo "Nothing missing." && return
@@ -90,6 +105,15 @@ check_money() {
 check_money_js() { cd packages/expense_core && dart test -p node; }
 
 check_flutter_tests() { cd "$1" && flutter test --no-pub; }
+
+# One after the other: the tests add pgTAP for a moment, and the lint would read that too.
+check_database() {
+  supabase test db || return 1
+  supabase db lint --level warning --fail-on error || return 1
+  supabase db advisors --type security --fail-on warn
+}
+
+start "secret keys" check_secrets
 
 # 1. Dart and Flutter
 pub_outputs >"$LOGS/before"
@@ -132,12 +156,12 @@ else
   done
 fi
 
-# 2. Database: migrations, RLS and privacy tests (pgTAP)
+# 2. Database: migrations, RLS and privacy tests (pgTAP), then Supabase's own lint and security checks
 if [ "$RUN_DB" = 1 ] && ls supabase/migrations/*.sql >/dev/null 2>&1; then
   if [ ! -f supabase/config.jsonc ] && [ ! -f supabase/config.json ] && [ ! -f supabase/config.toml ]; then
     FAILED+=("there are migrations but no Supabase config file")
   elif command -v supabase >/dev/null 2>&1 && supabase status >/dev/null 2>&1; then
-    start "database tests" supabase test db
+    start "database tests" check_database
   else
     WARNINGS+=("Local Supabase is not running, so the RLS tests did not run. Start it with: supabase start")
   fi

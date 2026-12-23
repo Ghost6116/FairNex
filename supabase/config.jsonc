@@ -23,11 +23,10 @@
     // The maximum number of connections in the local PostgREST database pool. Left unset, the default
     // pool size is unchanged.
     // "db_pool": 10,
-    // Controls whether new tables, views, sequences and functions created in the `public` schema by
-    // `postgres` are reachable through the Data API roles (`anon`, `authenticated`, `service_role`)
-    // without explicit GRANTs, matching the cloud default. Set to `false` to require explicit GRANTs
-    // instead. Left unset, a fresh project falls back to `true`.
-    // "auto_expose_new_tables": true,
+    // Off: new tables and functions in `public` are not reachable for the Data API roles (`anon`,
+    // `authenticated`, `service_role`). A migration grants what the app needs. This setting still
+    // leaves some rights in place; the migration lock_down_api removes them.
+    "auto_expose_new_tables": false,
 
     "tls": {
       // Enable HTTPS endpoints locally using a self-signed certificate.

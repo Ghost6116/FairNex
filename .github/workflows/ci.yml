@@ -65,3 +65,8 @@ jobs:
 
       - name: Run pgTAP tests
         run: supabase test db
+
+      - name: Check the database functions and Supabase's security advice
+        run: |
+          supabase db lint --level warning --fail-on error
+          supabase db advisors --type security --fail-on warn

@@ -31,7 +31,7 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
 ### `Task/phase-1-sign-in`
 - [x] **4** Rules before tables: decisions, docs, rule files, CI on a fixed Ubuntu version, CI search for
       Google's script in the web builds.
-- [ ] **5** Database locked by default: no rights for anyone until a migration grants them, the schema
+- [x] **5** Database locked by default: no rights for anyone until a migration grants them, the schema
       `private`, test helpers, checks over every table, view and function, search for secret keys.
 - [ ] **6** Profiles, the write path with a daily limit, the code mail in both languages, strict sign-in
       settings, sign-in by password closed on the server.
