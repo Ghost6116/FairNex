@@ -11,7 +11,8 @@ source so people can check that.
   a fast, modern, mobile-first app: adding an expense takes seconds, dark mode, works offline,
   payment-app links such as UPI. They use the mobile app (Android, iOS) or the web app.
 - **Admins**: the owner and a few helpers. They use the admin web app to watch costs and health,
-  handle reports and support, and post announcements. They never see anyone's expenses.
+  handle reports and support, and post announcements. The admin app never shows them anyone's
+  expenses, only a copy of text that a user reported.
 
 ## What ships
 | Part | Platforms | Notes |
@@ -52,7 +53,8 @@ Phase numbers refer to `docs/ROADMAP.md`.
 - Two people on different devices, one of them offline, always end with the same balances.
 - A group can finish a two-week trip with 200 expenses and no data loss.
 - The server bill stays inside a free or low-cost tier for the first few thousand users.
-- An admin cannot read a single expense, and the tests prove it.
+- The admin app and its functions never return an expense, only a copy of text that a user reported,
+  and the tests prove it.
 
 ## Product rules when something is unclear
 Pick the simplest behaviour people expect from popular bill-splitting apps, record it in

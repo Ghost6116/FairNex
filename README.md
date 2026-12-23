@@ -54,7 +54,8 @@ With Claude Code, phase by phase. Read `docs/WORKFLOW.md` first.
 ## Principles
 - Free for everyone, and no data selling.
 - Money is exact: integer minor units, shares always add up to the total.
-- Private by design: admins see totals and account details, never anyone's expenses.
+- Private by design: the admin app shows totals and account details, never anyone's expenses, only a
+  copy of text that a user reported.
 - Works offline.
 
 ## License

@@ -10,12 +10,18 @@ lives in your home folder.
 ## Status
 - Current phase: 0 — Setup, built on branch `Task/phase-0-setup`, gate not finished yet
 - Last session: 2026-12-23
-- Next step: finish the phase 0 gate (Android debug build, pull request, green CI, merge), then
-  `/start-phase 1`
+- Next step: finish the phase 0 gate (Android debug build with NDK 28.2.13676358, owner merges pull
+  request 1), then `/start-phase 1`
 - Blockers: the owner's PC has NDK 30.0.16248370, but Flutter 3.50.4 asks for 28.2.13676358
   (docs/SETUP_WINDOWS.md, step 3.4). A test copy set to version 30 builds the debug APK.
 
 ## Decisions (newest first)
+- 2026-12-23 — Branch names: `Task/<short-name>` for every branch.
+- 2026-12-23 — Tab pages have a large title on the left (`TabAppBar`), as in Figma M03. Tab icons are
+  the closest Material ones; the open tab uses the filled version. See docs/DESIGN.md, section 6.
+- 2026-12-23 — Privacy promise: "Our admin tools never show them", no longer "not even the people
+  running the app can read them". Why: whoever has the database password can. The one exception, a
+  copy of a reported note or comment, is named wherever the promise is.
 - 2026-12-23 — Android's back button goes to Groups first and leaves the app from there. Why: it is
   what Android recommends and people expect.
 - 2026-12-23 — Deploy secrets live only in protected GitHub environments, never as repository
@@ -69,8 +75,9 @@ lives in your home folder.
   migration; CI, deploy and release workflows. Each slice was reviewed by separate agents.
 
 ## In progress
-- Phase 0 gate: Android debug build, pull request, CI, and the comparison of the shell with the
-  Figma frames M03, W03 and A01 (needs exported PNGs or one Figma read).
+- Phase 0 gate: Android debug build with NDK 28.2.13676358, and merging pull request 1.
+- Comparison with Figma: M03 (phone) done on 2026-12-23. W03 and A01 still need exported PNGs or one
+  Figma read each.
 
 ## Known issues and gotchas
 - Supabase Free pauses a project after 7 days with no activity, and has no automatic backups.
@@ -100,17 +107,16 @@ lives in your home folder.
 - [x] Languages: English and German
 - [ ] More languages after English and German? (phase 2)
 - [ ] Logo (the "F" square is a placeholder)
+- [ ] Landing page: limit "visible only to the people in your group" to "In the app, …"? Read literally,
+      it also promises that the people running the app cannot see expenses
 - [ ] Domain for the landing page, plus `app.` and `admin.` subdomains (pages.dev until then)
 - [ ] Is `com.fairnex.app` free in both stores? Check before the first upload
 - [ ] Emoji, Hindi, Arabic, Chinese in names: Flutter web fetches those fonts from Google. Host them
       ourselves or accept it? Decide before the first public web release
-- [ ] Icon package (Material outlined or a Lucide package), decide in phase 1
+- [ ] Icon package (Material outlined or a Lucide package), decide in phase 1. The open tab needs a sign
+      besides colour; today's Account icon looks the same open and closed
 - [ ] Official Google and Apple sign-in buttons
 - [ ] Announcements in English and German (the data model has one title and body), before phase 4
 - [ ] Admin idle sign-out time (designed as 15 minutes)
 - [ ] One theme control (System, Light, Dark) on mobile and web Account
-- [ ] Branch names: `Task/…` for all branches, or only for phase 0? CLAUDE.md still says `feat/…`,
-      `fix/…`, `chore/…`, `docs/…`
-- [ ] Reword the privacy promise? The landing page and docs/SECURITY_AND_PRIVACY.md say not even the
-      people running the app can read expenses. Whoever has the database password can.
 - [x] Open-source license: AGPL-3.0

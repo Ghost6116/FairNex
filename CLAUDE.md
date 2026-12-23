@@ -75,7 +75,7 @@ in `docs/decisions/`.
 - End every session with `/update-memory`.
 
 ## Git
-- One branch per task: `feat/…`, `fix/…`, `chore/…`, `docs/…`.
+- One branch per task, named `Task/<short-name>`, for example `Task/phase-1-money`.
 - Conventional commits, for example `feat(expense): add percentage split`.
 - Never push to `main`, never force-push, never run `supabase db push` (deploys go through CI with
   the owner's approval).
