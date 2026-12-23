@@ -116,7 +116,7 @@ check_user_app_and_backend() { check_flutter_tests apps/user_app && bash scripts
 # One after the other: the tests add pgTAP for a moment, and the lint would read that too.
 check_database() {
   supabase test db || return 1
-  supabase db lint --level warning --fail-on error || return 1
+  supabase db lint --schema public,api,private --level warning --fail-on error || return 1
   supabase db advisors --type security --fail-on warn
 }
 
