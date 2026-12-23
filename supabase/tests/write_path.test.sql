@@ -2,7 +2,7 @@
 -- A test has only one session, so it can check the locks but not the waiting.
 begin;
 \ir support/helpers.psql
-select plan(73);
+select plan(74);
 
 select tests.create_user('anna@example.com', 'Anna') as anna \gset
 select tests.create_user('ben@example.com', 'Ben') as ben \gset
@@ -11,14 +11,14 @@ select tests.create_user('ben@example.com', 'Ben') as ben \gset
 create function tests.save(p_op int, p_seq bigint, p jsonb, p_device int default 1) returns jsonb
 language sql
 as $$
-  select public.save_profile(
+  select api.save_profile(
     lpad(p_op::text, 32, '0')::uuid, lpad(p_device::text, 32, '0')::uuid, p_seq, p
   )
 $$;
 grant execute on function tests.save(int, bigint, jsonb, int) to anon, authenticated;
 
 -- The profile of the signed-in user, as the app gets it.
-create function tests.me() returns jsonb language sql as $$ select public.sync_overview() -> 'me' $$;
+create function tests.me() returns jsonb language sql as $$ select api.sync_overview() -> 'me' $$;
 grant execute on function tests.me() to authenticated;
 
 -- What can be saved. ----------------------------------------------------------------------------------
@@ -71,6 +71,7 @@ from (values
   ('{"display_name": {"first": "Anna"}}', 'an object as the name'),
   ('{"default_currency": null}', 'no currency'),
   ('{"default_currency": "eur"}', 'a currency in small letters'),
+  ('{"default_currency": "XXX"}', 'a currency nobody can pay with'),
   ('{"default_currency": "EU"}', 'a currency of two letters'),
   ('{"default_currency": "EURO"}', 'a currency of four letters'),
   ('{"default_currency": "EUR "}', 'a currency with a space'),
@@ -88,7 +89,7 @@ from (values
 ) as bad (payload, what);
 
 select throws_ok(
-  format('select public.save_profile(%L, %L, %L, %L)', op, device, seq, '{}'),
+  format('select api.save_profile(%L, %L, %L, %L)', op, device, seq, '{}'),
   'PT422', 'invalid_payload', 'refused: ' || what
 )
 from (values
@@ -184,11 +185,11 @@ select throws_ok(
 
 select tests.login_anon();
 select throws_ok(
-  $$ select tests.save(32, 32, '{}') $$, '42501', 'permission denied for function save_profile',
+  $$ select tests.save(32, 32, '{}') $$, '42501', 'permission denied for schema api',
   'somebody who is not signed in cannot write'
 );
 select throws_ok(
-  'select public.sync_overview()', '42501', 'permission denied for function sync_overview',
+  'select api.sync_overview()', '42501', 'permission denied for schema api',
   'nor ask for the overview'
 );
 
@@ -235,7 +236,7 @@ order by step;
 reset role;
 update private.sync_state set epoch = 7;
 select tests.login(:'ben');
-select is(public.sync_overview() -> 'epoch', '7', 'sync_overview returns the epoch');
+select is(api.sync_overview() -> 'epoch', '7', 'sync_overview returns the epoch');
 reset role;
 select throws_ok(
   'insert into private.sync_state default values', '23505', null, 'there is only one epoch'

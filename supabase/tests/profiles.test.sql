@@ -213,7 +213,7 @@ select set_config('request.jwt.claims',
   json_build_object('sub', :'anna', 'role', 'authenticated')::text, true);
 set local role authenticated;
 select throws_ok(
-  $$ select public.save_profile(gen_random_uuid(), gen_random_uuid(), 1, '{"display_name": "Anna"}') $$,
+  $$ select api.save_profile(gen_random_uuid(), gen_random_uuid(), 1, '{"display_name": "Anna"}') $$,
   'PT403', 'account_disabled', 'she cannot fill the profile again'
 );
 reset role;

@@ -12,9 +12,10 @@ You review security and privacy for a free, privacy-first bill-splitting app. Re
 
 Check that:
 
-- Every table has RLS enabled. Apps only read tables: a select policy and a select grant, no policy
+- The API shows only the schema `api`, and it holds only functions: no table, no view.
+- Every table has RLS enabled. Apps never write to tables: a select policy and a select grant, no policy
   or grant for insert, update or delete. No user table has `using (true)`.
-- Every write goes through a `security invoker` function in `public` that calls a `security definer`
+- Every write goes through a `security invoker` function in `api` that calls a `security definer`
   function in `private`. That one starts with `private.begin_write`, checks membership on the server,
   sets authors, roles and status itself, and has a test with a stranger. Tests prove that direct
   writes fail.

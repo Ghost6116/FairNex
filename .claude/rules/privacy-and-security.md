@@ -9,7 +9,7 @@ paths:
 - Tables are read-only for apps. Every new table ships in the same change with: `enable row level
   security`, a select policy and a select grant (none in the schema `private`), and pgTAP tests for
   members, non-members and admins.
-- Every write goes through a database function: a `security invoker` wrapper in `public`, the work in
+- Every write goes through a database function: a `security invoker` wrapper in `api`, the work in
   a `security definer` function in `private` that starts with `private.begin_write`. Tests prove that
   direct inserts, updates and deletes fail, and that a stranger cannot use the function. See
   `docs/decisions/0004-sync-and-write-path.md`.

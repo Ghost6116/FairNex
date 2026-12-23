@@ -1,4 +1,4 @@
-# 0004 — Sync: apps read tables, write through functions, one counter per group
+# 0004 — Sync: apps read and write through functions, one counter per group
 
 Date: 2026-12-23 · Status: accepted · Adds to: 0001 · Replaces: "pull by `updated_at`" in the first
 version of ARCHITECTURE.md
@@ -13,22 +13,35 @@ last `updated_at`. That loses data:
 - A retry after a lost answer overwrites the edit someone else made in between.
 
 ## Decision
+The exact keys, answers and errors are in [SYNC_CONTRACT.md](../SYNC_CONTRACT.md).
+
+### What the API shows
+- Only the schema `api`. It holds functions and never a table or a view, so apps cannot ask for tables at all, not
+  even for reading. Every function limits what one call may do, and there must be no way around these limits.
+- The functions in `api` are thin and `security invoker`. Tables stay in `public`. Row Level Security and a
+  `select` right still protect them there: as a second wall, and because the functions that read run with the
+  rights of the caller.
+- A migration sets the schema on the role of the API (`pgrst.db_schemas` on `authenticator`). That wins over the
+  settings of the project, so a forgotten setting cannot open the tables.
+- This setting belongs to the role on one server. A dump of the database does not contain it, although the migration
+  counts as applied in the restored database. So whoever restores a backup into another project sets it again before
+  apps use it. The step is in [phase-2-social.md](../phases/phase-2-social.md).
 
 ### Writing
-- Apps may only **read** tables (`select`, limited by Row Level Security). Every write goes through one
-  function per thing: `save_profile`, `save_group`, `save_group_member`, `save_expense`,
-  `add_settlement`. These work offline through the outbox.
+- Every write goes through one function per thing: `save_profile`, `save_group`, `save_group_member`,
+  `save_expense`, `add_settlement`. These work offline through the outbox.
 - Only online, after everything that waits is sent: friend requests, removing a member, leaving or
   deleting a group, changing the currency of a group that is already on the server.
-- `public.save_x(p_op_id uuid, p_device_id uuid, p_device_seq bigint, p jsonb) returns jsonb` is a thin
+- `api.save_x(p_op_id uuid, p_device_id uuid, p_device_seq bigint, p jsonb) returns jsonb` is a thin
   `security invoker` wrapper. The work happens in `private.save_x`, a `security definer` function with
   `search_path = ''` in the schema `private`, which the API does not expose.
 - Every `private.save_x` takes the same steps. `private.begin_write` does the first four: signed in and
   account active, payload under 64 KB, known operation, daily limit. Then the function itself locks the
   group, checks the membership, calls `private.accept_counter` (late request), saves, and ends with
   `private.finish_write`.
-  - The 64 KB are the size of the stored `jsonb`, up to a fifth more than the text. No function may turn a
-    whole payload into a text: the number `1e131071` is tiny as `jsonb` and 131,072 digits as a text.
+  - The 64 KB are the size of the stored `jsonb`, which can be up to about a third larger than its text. No
+    function may turn a whole payload into a text: the number `1e131071` is tiny as `jsonb` and 131,072 digits
+    as a text.
   - It claims the operation id with an insert. A second copy of the same request therefore waits for the
     first one and gets the same stored answer.
   - A request is late when its counter is lower than the last one from this device for this row.
@@ -55,12 +68,14 @@ last `updated_at`. That loses data:
   exceptions, so that two phones that do the same thing offline create the same row:
   - a real member: UUID v5, namespace = group id, name = user id as lower-case text;
   - the undo of a payment: UUID v5, namespace = payment id, name = `reversal`.
+- The server makes the ids of what only exists online: a friendship (random) and the hidden group of two friends
+  (UUID v5 of both user ids, so there is only one per pair).
 
 ### Reading
 - `groups.rev` rises by one with every change in a group, under the row lock of the group. Commit order
   is therefore number order. Members, expenses and payments carry the number of their last change.
-- `public.sync_overview()` returns `epoch`, my profile, my groups with their `rev`, friends and requests.
-  `public.sync_group(p_group_id, p_after, p_limit)` returns one page of changes. Both are
+- `api.sync_overview()` returns `epoch`, my profile, my groups with their `rev`, friends and requests.
+  `api.sync_group(p_group_id, p_after, p_limit)` returns one page of changes. Both are
   `stable security invoker`.
 - `rev` is the only cursor. `updated_at` is for display.
 - `epoch` changes only when a backup is restored. The numbers on the server are then lower than before,
@@ -72,8 +87,9 @@ last `updated_at`. That loses data:
 1. A pulled row is skipped while a local change to it waits. Otherwise it is applied when its number is
    the same or higher.
 2. The cursor moves only if it still has the value the page was requested with, in the same local
-   transaction. After a push answer with number R it becomes the lower of the two, because a row that
-   was skipped under rule 1 may have a higher number.
+   transaction. After a push answer with number R it becomes at most R - 1. A row that was skipped under rule 1
+   has to come again, and it can have exactly the number R: the answer may be about the work of somebody else,
+   for example the same undo from another phone (SYNC_CONTRACT.md, section 7).
 3. Before each request, and before using each answer, the signed-in user must be the owner of the open
    database. If not: stop, change nothing, show "Sign in again".
 4. Errors are read by code. The client passes on the HTTP status only when the body has no code.
@@ -104,7 +120,9 @@ last `updated_at`. That loses data:
 - **CRDT or a sync product**: more than a bill needs, and one more backend.
 
 ## Consequences
-- Tables have a select policy and no write policies. Tests prove that direct writes fail.
+- Tables have a select policy and no write policies. Tests prove that direct writes fail, and that the API shows
+  neither a table nor another schema.
+- Whatever an app needs to read gets a function, or a place in the answer of one that exists.
 - One lock per group: writers in the same group wait for each other for a few milliseconds.
 - A phone that was offline for days can overwrite a newer edit. The activity log shows who changed what.
 - Security definer functions skip Row Level Security. Every one of them needs a test with a stranger.

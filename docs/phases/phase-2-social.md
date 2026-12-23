@@ -14,8 +14,9 @@ Ten beta users arrive in this phase, so this comes before the features.
       `private.check_access_token`, which refuses sign-in by password, and the code mail as the template for
       all four mails that can hold a link (sign-up, magic link, recovery, change of address). Phone numbers
       must need a confirmation, although nobody signs in by phone. Keep the default rate limits. Also allow
-      only encrypted database connections, and turn the old API keys off. Setup of the GitHub environments:
-      top of `.github/workflows/deploy.yml`.
+      only encrypted database connections, switch "Allow public access to channels" off in the Realtime settings
+      (otherwise anybody with the public key can send messages through the project), and turn the old API keys off.
+      Setup of the GitHub environments: top of `.github/workflows/deploy.yml`.
 - [ ] A domain and our own mail service. A free hosted project cannot send sign-in codes without one. Test
       with an address outside the team. All sign-in mails share one hourly limit, and one computer can use it
       up. Set it well above normal use, with an alert, and decide about Auth's captcha (the app must then send
@@ -23,6 +24,9 @@ Ten beta users arrive in this phase, so this comes before the features.
 - [ ] Backups of the hosted database, encrypted with `age` before upload; the private key stays with the
       owner. Restore one as a test. A restore sets `epoch` to a number that was never used before, also not
       by an earlier restore, see [decision 0004](../decisions/0004-sync-and-write-path.md).
+      A restore into another project also needs this, because a dump does not contain it. Without it the API can show
+      the tables: `alter role authenticator set pgrst.db_schemas = 'api'; notify pgrst, 'reload config';`. Before
+      apps use the restored project, check from outside that the API answers PGRST106 for the schema `public`.
 - [ ] Minimum app version (`app_config`): an app that is too old says so, sends nothing and keeps its data.
 - [ ] Before the Cloudflare token is added, because from then on every merge publishes the sites:
   - [ ] script rules (Content-Security-Policy) in a `_headers` file for each site, tested in Chrome. They
@@ -40,6 +44,9 @@ Ten beta users arrive in this phase, so this comes before the features.
 
 ## Tasks
 - [ ] Activity feed per group and overall (`activity_log` has filled itself since phase 1).
+- [ ] "Block a person", before comments and invites arrive. It ends the contact at once, whatever the balance is: the
+      friendship, new requests, being added to groups by them. It also takes the person out of the groups to which the
+      blocked one has added them (`activity_log` knows who did).
 - [ ] Comments on expenses (the table exists since phase 1).
 - [ ] Simplify-debts switch per group, wired to expense_core.
 - [ ] Categories with icons; notes; photo attachments compressed to about 200 KB, private

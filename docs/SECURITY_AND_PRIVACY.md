@@ -12,6 +12,9 @@ This file describes the target. What is built already is ticked in [phases/](pha
 ## Users and groups
 - Row Level Security on every table. A user reaches only groups they belong to, checked by the helper
   `private.is_group_member(group_id)`.
+- **Only functions:** the API shows the schema `api` and nothing else. It holds functions and no table, so the
+  limits of the functions cannot be avoided. Row Level Security stays as the second wall. A migration makes this
+  setting, not the dashboard, and tests check it.
 - **Writes:** apps have no right to insert, update or delete in any table. Every write goes through a
   database function that checks who is asking, whether they belong to the group, the size of the data and
   a daily limit. The server sets the author, roles and status itself. See
@@ -25,7 +28,8 @@ This file describes the target. What is built already is ticked in [phases/](pha
   They no longer see the group, and the group does not see their later names and pictures.
 - **Friend requests** need the exact email address. The answer is the same whether that address has an
   account or not, a declined request looks like an open one, and the number of requests is limited.
-  Only an accepted friend can be added to a group as a real member.
+  Only an accepted friend can be added to a group as a real member. Nobody is asked before that, so there are
+  limits: how many friends one person can add in a day, and up to how many groups a person can be added.
 - **Live updates** carry no content. The message only says that a group changed; the app then asks for the
   changes under the normal access rules.
 - **Photos** lie in private storage with the same access rules. A profile photo is saved again before the
@@ -116,6 +120,10 @@ Public texts must not claim more than this.
   browser profile while a person is signed in.
 - "Sign out on all devices" does not erase what another device has already stored. That device shows the
   sign-in page, at the latest after about an hour when it is online. The button says so.
+- Someone in the same group, or a friend, can add an expense whenever a person tries to leave the group or to end the
+  friendship. A balance that is not zero then keeps them in. The way out: delete that expense or settle it,
+  then leave. A friend can also add a person to groups, and these stay after the friendship has ended. "Block a
+  person" follows in Phase 2.
 - Someone removed from a group can still receive "group changed" signals for up to about an hour. They
   contain nothing, and the group's data is closed at once.
 - We cannot fully hide whether an email address has an account: Supabase's sign-in service itself can

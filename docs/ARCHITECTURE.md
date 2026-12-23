@@ -96,11 +96,13 @@ features/
 
 ## Sync design
 The protocol, its rules and the reasons are in
-[decision 0004](decisions/0004-sync-and-write-path.md). In short:
+[decision 0004](decisions/0004-sync-and-write-path.md), the exact agreement between app and database in
+[SYNC_CONTRACT.md](SYNC_CONTRACT.md). In short:
 
 1. Every change goes to Drift first and marks its row in the `outbox` table, in one transaction.
 2. When online, the app sends what waits, each thing through one database function. An expense goes
-   together with its payers, splits and items. Then it pulls what changed.
+   together with its payers, splits and items. Then it pulls what changed. All these functions are in the
+   schema `api`, and the API shows nothing else, no table either.
 3. Each group has a number, `rev`, that rises with every change. It is the only cursor.
 4. The last change that reaches the server wins, for the whole expense. A deleted expense stays deleted.
    Payments are only ever added; a wrong one is undone by a new one.
