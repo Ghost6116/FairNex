@@ -8,12 +8,10 @@ This file is committed and shared. It is not the same as Claude Code's private a
 lives in your home folder.
 
 ## Status
-- Current phase: 0 — Setup, built on branch `Task/phase-0-setup`, gate not finished yet
+- Current phase: 0 — Setup, finished on branch `Task/phase-0-setup`; pull request 1 waits for the owner
 - Last session: 2026-12-23
-- Next step: finish the phase 0 gate (Android debug build with NDK 28.2.13676358, owner merges pull
-  request 1), then `/start-phase 1`
-- Blockers: the owner's PC has NDK 30.0.16248370, but Flutter 3.50.4 asks for 28.2.13676358
-  (docs/SETUP_WINDOWS.md, step 3.4). A test copy set to version 30 builds the debug APK.
+- Next step: the owner reviews and merges pull request 1 and protects `main`, then `/start-phase 1`
+- Blockers: none
 
 ## Decisions (newest first)
 - 2026-12-23 — Branch names: `Task/<short-name>` for every branch.
@@ -59,23 +57,16 @@ lives in your home folder.
 - 2026-12-22 — SQL, not NoSQL: Postgres on Supabase. Why: groups, members, expenses, splits and
   settlements are relational; balances are sums; the database enforces totals and RLS; Postgres
   can move to any host later.
-- 2026-12-22 — One Flutter codebase for the user app on Android, iOS and web; a second Flutter web
-  app for admins; static HTML landing page. Why: one language and one copy of the money code.
-- 2026-12-22 — Supabase backend (Postgres + RLS, Auth, Realtime, Storage, Edge Functions).
-  Why: generous start, open source, can be self-hosted later. See docs/decisions/0001-stack.md.
-- 2026-12-22 — Offline-first user app with Drift; admin app is online-only and uses Edge Functions only.
-- 2026-12-22 — Monorepo with Dart pub workspaces: apps/user_app, apps/admin_web,
-  packages/expense_core, packages/app_ui.
 
 ## Done
 - Starter repo: docs, diagrams, Claude Code config (CLAUDE.md files, skills, agents, hooks),
   CI and deploy workflows, folder structure. Pushed to GitHub.
 - Phase 0: pub workspace; `Money` in expense_core; app_ui theme, tokens and `AppScaffold`; user_app
   shell with four tabs; admin_web with a sign-in placeholder; local Supabase with the init
-  migration; CI, deploy and release workflows. Each slice was reviewed by separate agents.
+  migration; CI, deploy and release workflows. Each slice was reviewed by separate agents. Gate passed
+  on 2026-12-23: `check.sh`, both web builds, Android debug build with NDK 28.2.13676358, CI green.
 
 ## In progress
-- Phase 0 gate: Android debug build with NDK 28.2.13676358, and merging pull request 1.
 - Comparison with Figma: M03 (phone) done on 2026-12-23. W03 and A01 still need exported PNGs or one
   Figma read each.
 
@@ -94,17 +85,16 @@ lives in your home folder.
   commit them and run it again.
 - For phase 1: amounts in lists need the Body/Strong style with tabular figures.
 - On Windows: run .sh scripts from Git Bash; the hooks need jq on PATH.
-- Owner's Windows PC, set up and verified 2026-12-22 (docs/SETUP_WINDOWS.md): Flutter 3.50.4 stable
-  at `C:\dev\flutter` (Dart 3.14.4), Android SDK 36.0.0 with licenses accepted, Supabase CLI 3.7.0,
-  Docker 29.9.2, jq 1.8.2, Git 2.47.1, Node.js 22.11.0, GitHub CLI 2.108.0.
+- Owner's Windows PC (docs/SETUP_WINDOWS.md): Flutter 3.50.4 stable (Dart 3.14.4), Android SDK 36.0.0
+  with licenses accepted, Supabase CLI 3.7.0, Docker 29.9.2, jq 1.8.2, Git 2.47.1, Node.js 22.11.0,
+  GitHub CLI 2.108.0. Since 2026-12-23 everything is on D:, because C: was almost full: Flutter
+  `D:\dev\flutter`, pub cache `D:\dev\pub-cache`, Android SDK, Gradle cache and emulator data in
+  `D:\Android`, Docker data `D:\Docker`, test files `D:\FairNex_V1\scratch`. E: is a USB stick, for
+  backups only.
   `java` is not on PATH; Flutter uses Android Studio's JDK 25.
   `flutter doctor` shows ✗ for Visual Studio: expected, FairNex has no Windows desktop app.
 
 ## Open questions for the owner
-- [x] App name: FairNex
-- [x] Brand colours (teal, see docs/DESIGN.md)
-- [x] App id: `com.fairnex.app`
-- [x] Languages: English and German
 - [ ] More languages after English and German? (phase 2)
 - [ ] Logo (the "F" square is a placeholder)
 - [ ] Landing page: limit "visible only to the people in your group" to "In the app, …"? Read literally,
@@ -119,4 +109,3 @@ lives in your home folder.
 - [ ] Announcements in English and German (the data model has one title and body), before phase 4
 - [ ] Admin idle sign-out time (designed as 15 minutes)
 - [ ] One theme control (System, Light, Dark) on mobile and web Account
-- [x] Open-source license: AGPL-3.0

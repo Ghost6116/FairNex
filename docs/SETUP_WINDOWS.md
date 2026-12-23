@@ -94,6 +94,8 @@ continues with step 4 of its one-time setup.
 | A hook says "can't read hook input (is jq installed?)" | jq is not on PATH yet: do Step 4 |
 | `flutter pub get` says the project requires another Flutter version | Use the version in the root `pubspec.yaml`: `git -C /c/dev/flutter fetch --tags`, `git -C /c/dev/flutter checkout <version>`, then `flutter doctor` |
 | `flutter build apk` fails on the NDK, for example "did not have a source.properties file" | Delete that version's folder in the SDK's `ndk` folder, then do Step 3.4 |
+| Android Studio does not install the NDK, or `sdkmanager` says "Package ndk not found" | In Git Bash, from the SDK folder: `cmdline-tools/latest/bin/android.exe --sdk=. sdk install ndk/28.2.13676358` |
+| Drive C: is almost full | Move the folders to another internal drive and set these user variables: `ANDROID_HOME`, `ANDROID_AVD_HOME`, `GRADLE_USER_HOME`, `PUB_CACHE`. Run `flutter config --android-sdk <folder>`, correct Flutter's entry in PATH, restart VS Code. Docker: Settings, Resources, Disk image location |
 | `flutter build apk`: "this and base files have different roots" | The repo and the pub cache are on different drives. Check that `apps/user_app/android/gradle.properties` has `kotlin.incremental=false`, run `flutter clean`, build again |
 | `supabase start`: a port is "forbidden by its access permissions" | Windows reserved it. In an administrator terminal: `net stop winnat`, then `net start winnat` |
 | `check.sh` warns that Node.js is not installed | `scoop install nodejs-lts`, then restart VS Code |

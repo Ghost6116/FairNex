@@ -30,7 +30,7 @@ Goal: a workspace that builds, analyzes, tests and runs CI, with no features yet
 - [x] expense_core: a `Money` type and one passing test.
 - [x] `supabase init` at the repo root (keep the existing files in `supabase/`); `supabase start`
       works; first migration `init` that only enables needed extensions.
-- [ ] `bash scripts/check.sh` passes; open a pull request and get CI green.
+- [x] `bash scripts/check.sh` passes; open a pull request and get CI green.
 - [x] Update README quick start if any command changed; run `/update-memory`.
 
 ## Gate
