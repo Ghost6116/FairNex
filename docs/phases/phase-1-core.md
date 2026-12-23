@@ -39,7 +39,7 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
       no Android backup, one log function, fixed Chrome ports, CI job "Android debug build".
 - [x] **8** Sign-in data layer: encrypted session on phones, link filter, tested with the real code mail
       of the local Supabase, CI job "Backend tests".
-- [ ] **9** Icon font, logo widget, then the welcome, email and code screens with the route guard
+- [x] **9** Icon font, logo widget, then the welcome, email and code screens with the route guard
       (Foundations, M01, W01).
 - [ ] **10** The Drift database on Android, in Chrome and in tests, one per user, with checked web files.
 - [ ] **11** The sync engine with the profile as its first row, a fake server and a faulty network.

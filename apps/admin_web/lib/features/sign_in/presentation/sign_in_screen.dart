@@ -55,7 +55,7 @@ class SignInScreen extends StatelessWidget {
   }
 }
 
-/// The product name with a badge, so nobody takes this for the user app.
+/// The logo and the product name with a badge, so nobody takes this for the user app.
 class _Brand extends StatelessWidget {
   const _Brand();
 
@@ -66,14 +66,12 @@ class _Brand extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     return Wrap(
-      spacing: 12,
+      spacing: 10,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          l10n.brandName,
-          style: text.titleLarge?.copyWith(color: colors.primary),
-        ),
+        const FairNexLogo(size: 34),
+        Text(l10n.brandName, style: text.titleLarge),
         DecoratedBox(
           decoration: ShapeDecoration(
             color: colors.primaryContainer,

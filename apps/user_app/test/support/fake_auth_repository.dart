@@ -17,6 +17,9 @@ class FakeAuthRepository implements AuthRepository {
   /// When set, every call fails with it.
   SignInFailure? failure;
 
+  /// When set, every call waits for it, like for a slow server.
+  Future<void>? answer;
+
   @override
   AccountState get current => _current;
 
@@ -56,6 +59,7 @@ class FakeAuthRepository implements AuthRepository {
 
   Future<void> _call(String call) async {
     calls.add(call);
+    await answer;
     if (failure case final failure?) throw failure;
   }
 }

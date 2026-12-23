@@ -9,16 +9,22 @@ part of 'app_router.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// The router of the app.
+///
+/// It lives as long as the app. A new one for every change of the account would lose the open page.
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
 
 /// The router of the app.
+///
+/// It lives as long as the app. A new one for every change of the account would lose the open page.
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
     with $Provider<GoRouter> {
   /// The router of the app.
+  ///
+  /// It lives as long as the app. A new one for every change of the account would lose the open page.
   AppRouterProvider._()
     : super(
         from: null,
@@ -52,4 +58,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'2dc97f37e88367d0f68d0a02fc306cd6b3a6571b';
+String _$appRouterHash() => r'134b3981d2a6ba90a95c84e9044d2293c0355606';

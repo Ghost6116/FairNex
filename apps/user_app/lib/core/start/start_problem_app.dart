@@ -7,13 +7,17 @@ import 'package:user_app/core/l10n/generated/app_localizations.dart';
 ///
 /// It has no button to try again: Supabase can only be started once per start of the app.
 class StartProblemApp extends StatelessWidget {
-  const StartProblemApp({super.key});
+  const StartProblemApp({this.locale, super.key});
+
+  /// The language that the person has chosen. Null: the language of the device.
+  final Locale? locale;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
+    locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Builder(

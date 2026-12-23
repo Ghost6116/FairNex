@@ -11,6 +11,7 @@ import 'package:user_app/core/backend/backend_http_client.dart';
 import 'package:user_app/core/backend/session_storage.dart';
 import 'package:user_app/core/backend/supabase_backend.dart';
 import 'package:user_app/core/config/app_config.dart';
+import 'package:user_app/core/l10n/app_language.dart';
 import 'package:user_app/core/l10n/generated/app_localizations.dart';
 import 'package:user_app/core/log/app_log.dart';
 import 'package:user_app/core/router/app_router.dart';
@@ -33,15 +34,26 @@ void main() {
 
 /// Opens the sign-in and then shows the app, or a page that says why it cannot start.
 ///
-/// Tests pass a sign-in without a backend.
-Future<void> startApp(Future<AuthRepository> Function() openAuth) async {
+/// Tests pass a sign-in without a backend and other [preferences].
+Future<void> startApp(
+  Future<AuthRepository> Function() openAuth, {
+  SharedPreferencesAsync? preferences,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
   Widget appOrProblem;
+  Locale? chosenLanguage;
   try {
+    final language = await LanguageStore.open(
+      preferences ?? SharedPreferencesAsync(),
+    );
+    chosenLanguage = language.saved;
     final auth = await openAuth();
     appOrProblem = buildApp(
-      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(auth),
+        languageStoreProvider.overrideWithValue(language),
+      ],
     );
   } catch (error, stackTrace) {
     logProblem(
@@ -49,7 +61,7 @@ Future<void> startApp(Future<AuthRepository> Function() openAuth) async {
       code: '${error.runtimeType}',
       stackTrace: stackTrace,
     );
-    appOrProblem = const StartProblemApp();
+    appOrProblem = StartProblemApp(locale: chosenLanguage);
   }
   runApp(appOrProblem);
   // Otherwise screen readers get nothing on the web until someone finds a hidden button.
@@ -95,6 +107,7 @@ class FairNexApp extends ConsumerWidget {
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
+    locale: ref.watch(appLanguageProvider),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     routerConfig: ref.watch(appRouterProvider),

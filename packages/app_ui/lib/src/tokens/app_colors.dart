@@ -105,6 +105,9 @@ class AppColors extends ThemeExtension<AppColors> {
     scrim: Color.from(alpha: 0.64, red: 0, green: 0, blue: 0),
   );
 
+  /// Token `logo/mint-strong`: the lower half of the logo on white. The same in light and dark mode.
+  static const Color logoMintStrong = Color(0xFF14B8A6);
+
   /// Token `brand/primary`: main buttons, links and selected items.
   final Color primary;
 

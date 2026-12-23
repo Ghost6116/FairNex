@@ -46,7 +46,19 @@ features/
 ## Routes and sign-in
 - `/welcome`, `/welcome/email`, `/welcome/code` and `/profile-setup` lie outside the four tabs.
 - The route guard sends a signed-out person to `/welcome`, and after sign-in back to the page they
-  wanted. Without a name and a currency they first go to `/profile-setup`.
+  wanted. Without a name and a currency they first go to `/profile-setup` (from slice 12 on).
+- The page they wanted stands in the address (`/welcome?from=/account`), so a reload keeps it. Only paths
+  inside the app count; anything else leads to `/groups`.
+- The guard replaces addresses in the browser's history instead of adding them. The back button never
+  returns to a page that would send the person away again.
+- An address that does not exist shows "page not found" to everybody, signed in or not.
+- During the sign-in the email address lives only in memory: never in an address, a log or on the device.
+  After a reload, `/welcome/code` therefore starts again at the email step. Once somebody is signed in, it
+  is part of the saved session (encrypted on phones, in the browser's storage on the web).
+- An address gets its next mail after 60 seconds. If the server refuses one, the email step also offers
+  "I already have a code": the last mail may have gone out before a restart of the app.
+- A damaged query (`?x=%FF`) is dropped, because go_router cannot open such a page.
+- When the server ended the session, `/welcome` says so, and that the data is still on this device.
 - There is no loading route. While the session and the database open, the address stays the same and the
   page shows a loading or error view.
 - Invites use `/join/:inviteCode` (Phase 3).

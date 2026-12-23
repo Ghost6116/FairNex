@@ -25,11 +25,16 @@ import 'support/open_app.dart';
 void main() {
   testWidgets('the app starts as soon as the sign-in is open', (tester) async {
     final auth = Completer<AuthRepository>();
-    final start = app.startApp(() => auth.future);
+    final start = app.startApp(
+      () => auth.future,
+      preferences: FakePreferences({}),
+    );
     await tester.pump();
     expect(find.byType(GroupsScreen), findsNothing);
 
-    auth.complete(FakeAuthRepository());
+    auth.complete(
+      FakeAuthRepository(const SignedIn('fake-user', canSync: true)),
+    );
     await start;
     await tester.pumpAndSettle();
 
@@ -40,7 +45,10 @@ void main() {
     final console = <String?>[];
     final debugPrintBefore = debugPrint;
     debugPrint = (text, {wrapWidth}) => console.add(text);
-    await app.startApp(() => throw StateError('blocked for $anaEmail'));
+    await app.startApp(
+      () => throw StateError('blocked for $anaEmail'),
+      preferences: FakePreferences({}),
+    );
     debugPrint = debugPrintBefore;
     await tester.pumpAndSettle();
 
@@ -53,6 +61,19 @@ void main() {
         isNot(contains(anaEmail)),
       ),
     );
+  });
+
+  testWidgets('that page speaks the chosen language', (tester) async {
+    final debugPrintBefore = debugPrint;
+    debugPrint = (text, {wrapWidth}) {};
+    await app.startApp(
+      () => throw StateError('blocked'),
+      preferences: FakePreferences({'language': 'de'}),
+    );
+    debugPrint = debugPrintBefore;
+    await tester.pumpAndSettle();
+
+    expect(find.text('FairNex kann nicht starten'), findsOneWidget);
   });
 
   // Tests have no settings, like a start without --dart-define-from-file.

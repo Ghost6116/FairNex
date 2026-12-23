@@ -10,7 +10,7 @@ before changing navigation.
 - `core/router` — go_router; every screen has a path; invites at `/join/:inviteCode`
 - `core/db` — Drift database (WebAssembly build on web)
 - `core/sync` — outbox, push and pull, Realtime, sync status provider
-- `core/l10n` — ARB files
+- `core/l10n` — ARB files, and the language that the person chose
 - `core/platform` — services for mobile-only features with web fallbacks
 - `features/<feature>/{data,domain,presentation}` — auth, friends, groups, expenses, settle_up,
   activity, search, reports, account
@@ -18,6 +18,8 @@ before changing navigation.
 ## Rules
 - Screens read and write Drift through repositories. Only `core/sync` talks to Supabase. Sign-in is the
   one exception: `features/auth/data` and `core/backend`.
+- After an `await`, a page may be on its way out: still mounted, but closed. Check `ModalRoute.isCurrentOf`
+  before you navigate. Never call `GoRouterState.of` there: it loops for ever.
 - Log only through `core/log`: a fixed text and an error code. Never an error's own message: it can
   contain amounts, names and email addresses.
 - Every split, balance and simplification goes through `expense_core`. No money maths in widgets.
@@ -33,4 +35,7 @@ before changing navigation.
 ## Commands
 - Chrome: `flutter run -d chrome --web-port=3000 --dart-define-from-file=../../config/dev.json`
 - Android emulator with a local backend: set `SUPABASE_URL` to `http://10.0.2.2:54321`
+- Pictures of the screens with the real fonts, to compare with the designs: set `USER_APP_PICTURES` to a
+  folder outside the repo and run `flutter test test/welcome_pictures_test.dart`. New screens use
+  `test/support/pictures.dart` in the same way.
 - Tests: `flutter test` · end to end: `integration_test/`, from the last branch of phase 1 on
