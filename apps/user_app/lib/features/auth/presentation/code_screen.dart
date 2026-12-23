@@ -82,7 +82,6 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
       _codeError = error;
       _codeErrors++;
     });
-    _focus.requestFocus();
   }
 
   Future<void> _sendAgain(String address) async {

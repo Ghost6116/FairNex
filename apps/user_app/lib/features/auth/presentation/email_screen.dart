@@ -28,7 +28,6 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
   late final _email = TextEditingController(
     text: ref.read(signInFlowProvider.notifier).typedEmail,
   );
-  final _focus = FocusNode();
 
   /// Keeps the focus when a wider or narrower window moves the field.
   final _field = GlobalKey();
@@ -39,7 +38,6 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
   @override
   void dispose() {
     _email.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -62,11 +60,8 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
       if (problem != null) _problems++;
     });
     // After "Back" the page is still there while it slides out. Its answer must not open another one.
-    if (!(ModalRoute.isCurrentOf(context) ?? false)) return;
-    if (problem == null) {
+    if (problem == null && (ModalRoute.isCurrentOf(context) ?? false)) {
       context.goToStep(AppRoutes.welcomeCode);
-    } else {
-      _focus.requestFocus();
     }
   }
 
@@ -124,7 +119,6 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
           errorText: _problem?.text(l10n),
           errorCount: _problems,
           controller: _email,
-          focusNode: _focus,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.send,
           autofillHints: const [AutofillHints.email],
