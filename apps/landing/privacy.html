@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy notice for the test · FairNex</title>
+  <meta name="description" content="What the test version of FairNex stores about you, who can see it, how long it stays and how to have it deleted.">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141A19" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="en" href="/privacy.html">
+  <link rel="alternate" hreflang="de" href="/de/privacy.html">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to the content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="36" height="36">FairNex</a>
+      <nav class="site-nav" aria-label="On the start page">
+        <ul>
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#how-it-works">How it works</a></li>
+          <li><a href="/#privacy">Privacy</a></li>
+          <li><a href="/#open-source">Open source</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Language">
+        <ul class="languages">
+          <li><a href="/privacy.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+          <li><a href="/de/privacy.html" lang="de" hreflang="de">Deutsch</a></li>
+        </ul>
+      </nav>
+      <a class="button small" href="[[APP_URL]]"><span class="wide-only">Open the web app</span><span class="narrow-only">Web app</span></a>
+    </div>
+  </header>
+
+  <main class="wrap text-page" id="content">
+    <h1>Privacy notice for the test</h1>
+    <p class="lead">What FairNex stores about you, who can see it, and how to have it deleted. As of 23 December 2026.</p>
+
+    <div class="note">
+      <p><strong>In short</strong></p>
+      <ul>
+        <li>In the app, only the people in your group see your expenses.</li>
+        <li>There is no advertising and no tracking, and we do not sell data.</li>
+        <li>Expenses are not end-to-end encrypted. The person who runs FairNex could read them in the database, and so could the hosting provider Supabase.</li>
+        <li>This is a test, and things can go wrong. Do not enter anything secret, and keep important amounts somewhere else too.</li>
+      </ul>
+    </div>
+
+    <h2>Who is responsible</h2>
+    <p>One person runs FairNex. “We” in this notice means that person:</p>
+    <p>[[OWNER_NAME]]<br>[[POSTAL_ADDRESS]]<br><a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a></p>
+
+    <h2 id="data">Which data, why and how long</h2>
+    <table class="stacked" aria-labelledby="data">
+      <thead><tr><th scope="col">Data</th><th scope="col">Why</th><th scope="col">How long</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row">Sign-in: your email address, when you sign in, and for each device the IP address (the number of your internet connection) and the browser or app</th>
+          <td data-label="Why">To send you the code, keep you signed in and protect accounts</td>
+          <td data-label="How long">Until your account is deleted. A device: earlier, if you sign out there while online</td>
+        </tr>
+        <tr>
+          <th scope="row">Profile: name, currency, language</th>
+          <td data-label="Why">So that others recognise you and the app uses your currency and language</td>
+          <td data-label="How long">Until your account is deleted</td>
+        </tr>
+        <tr>
+          <th scope="row">Friends and friend requests, also declined ones, with the email address you type in</th>
+          <td data-label="Why">To connect you</td>
+          <td data-label="How long">The address: until the request is accepted or withdrawn. The rest: until your account is deleted</td>
+        </tr>
+        <tr>
+          <th scope="row">Groups, expenses, payments: names, kind of group (such as trip or couple), titles, items, amounts, dates, notes, who paid, how (such as cash or bank) and who owes</th>
+          <td data-label="Why">So that a group knows who owes whom</td>
+          <td data-label="How long">Until the test ends, or longer if FairNex goes on (see “When the test ends”). What you delete no longer counts, but stays in the database just as long</td>
+        </tr>
+        <tr>
+          <th scope="row">History: who added, changed or deleted something and when, without amounts or texts</th>
+          <td data-label="Why">To find errors and to clear up who changed what, later also as a list in the app</td>
+          <td data-label="How long">As long as the expenses and payments of the group</td>
+        </tr>
+        <tr>
+          <th scope="row">Data for syncing: random numbers for your device and for each change, and how many changes you make per day</th>
+          <td data-label="Why">So that nothing is saved twice, and against misuse</td>
+          <td data-label="How long">90 days</td>
+        </tr>
+        <tr>
+          <th scope="row">Technical logs: IP address, time, browser or app, what was opened, and your email address when you sign in</th>
+          <td data-label="Why">To find errors and attacks</td>
+          <td data-label="How long">We can see them for one day. Cloudflare can keep its own longer, and Supabase for up to one year after we delete the database</td>
+        </tr>
+        <tr>
+          <th scope="row">Emails: the ones with your code, and what you write to us</th>
+          <td data-label="Why">To sign you in and to answer you</td>
+          <td data-label="How long">Emails with a code: we delete them once a month. What you write to us: we delete it when the test ends at the latest</td>
+        </tr>
+        <tr>
+          <th scope="row">Encrypted backups of the database</th>
+          <td data-label="Why">To restore data if something goes wrong</td>
+          <td data-label="How long">At GitHub 35 days, on our USB stick up to 70 days</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>For your account, your groups and your expenses, the legal basis is our agreement with you: you can use FairNex, and we store the data that this needs (Article 6(1)(b) GDPR). For everything else, and for people without an account, it is our legitimate interest and that of the groups (Article 6(1)(f) GDPR): the app has to work safely, and groups want to keep track of shared costs.</p>
+
+    <h2>Who sees what in the app</h2>
+    <ul>
+      <li><strong>Your expenses:</strong> only the people in your group. They can also see who added or changed something.</li>
+      <li><strong>Your name:</strong> your friends, the people in your groups and everyone you send a friend request to. If you leave a group, it keeps showing the name you had on that day.</li>
+      <li><strong>Your email address:</strong> nobody. If someone types it in to add you, they find out only after you accept that it is yours. One gap remains: with technical knowledge, a person can find out from the sign-in service whether an address has an account.</li>
+      <li><strong>People without FairNex:</strong> others can add them to a group by name, with what they paid or owe, or type their email address into a friend request. We do not write to them about it. If that is you, you have the rights below too. If you add somebody, tell them, and enter only what the group needs.</li>
+      <li><strong>Your address in the sign-in:</strong> if someone else types it in there, you get an email with a code, and the address is stored as an account without a name. Write to us, and we delete it.</li>
+    </ul>
+
+    <h2>What “not end-to-end encrypted” means</h2>
+    <p>The connection to the server and its disks are encrypted. But in the database, expenses are readable for the person who runs FairNex and for the hosting provider Supabase. We open the database only to run FairNex, to fix a problem or when you ask us to. There are no admin tools yet. Later ones will never show your expenses, only a text that somebody has reported to us.</p>
+    <p>So do not enter anything that nobody else may read, such as passwords, card numbers or details about health.</p>
+
+    <h2>What is on your device</h2>
+    <p>The app keeps your sign-in and a copy of your groups and expenses there, so that it works offline. On Android the sign-in is encrypted, in a browser it is not. This website uses no cookies, and the app sets none itself. In a browser, Supabase’s server can set one against automated attacks (__cf_bm). It ends 30 minutes after the last use. The app does not read your contacts or your location.</p>
+    <p>Signing out deletes the copy and the sign-in. Only the language you chose stays. On a shared computer, always sign out, and close all other FairNex tabs first. “Sign out on all devices” does not delete the copies on your other devices. It only hides them, up to an hour later and only when the device is online.</p>
+
+    <h2>Companies that get data</h2>
+    <ul>
+      <li><strong>Supabase</strong> (Singapore and USA): database and sign-in. Region of the database: [[DATABASE_REGION]].</li>
+      <li><strong>Cloudflare</strong> (USA) delivers this website and the web app, and sees your IP address.</li>
+      <li><strong>Google</strong> (USA) sends the emails with your code, through a normal Gmail account and under its own <a href="https://policies.google.com/privacy?hl=en">privacy policy</a>. Emails that we delete can stay in its backups for up to 6 months.</li>
+      <li><strong>GitHub</strong> (USA) makes and stores the backups. While it makes one, the data is readable on one of its machines for a short time. Then it is encrypted, and only we have the key. We also keep an encrypted copy on a USB stick and test it on our own computer.</li>
+    </ul>
+    <p>So data can leave the EU. Cloudflare, Google and GitHub take part in the EU-US Data Privacy Framework. For such companies, the EU Commission has decided that data is protected well enough. For Supabase, the EU’s standard contractual clauses apply, as part of its <a href="https://supabase.com/legal/dpa">data processing agreement</a>. Nobody else gets data from us, unless a law forces us.</p>
+
+    <h2 id="delete">How to delete your account</h2>
+    <p>The app cannot do this yet, so we do it by hand:</p>
+    <ol>
+      <li>Sign out on each of your devices. This deletes the copies there.</li>
+      <li>Write to <a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a> from the address you sign in with.</li>
+      <li>We delete your account within one month and tell you when it is done.</li>
+    </ol>
+    <p><strong>What is deleted:</strong> your account with your profile, and groups that nobody else can open. Both can stay in the encrypted backups for up to 70 days. If we ever have to restore data from one, we delete them again.</p>
+    <p><strong>What stays:</strong> shared expenses and payments with their history, because the others need them. They see “Deleted user” instead of your name. Texts that somebody typed stay too, such as the title of an expense, even if your name is in it. A friend request to your address stays until the sender withdraws it or you ask us to remove it.</p>
+
+    <h2>When the test ends</h2>
+    <p>We email you at least two weeks before. If FairNex goes on, you get a new privacy notice first, and your account and your data stay. If you do not want that, write to us, and we delete your account as described above. If FairNex stops, we delete everything within 30 days. After that, the last backups are gone within 70 days, and Supabase’s own logs within one year.</p>
+
+    <h2>Your rights</h2>
+    <p>You can ask which data we have about you and get a copy, also as a file for another service. You can have data corrected or deleted, or ask us to keep it but no longer use it.</p>
+    <p><strong>Your right to object:</strong> where we rely on a legitimate interest, you can object at any time, for reasons that come from your situation. Then we stop, unless we have compelling reasons to go on.</p>
+    <p>For all of this, an email to us is enough and costs nothing. You can also complain to a data protection authority, for example where you live: <a href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en">list of authorities in the EU</a>.</p>
+
+    <h2>Good to know</h2>
+    <ul>
+      <li>You do not have to give us any data. But without an email address there is no account, and without a name the others do not recognise you.</li>
+      <li>No program makes decisions about you or analyses your behaviour.</li>
+      <li>You must be at least 16 years old to take part in the test.</li>
+      <li>If something important changes in this notice, we email you.</li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div>
+          <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32">FairNex</a>
+          <p>Split bills. Stay friends.</p>
+        </div>
+        <div>
+          <h2>Product</h2>
+          <ul>
+            <li><a href="[[APP_URL]]">Web app</a></li>
+            <li><a href="/privacy.html" aria-current="page">Privacy notice</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Project</h2>
+          <ul>
+            <li><a href="https://github.com/Ghost6116/FairNex">Source code</a></li>
+            <li><a href="https://github.com/Ghost6116/FairNex/issues">Report a problem on GitHub</a></li>
+          </ul>
+          <p class="hint">Reports on GitHub are public. Do not post private data there.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 FairNex · Open source under <span class="nowrap">AGPL-3.0</span></p>
+        <nav aria-label="Language">
+          <ul class="languages">
+            <li><a href="/privacy.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+            <li><a href="/de/privacy.html" lang="de" hreflang="de">Deutsch</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

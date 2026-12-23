@@ -31,10 +31,18 @@ Ten beta users arrive in this phase, so this comes before the features.
 - [ ] Before the Cloudflare token is added, because from then on every merge publishes the sites:
   - [ ] script rules (Content-Security-Policy) in a `_headers` file for each site, tested in Chrome. They
         also block fonts from Google, so decide first where the font for emoji comes from. `deploy.yml`
-        skips a site without this file.
-  - [ ] on the landing page, limit "visible only to the people in your group" to "In the app, …", and
+        skips a site without this file. The landing page has its file.
+  - [x] on the landing page, limit "visible only to the people in your group" to "In the app, …", and
         promise nothing that does not work yet
-  - [ ] a short privacy notice for testers, linked from the welcome screen and the landing page
+  - [ ] fill the gaps in `apps/landing`, such as `[[APP_URL]]`: `deploy.yml` skips the page until then. It
+        describes the finished phase 1, so publish it after the web app
+  - [x] a short privacy notice for testers in both languages, linked from the landing page
+  - [ ] link the privacy notice from the page where people type in their email address (the law wants it there), and
+        do what it promises: "Write audit logs to the database" is off in the hosted project, the "Sent" folder of
+        the Gmail account is emptied once a month, and there are written steps for deleting an account that also
+        remove what the trigger leaves behind ([User rights](../SECURITY_AND_PRIVACY.md#user-rights))
+  - [ ] change the notice in both languages if the test has more than it names: fonts from Google in the web app,
+        profile photos, or signing in with Google or Apple
 - [ ] Decide how testers get the app: web address, signed Android build, or both. For the Android build,
       do the signing task of Phase 5 now.
 - [ ] Before the first iPhone tester: keep the database out of iCloud and computer backups, and clear an old

@@ -16,8 +16,14 @@ Goal: a public release on Google Play, the App Store and the web, with monitorin
 - [ ] On a Mac: add German under Runner > Info > Localizations in Xcode. The App Store shows the
       languages from there.
 - [ ] Deploy the user web app, admin web app and landing page to their domains.
-- [ ] New landing page: what it is, the free-forever promise, store links, web app link, privacy
-      policy, terms. It says openly that expenses are not end-to-end encrypted.
+- [ ] Landing page, from the test version to the public one, in both languages:
+  - [ ] replace the notes about the test and the invitation, "How to take part" and "What comes next" with what
+        works by then, and keep the sentence that expenses are not end-to-end encrypted
+  - [ ] store links with the official badges; privacy policy, terms and, for Germany, an imprint in the footer
+  - [ ] take `X-Robots-Tag: noindex` out of `apps/landing/_headers`, and write the `hreflang` addresses in full
+        (search engines want them with the domain)
+  - [ ] with our own domain on Cloudflare, switch "Email Address Obfuscation" off: it adds a script, which the
+        script rules block, and the email links would stop working
 - [ ] Open-source release: LICENSE, CONTRIBUTING.md, issue templates, README screenshots.
 - [ ] Support screen in the app with donation links and no locked features.
 - [ ] Budget and usage alerts on every hosting provider; cost monitor thresholds set in admin.
