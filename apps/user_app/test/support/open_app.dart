@@ -1,8 +1,9 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:user_app/main.dart' as app;
+import 'package:user_app/main.dart';
 
-/// Runs the app's own main() at [url] in a window of [size] logical pixels.
+/// Opens the real app at [url] in a window of [size] logical pixels.
 Future<void> openApp(
   WidgetTester tester, {
   String url = '/',
@@ -10,6 +11,7 @@ Future<void> openApp(
   Locale locale = const Locale('en'),
   double textScale = 1,
   Brightness brightness = Brightness.light,
+  List<Override> overrides = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -21,6 +23,6 @@ Future<void> openApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-  app.main();
+  await tester.pumpWidget(buildApp(overrides: overrides));
   await tester.pumpAndSettle();
 }

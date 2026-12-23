@@ -35,7 +35,7 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
       `private`, test helpers, checks over every table, view and function, search for secret keys.
 - [ ] **6** Profiles, the write path with a daily limit, the code mail in both languages, strict sign-in
       settings, sign-in by password closed on the server.
-- [ ] **7** Base of the app: testable start, `android.permission.INTERNET` for release builds, https check,
+- [x] **7** Base of the app: testable start, `android.permission.INTERNET` for release builds, https check,
       no Android backup, one log function, fixed Chrome ports, CI job "Android debug build".
 - [ ] **8** Sign-in data layer: encrypted session on phones, link filter, tested with the real code mail
       of the local Supabase, CI job "Backend tests".
