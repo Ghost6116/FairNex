@@ -22,11 +22,11 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
   [DESIGN.md](../DESIGN.md) section 7.
 
 ### `Task/phase-1-money`
-- [ ] **1** Currencies (155 ISO codes), typing and showing amounts in English and German, a limit per
+- [x] **1** Currencies (155 ISO codes), typing and showing amounts in English and German, a limit per
       entry.
-- [ ] **2** The six split methods, several payers, one rounding function. Phone and browser code give the
+- [x] **2** The six split methods, several payers, one rounding function. Phone and browser code give the
       same result.
-- [ ] **3** Balances, debts between people, simplified debts.
+- [x] **3** Balances, debts between people, simplified debts.
 
 ### `Task/phase-1-sign-in`
 - [x] **4** Rules before tables: decisions, docs, rule files, CI on a fixed Ubuntu version, CI search for
