@@ -16,6 +16,8 @@ Future<SupabaseClient> startSupabase({
     httpClient: httpClient,
     // The library would write the text of errors to the console.
     debug: false,
+    // The only schema that the API shows. It holds the functions that the app may call, and no table.
+    postgrestOptions: const PostgrestClientOptions(schema: 'api'),
     authOptions: FlutterAuthClientOptions(
       localStorage: sessionStorage,
       // A link could carry a ready-made session and sign somebody in to a stranger's account.

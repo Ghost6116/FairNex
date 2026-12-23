@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Response;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:user_app/core/backend/supabase_backend.dart';
@@ -57,6 +58,20 @@ void main() {
     expect(
       server.requests.single.headers,
       containsPair('apikey', 'sb_publishable_made_up'),
+    );
+  });
+
+  test('functions are called in the schema api', () async {
+    server.answers['sync_overview'] = (request) =>
+        Response('{}', 200, request: request);
+    final client = await start();
+    addTearDown(Supabase.instance.dispose);
+
+    await client.rpc<Object?>('sync_overview');
+
+    expect(
+      server.requestsTo('sync_overview').single.headers,
+      containsPair('Content-Profile', 'api'),
     );
   });
 

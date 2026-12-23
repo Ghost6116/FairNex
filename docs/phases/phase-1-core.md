@@ -6,6 +6,7 @@ settle up, on a phone and in a browser, online or offline.
 ## Read first
 - [MONEY_LOGIC.md](../MONEY_LOGIC.md), [DATA_MODEL.md](../DATA_MODEL.md),
   [SECURITY_AND_PRIVACY.md](../SECURITY_AND_PRIVACY.md)
+- [SYNC_CONTRACT.md](../SYNC_CONTRACT.md): the exact agreement between app and database
 - [Decision 0004](../decisions/0004-sync-and-write-path.md) (sync and writes) and
   [decision 0005](../decisions/0005-phase-1-packages.md) (packages, sign-in, encryption)
 - [user_diagram.md](../diagrams/user_diagram.md), `packages/expense_core/CLAUDE.md`,
@@ -48,7 +49,7 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
 ### `Task/phase-1-groups`
 - [ ] **13** Nested routes, a sign for the open tab besides colour, fixes from W03 and A01. Every tab page has
       something the Tab key can reach, also when it is empty or loading, with a test.
-- [ ] **14** Groups and members in the database, with the list of currencies the server accepts, also for
+- [x] **14** Groups and members in the database, with the list of currencies the server accepts, also for
       `profiles.default_currency`.
 - [ ] **15** Groups and members on the device, first convergence test: simulated devices with lost, late
       and repeated messages must end equal.
@@ -56,22 +57,24 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
 - [ ] **17** Group page, members, placeholder members, edit (M04, W04).
 
 ### `Task/phase-1-expenses`
-- [ ] **18** Expenses with payers, splits, items and the sum check in the database.
+- [x] **18** Expenses with payers, splits, items and the sum check in the database.
 - [ ] **19** Expenses on the device: parallel writers, lost and late answers.
-- [ ] **20** Add an expense with an equal split, list, detail (M08, W07, M09, W08).
+- [ ] **20** Add an expense with an equal split, list, detail (M08, W07, M09, W08). A group whose balance is beyond the
+      limit of `Money` says "Balance not available", and all other groups still show theirs (SYNC_CONTRACT.md,
+      section 6).
 - [ ] **21** Exact, percent, shares, adjustment, several payers, live "amount left".
 - [ ] **22** Split by items, edit, delete.
-- [ ] **23** Payments that can only be added, undo, rules for leaving and removing.
-- [ ] **24** Tables for comments and activity, no screens.
+- [x] **23** Payments that can only be added, undo, rules for leaving and removing.
+- [x] **24** Tables for comments and activity, no screens.
 - [ ] **25** Payments and membership on the device, also in the convergence test: double undo, leave and
       rejoin, remove and add again. Then who owes whom, settle up, undo, leave (M10, W09).
 
 ### `Task/phase-1-friends`
-- [ ] **26** Friend requests by exact email address, the hidden group for two. Only accepted friends can be
+- [x] **26** Friend requests by exact email address, the hidden group for two. Only accepted friends can be
       added to a group as real members.
 - [ ] **27** Friends list and page, requests, add friends to a group, expenses without a group (also in
       the convergence test) (M06, M07, W06).
-- [ ] **28** Live updates for the open group (with a migration), list of rejected changes, storage warning
+- [ ] **28** Live updates for the open group (the migration is done), list of rejected changes, storage warning
       in browsers.
 
 ### `Task/phase-1-finish`

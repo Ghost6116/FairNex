@@ -1,7 +1,7 @@
 # user_app — Flutter for Android, iOS and web
 
-Read `docs/ARCHITECTURE.md` before changing structure, and `docs/diagrams/user_diagram.md`
-before changing navigation.
+Read `docs/ARCHITECTURE.md` before changing structure, `docs/SYNC_CONTRACT.md` before changing
+`core/sync`, and `docs/diagrams/user_diagram.md` before changing navigation.
 
 ## Layout (lib/)
 - `core/config` — APP_ENV, SUPABASE_URL, SUPABASE_ANON_KEY from `String.fromEnvironment`

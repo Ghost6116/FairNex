@@ -6,14 +6,19 @@ Read `docs/DATA_MODEL.md` and `docs/SECURITY_AND_PRIVACY.md` before any change.
 - Create migrations with `/new-migration <name>` (wraps `supabase migration new`). Never edit a
   committed migration; write a new one.
 - Every table: RLS enabled, a select policy and a select grant, pgTAP tests in `tests/` for members,
-  non-members and admins. No insert, update or delete policy: apps only read tables.
-- Writes go through `public.save_x`, a `security invoker` wrapper around the `security definer`
-  function `private.save_x`, which starts with `private.begin_write`. Tests prove that direct writes
-  fail. The protocol is in `docs/decisions/0004-sync-and-write-path.md`.
+  non-members and admins. No insert, update or delete policy. The select policy is the second wall:
+  apps reach tables only through functions.
+- The API shows only the schema `api`: functions, never a table or a view. New API functions go there.
+  A migration sets this, not `config.jsonc` or the dashboard.
+- Writes go through `api.save_x`, a `security invoker` wrapper around the `security definer` function
+  `private.save_x`, which starts with `private.begin_write`. Tests prove that direct writes fail. The
+  protocol is in `docs/decisions/0004-sync-and-write-path.md`; the exact keys, answers and errors are in
+  `docs/SYNC_CONTRACT.md`. A change there is a change of the migration, the app and its fake server.
 - New tables and functions give no rights to anyone. Grant each right by name, never to `anon`,
   `service_role` or `public`. `tests/init.test.sql` checks this for every object.
 - Helpers, counters and logs live in the schema `private`, which the API does not show.
-- Group access goes through `security definer` helpers in `private`, such as
+- Group access goes through `security definer` helpers in `private`. Policies use
+  `group_id = any (array(select private.my_group_ids()))`, which runs once per query. Functions use
   `private.is_group_member(group_id)`.
 - Admin data only through views named `admin_v_*` and functions named `admin-*`.
 - Edge Functions are TypeScript on Deno in `functions/<name>/index.ts`; shared code in

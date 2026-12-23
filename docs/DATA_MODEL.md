@@ -7,31 +7,40 @@ This is the target of Phase 1. The tables arrive with the branches in
 [phase-1-core.md](phases/phase-1-core.md); tables and columns of later phases are marked. Unused columns
 are not created early: adding a nullable one later is easy.
 
+The exact columns, checks and functions of Phase 1 are in [SYNC_CONTRACT.md](SYNC_CONTRACT.md).
+
 ## Conventions
 - `id uuid primary key`. The app makes the id, so rows can be created offline. How ids are built:
-  [decision 0004](decisions/0004-sync-and-write-path.md).
-- `created_at` and `updated_at` are `timestamptz not null`, set by the server and only for display.
-- `rev bigint` on groups, group_members, expenses and settlements: the number of the last change in the
-  group. Sync uses nothing else as a cursor.
+  [SYNC_CONTRACT.md](SYNC_CONTRACT.md), section 6. The server makes the ids of friendships, hidden groups
+  and log rows.
+- `created_at` and `updated_at` are `timestamptz not null`, set by the server and only for display. Logs have no
+  `updated_at`.
+- `rev bigint` on groups, group_members, expenses, settlements, comments and activity_log: the number that the
+  group had after the last change of the row. Sync uses nothing else as a cursor.
 - `deleted_at timestamptz` (soft delete) on rows that can be deleted. Settlements and logs are only ever
   added to and have none.
 - The payers, splits, items and item members of an expense are replaced together with it. They have no
-  `rev`, `updated_at` or `deleted_at` of their own.
+  `rev`, `created_at`, `updated_at` or `deleted_at` of their own.
 - `group_id` is on every table that belongs to a group, also on those child tables. Foreign keys over
   `(expense_id, group_id)` and `(member_id, group_id)` make it impossible to put a member of another
   group into an expense.
 - Amount columns end in `_minor` and are `bigint` minor units (cents, paise). Every `_minor` column has a
   check that keeps it between -9007199254740991 and 9007199254740991, the limit of `Money`: apps cannot
-  load anything larger. An expense or a payment is at least 1 and at most 10^12, so that sums stay inside
-  that limit too.
+  load anything larger. An expense or a payment is at least 1 and at most 10^12, and no part of it is
+  larger. So the balances of a group stay inside that limit up to 9,007 entries of the largest size. Beyond it the
+  server still counts exactly (`numeric`), and the app shows no balance for this group
+  ([SYNC_CONTRACT.md](SYNC_CONTRACT.md), section 6).
 - Currency columns are `char(3)` ISO 4217 codes that the server knows.
 
 ## Who may do what
-- Apps only **read** tables: a select policy with Row Level Security, and no right to insert, update or
-  delete. Every write goes through a database function that checks the caller
+- Apps reach only the functions in the schema `api`, for reading and for writing. The API shows no table
   ([decision 0004](decisions/0004-sync-and-write-path.md)).
-- "Members" means people with an active row in `group_members` for the group, checked by the
-  helper `private.is_group_member(group_id)`.
+- Behind that, every table has a select policy with Row Level Security, and nobody has a right to insert, update or
+  delete. The functions that read run with the rights of the caller, so "who can read" below counts for them.
+- "Members" means people with an active row in `group_members`, in a group that is not deleted, whose account
+  is active. The helper `private.is_group_member(group_id)` checks all three. A token stays valid for a while
+  after an account was disabled or deleted, so the row alone is not enough. Policies use the list behind it,
+  `private.my_group_ids()`, because that runs once per query and not once per row.
 - `anon` and `service_role` have no rights on any table of the user app.
 
 ## User app tables
@@ -39,17 +48,17 @@ are not created early: adding a nullable one later is easy.
 | Table | Columns | Who can read |
 | --- | --- | --- |
 | profiles | id (= the id in Supabase Auth), display_name (1–50 chars, null until set), avatar_path, default_currency (null until set), locale (null: the language of the device), status (active, disabled, deleted), last_seen_at (empty until Phase 4) | own row only |
-| friendships | user_id (who asked), friend_id (null until accepted), invited_email (removed when accepted), status (pending, accepted), direct_group_id; one row per pair | the person who asked; both once accepted |
-| groups | name (1–80 chars), type (trip, home, couple, other, direct), default_currency, simplify_debts, created_by, rev. Phase 2: cover_path | members |
-| group_members | group_id, user_id (nullable), placeholder_name (nullable), left_name (nullable), role (owner, member), joined_at, rev; exactly one of user_id and placeholder_name is set | members |
-| expenses | group_id, description (1–200 chars), total_minor, currency, split_method (equal, exact, percent, shares, adjustment, itemized), expense_date, created_by, updated_by, rev. Phase 2: category, notes, receipt_path, recurrence_rule. Phase 3: fx_rate (to group currency, null if same) | members |
+| friendships | user_id (who asked), friend_id (null until accepted), invited_email (removed when accepted or withdrawn), status (pending, accepted), direct_group_id, deleted_at; one active row per pair | the person who asked; both once accepted |
+| groups | name (1–80 chars, null for direct), type (trip, home, couple, other, direct), default_currency, simplify_debts, created_by, rev, deleted_at. Phase 2: cover_path | members |
+| group_members | group_id, user_id (nullable), placeholder_name (nullable), left_name (nullable), role (owner, member), joined_at, rev, deleted_at (set when they left); exactly one of user_id and placeholder_name is set | members |
+| expenses | group_id, description (1–200 chars), total_minor, currency, split_method (equal, exact, percent, shares, adjustment, itemized), expense_date, created_by, updated_by, rev, deleted_at. Phase 2: category, notes, receipt_path, recurrence_rule. Phase 3: fx_rate (to group currency, null if same) | members |
 | expense_payers | expense_id, group_id, member_id, paid_minor (>= 0); primary key (expense_id, member_id) | members |
 | expense_splits | expense_id, group_id, member_id, owed_minor (>= 0), weight; primary key (expense_id, member_id) | members |
-| expense_items | expense_id, group_id, position, label, amount_minor (> 0) (for itemized receipts) | members |
-| expense_item_members | item_id, group_id, member_id | members |
+| expense_items | expense_id, group_id, position, label, amount_minor (> 0) (for itemized receipts); primary key (expense_id, position) | members |
+| expense_item_members | expense_id, group_id, position, member_id; primary key (expense_id, position, member_id) | members |
 | settlements | group_id, from_member, to_member, amount_minor, currency, method (cash, upi, bank, paypal, other), note, settled_on (a date), reverses_id (the payment this row undoes; unique), created_by, rev. Phase 3: fx_rate | members |
-| comments | expense_id, group_id, author_id, body (1–2000 chars). Written from Phase 2 on | members |
-| activity_log | group_id, actor_id, action, entity_type, entity_id. Written by triggers; holds no amounts and no text | members |
+| comments | expense_id, group_id, author_id, body (1–2000 chars), rev, deleted_at. Written from Phase 2 on | members |
+| activity_log | id (a rising number), group_id, actor_id, action (created, updated, deleted, undone), entity_type (group, member, expense, settlement), entity_id, rev. Written by triggers; holds no amounts and no text | members |
 | fx_rates (Phase 3) | base, quote, rate numeric(18,8), rate_date; primary key (base, quote, rate_date) | every signed-in user; only the scheduled function writes |
 | device_tokens (Phase 2) | user_id, token (unique), platform (android, ios, web), last_seen_at | own rows |
 
@@ -57,36 +66,45 @@ are not created early: adding a nullable one later is easy.
   adjustment, otherwise null. The stored `owed_minor` is final. It is never calculated again on reading.
 - Friend-to-friend expenses live in a hidden group of type `direct` between the two people, so every
   expense has a group and one set of rules covers both cases. The server creates it when a friend request
-  is accepted, exactly one per pair.
+  is accepted, exactly one per pair. It closes when the friendship ends, which needs a balance of 0, and
+  opens again with its history when the two become friends again.
 
 ### Names, pictures and email addresses
 - The email address is not in `profiles`. It stays in Supabase Auth, and the app reads its own from the
   session. Row Level Security protects rows, not columns, so a copy could leak to other members.
 - Other people get only a name and a picture, from functions that check who asks: for members of the same
   group, accepted friends, and people who sent a friend request.
+- Accepting a friend request confirms the address: the person who typed it now knows whose it is. Nothing else
+  does.
 - Someone who left a group stays in its old expenses with the name of that day (`left_name`). It is
   cleared when they come back or delete their account. Later names and pictures are not shown there.
 
 ### Private tables
-The API does not expose the schema `private`, and no app role has a right on its tables.
+The API does not show the schema `private` either, and no app role has a right on its tables.
 
 | Table | Holds |
 | --- | --- |
 | client_ops | the answer to every write, by user and operation id, so a repeated request gets the same one. Kept for 90 days, like the next two |
 | device_counters | the last counter per user, device and row, to recognise requests that arrive late |
-| daily_writes | writes per user and day, for the daily limit |
+| daily_writes | writes, new friend requests and friends added to groups per user and day, for the daily limits. A large expense or a new name counts as several writes |
 | sync_state | the `epoch` number, raised after a backup is restored |
-| currencies | the ISO 4217 codes the server accepts |
-| declined_friend_requests | declined requests. The person who asked sees no difference |
+| currencies | the ISO 4217 codes the server accepts: the same 155 as in expense_core |
+| declined_friend_requests | who declined whom. The person who asked sees no difference, and later requests from them are not shown either |
 
 ### Invariants
 - Sum of `expense_payers.paid_minor` = `expenses.total_minor`.
 - Sum of `expense_splits.owed_minor` = `expenses.total_minor`.
 - Enforce both with a deferred constraint trigger checked at commit, and again in expense_core.
 - A member with a non-zero balance cannot leave a group or be removed from it, and nothing may change
-  the balance of someone who left.
+  the balance of someone who left. So the amounts of an expense with them are fixed, and it cannot be deleted,
+  until they are added again.
+- A group has at most 100 active people, and at most 500 rows in group_members with those who left.
+- A person can make a new group only while they have fewer than 500 groups, and be added by a friend only while they
+  have fewer than 400. Hidden and deleted groups do not count.
+- A group has at most one owner, and only an active person with an account. When nobody can take over from an
+  owner who leaves, the group is deleted.
 - An expense or payment has the currency of its group until Phase 3. The group's currency can change only
-  while the group has no expense and no payment.
+  while the group has no payment and no expense, except deleted ones.
 - A payment can be undone once. An undo cannot be undone.
 
 ## Admin and support tables (Phase 4)
