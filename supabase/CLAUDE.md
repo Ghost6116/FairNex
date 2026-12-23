@@ -21,10 +21,11 @@ Read `docs/DATA_MODEL.md` and `docs/SECURITY_AND_PRIVACY.md` before any change.
 - Scheduled work (recurring expenses, daily FX fetch) uses pg_cron calling a function.
 - Never run `supabase db push`, `supabase link` or `supabase config push`; production deploys go
   through GitHub Actions after the owner approves.
-- `config.jsonc` is for the local stack: its sign-in settings are too weak for production. One
-  exception: `functions.<name>` settings such as `verify_jwt` also apply when CI deploys, so never
-  turn `verify_jwt` off just for local testing. Analytics stays off: on Windows it needs Docker's
-  control port open without a password.
+- `config.jsonc` is for the local stack: some sign-in settings are made for localhost. The hosted
+  project gets its settings by hand, so a change here also needs a line in
+  `docs/phases/phase-2-social.md`. One exception: `functions.<name>` settings such as `verify_jwt`
+  also apply when CI deploys, so never turn `verify_jwt` off just for local testing. Analytics stays
+  off: on Windows it needs Docker's control port open without a password.
 
 ## Commands
 - `supabase start --agent no > /dev/null` starts without printing the keys

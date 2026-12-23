@@ -23,8 +23,12 @@ last `updated_at`. That loses data:
 - `public.save_x(p_op_id uuid, p_device_id uuid, p_device_seq bigint, p jsonb) returns jsonb` is a thin
   `security invoker` wrapper. The work happens in `private.save_x`, a `security definer` function with
   `search_path = ''` in the schema `private`, which the API does not expose.
-- `private.begin_write` runs first in each of them. In this order: signed in and account active, payload
-  under 64 KB, known operation, daily limit, group lock, membership, late request.
+- Every `private.save_x` takes the same steps. `private.begin_write` does the first four: signed in and
+  account active, payload under 64 KB, known operation, daily limit. Then the function itself locks the
+  group, checks the membership, calls `private.accept_counter` (late request), saves, and ends with
+  `private.finish_write`.
+  - The 64 KB are the size of the stored `jsonb`, up to a fifth more than the text. No function may turn a
+    whole payload into a text: the number `1e131071` is tiny as `jsonb` and 131,072 digits as a text.
   - It claims the operation id with an insert. A second copy of the same request therefore waits for the
     first one and gets the same stored answer.
   - A request is late when its counter is lower than the last one from this device for this row.
@@ -36,6 +40,9 @@ last `updated_at`. That loses data:
   `stale`: an older request that arrived late. `rev` is the number the row has on the server after this
   request, or null for a row without one (the profile). The server stores the answer with the operation
   id, so a retry gets the same one.
+- Answers and counters are kept for 90 days. After that a retry counts as a new request. So every write
+  function must cope with an id that is already there: the same payment again answers `ok`, never a
+  duplicate-key error.
 - **Errors:** `raise sqlstate 'PT4xx' using message = '<key>'`. The key is translated by the app.
 
 ### Order and conflicts
@@ -71,6 +78,8 @@ last `updated_at`. That loses data:
    database. If not: stop, change nothing, show "Sign in again".
 4. Errors are read by code. The client passes on the HTTP status only when the body has no code.
    - 42501, 401, PT401 and PGRST30x stop the run: "Sign in again".
+   - PT403 with the message `account_disabled` stops it too. The waiting changes stay as they are, and the
+     app says that the account is disabled.
    - No answer, 408, 429, PT429, 5xx, 40*, 53*, 57* and PGRST00x are tried again.
    - Other PT4xx, 22* and 23* mean rejected.
    - Any other code is tried again and counts as rejected after five times in a row.

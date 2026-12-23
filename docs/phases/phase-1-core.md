@@ -33,7 +33,7 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
       Google's script in the web builds.
 - [x] **5** Database locked by default: no rights for anyone until a migration grants them, the schema
       `private`, test helpers, checks over every table, view and function, search for secret keys.
-- [ ] **6** Profiles, the write path with a daily limit, the code mail in both languages, strict sign-in
+- [x] **6** Profiles, the write path with a daily limit, the code mail in both languages, strict sign-in
       settings, sign-in by password closed on the server.
 - [x] **7** Base of the app: testable start, `android.permission.INTERNET` for release builds, https check,
       no Android backup, one log function, fixed Chrome ports, CI job "Android debug build".
@@ -48,7 +48,8 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
 ### `Task/phase-1-groups`
 - [ ] **13** Nested routes, a sign for the open tab besides colour, fixes from W03 and A01. Every tab page has
       something the Tab key can reach, also when it is empty or loading, with a test.
-- [ ] **14** Groups and members in the database.
+- [ ] **14** Groups and members in the database, with the list of currencies the server accepts, also for
+      `profiles.default_currency`.
 - [ ] **15** Groups and members on the device, first convergence test: simulated devices with lost, late
       and repeated messages must end equal.
 - [ ] **16** Groups list, create a group (M05, W05).

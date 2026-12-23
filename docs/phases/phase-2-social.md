@@ -10,14 +10,19 @@ Goal: the app feels complete for a real trip with friends.
 Ten beta users arrive in this phase, so this comes before the features.
 
 - [ ] Hosted Supabase project with the same strict sign-in settings as `supabase/config.jsonc`. That file
-      never reaches the hosted project: set them by hand and check them there. That includes the function
-      that refuses sign-in by password. Also allow only encrypted database connections, and turn the old
-      API keys off. Setup of the GitHub environments: top of `.github/workflows/deploy.yml`.
-- [ ] A domain and our own mail service, with the code mail as template for new and for known people. A free
-      hosted project cannot send sign-in codes without one. Test with an address outside the team.
+      never reaches the hosted project: set them by hand and check them there. That includes the token hook
+      `private.check_access_token`, which refuses sign-in by password, and the code mail as the template for
+      all four mails that can hold a link (sign-up, magic link, recovery, change of address). Phone numbers
+      must need a confirmation, although nobody signs in by phone. Keep the default rate limits. Also allow
+      only encrypted database connections, and turn the old API keys off. Setup of the GitHub environments:
+      top of `.github/workflows/deploy.yml`.
+- [ ] A domain and our own mail service. A free hosted project cannot send sign-in codes without one. Test
+      with an address outside the team. All sign-in mails share one hourly limit, and one computer can use it
+      up. Set it well above normal use, with an alert, and decide about Auth's captcha (the app must then send
+      a captcha token with the request for a code).
 - [ ] Backups of the hosted database, encrypted with `age` before upload; the private key stays with the
-      owner. Restore one as a test. A restore raises `epoch`, see
-      [decision 0004](../decisions/0004-sync-and-write-path.md).
+      owner. Restore one as a test. A restore sets `epoch` to a number that was never used before, also not
+      by an earlier restore, see [decision 0004](../decisions/0004-sync-and-write-path.md).
 - [ ] Minimum app version (`app_config`): an app that is too old says so, sends nothing and keeps its data.
 - [ ] Before the Cloudflare token is added, because from then on every merge publishes the sites:
   - [ ] script rules (Content-Security-Policy) in a `_headers` file for each site, tested in Chrome. They

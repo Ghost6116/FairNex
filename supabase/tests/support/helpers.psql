@@ -12,26 +12,31 @@
 create schema tests;
 grant usage on schema tests to anon, authenticated;
 
--- A confirmed user, with the values Supabase Auth writes after a sign-in by email code.
+-- A confirmed user, with the values Supabase Auth writes after a sign-in by email code, and a profile that
+-- has a name already.
 create function tests.create_user(p_email text, p_name text) returns uuid
-language sql
+language plpgsql
 set search_path = ''
 as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
   insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
     raw_app_meta_data, raw_user_meta_data, created_at, updated_at
   )
-  select
-    '00000000-0000-0000-0000-000000000000', new_id, 'authenticated', 'authenticated',
+  values (
+    '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
     lower(p_email), '', now(),
     '{"provider": "email", "providers": ["email"]}',
     jsonb_build_object(
-      'sub', new_id, 'email', lower(p_email), 'name', p_name,
-      'email_verified', true, 'phone_verified', false
+      'sub', v_id, 'email', lower(p_email), 'email_verified', true, 'phone_verified', false
     ),
     now(), now()
-  from gen_random_uuid() as new_id
-  returning id
+  );
+  update public.profiles set display_name = p_name where id = v_id;
+  return v_id;
+end
 $$;
 
 -- Does what the API does for a request: puts the token's content in request.jwt.claims and takes the

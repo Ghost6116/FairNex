@@ -36,8 +36,8 @@ Each one is added in the slice that first uses it. `pubspec.lock` holds the exac
   forget, reuse or leak a password we never ask for. The mail holds no link, because mail scanners open
   links and use them up, and a link can open in the wrong browser.
 - **Google and Apple** use Supabase's browser flow. The buttons stay hidden until the accounts exist.
-- Supabase's address for passwords cannot be switched off alone. So the server refuses a sign-in by
-  password, except for local test users.
+- Supabase's address for passwords cannot be switched off alone. So the server refuses every sign-in by
+  password. End-to-end tests sign in with a code from the local mailbox.
 
 ### Encryption
 - **The saved sign-in on phones** is encrypted, because a copy of it lets someone act as the user. If it

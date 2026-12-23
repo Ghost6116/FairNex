@@ -35,8 +35,7 @@ This file describes the target. What is built already is ticked in [phases/](pha
 - There are no passwords. People sign in with an 8-digit code by email that is valid for 10 minutes and
   works once, later also with Google or Apple.
 - Supabase's own address for passwords stays reachable. The server therefore refuses every sign-in by
-  password (except for local test users), wants a confirmed address, and accepts no password under 15
-  characters.
+  password, wants a confirmed address, and accepts no password under 15 characters.
 - Links that carry a ready-made session are refused. Otherwise a link could sign someone in to a
   stranger's account.
 - "Sign out on all devices" ends every session of the account.

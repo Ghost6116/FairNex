@@ -38,7 +38,7 @@ are not created early: adding a nullable one later is easy.
 
 | Table | Columns | Who can read |
 | --- | --- | --- |
-| profiles | id (= the id in Supabase Auth), display_name (1–50 chars, null until set), avatar_path, default_currency, locale, status (active, disabled, deleted), last_seen_at (empty until Phase 4) | own row only |
+| profiles | id (= the id in Supabase Auth), display_name (1–50 chars, null until set), avatar_path, default_currency (null until set), locale (null: the language of the device), status (active, disabled, deleted), last_seen_at (empty until Phase 4) | own row only |
 | friendships | user_id (who asked), friend_id (null until accepted), invited_email (removed when accepted), status (pending, accepted), direct_group_id; one row per pair | the person who asked; both once accepted |
 | groups | name (1–80 chars), type (trip, home, couple, other, direct), default_currency, simplify_debts, created_by, rev. Phase 2: cover_path | members |
 | group_members | group_id, user_id (nullable), placeholder_name (nullable), left_name (nullable), role (owner, member), joined_at, rev; exactly one of user_id and placeholder_name is set | members |
@@ -72,13 +72,12 @@ The API does not expose the schema `private`, and no app role has a right on its
 
 | Table | Holds |
 | --- | --- |
-| client_ops | the answer to every write, by operation id, so a repeated request gets the same one |
+| client_ops | the answer to every write, by user and operation id, so a repeated request gets the same one. Kept for 90 days, like the next two |
 | device_counters | the last counter per user, device and row, to recognise requests that arrive late |
 | daily_writes | writes per user and day, for the daily limit |
 | sync_state | the `epoch` number, raised after a backup is restored |
 | currencies | the ISO 4217 codes the server accepts |
 | declined_friend_requests | declined requests. The person who asked sees no difference |
-| password_accounts | the local test users who may sign in with a password; empty on the hosted project |
 
 ### Invariants
 - Sum of `expense_payers.paid_minor` = `expenses.total_minor`.

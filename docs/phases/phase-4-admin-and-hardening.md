@@ -21,7 +21,8 @@ Goal: you can run the service safely, and the privacy promise is proven by tests
       lookup; route guards; modules for overview, cost monitor, users, reports and moderation,
       announcements, app config, health, support inbox, audit log.
 - [ ] user_app: Report and Contact us entry points; announcement banner; maintenance check from app_config;
-      export all my data; delete my account.
+      export all my data; delete my account. Supabase Auth keeps the address of a deleted person in its own
+      log (`auth.audit_log_entries`): empty that too.
 - [ ] Opt-in crash reporting with personal data stripped.
 - [ ] Accessibility pass (TalkBack, VoiceOver, screen reader on web, 200% text).
 - [ ] Performance: startup time and list scrolling with 5,000 expenses on a mid-range phone and
