@@ -4,38 +4,35 @@ import 'package:user_app/core/sync/sync_failure.dart';
 import 'package:user_app/core/sync/text_line.dart';
 import 'package:uuid/uuid.dart';
 
-/// A server, with what the contract has to change in it from outside.
-abstract interface class ContractServer {
-  /// Creates an account with an empty profile and signs it in on a new device.
-  Future<ContractPerson> newPerson();
+import 'contract/contract_world.dart';
+import 'contract/expense_rules.dart';
+import 'contract/friend_rules.dart';
+import 'contract/group_rules.dart';
+import 'contract/payment_rules.dart';
+import 'contract/reading_rules.dart';
 
-  Future<void> setStatus(String userId, String status);
-
-  Future<void> setWritesToday(String userId, int writes);
-
-  Future<void> setEpoch(int epoch);
-}
-
-/// Somebody with an account and an app.
-abstract interface class ContractPerson {
-  String get userId;
-  SyncApi get api;
-
-  /// Ends the sign-in on the device of [api].
-  Future<void> signOut();
-}
-
-/// What every server has to do. It runs against the fake one and against the real one. Without that, the
-/// tests with the fake one would prove little.
+/// What every server has to do (docs/SYNC_CONTRACT.md). It runs against the fake one and against the real
+/// one. Without that, the tests with the fake one would prove little.
 void syncApiContract(Future<ContractServer> Function() open) {
+  final world = ContractWorld();
+  setUpAll(() async => world.open(await open()));
+
+  group('profile:', () => _profileRules(world));
+  group('groups:', () => groupRules(world));
+  group('expenses:', () => expenseRules(world));
+  group('payments:', () => paymentRules(world));
+  group('friends:', () => friendRules(world));
+  group('reading:', () => readingRules(world));
+}
+
+/// `save_profile`, and what is the same for every request.
+void _profileRules(ContractWorld world) {
   late ContractServer server;
   late ContractPerson ana;
   late ContractPerson ben;
-  var lastSeq = 0;
-  final device = const Uuid().v4();
 
   setUpAll(() async {
-    server = await open();
+    server = world.server;
     ana = await server.newPerson();
     ben = await server.newPerson();
   });
@@ -45,12 +42,12 @@ void syncApiContract(Future<ContractServer> Function() open) {
     String? opId,
     int? seq,
     String? deviceId,
-  }) => SyncRequest(
-    function: 'save_profile',
-    opId: opId ?? const Uuid().v4(),
-    deviceId: deviceId ?? device,
-    seq: seq ?? ++lastSeq,
-    payload: payload,
+  }) => ana.request(
+    'save_profile',
+    payload,
+    opId: opId,
+    seq: seq,
+    deviceId: deviceId,
   );
 
   Future<SyncResult> save(Json payload, {String? opId, int? seq}) async =>
@@ -61,12 +58,7 @@ void syncApiContract(Future<ContractServer> Function() open) {
 
   Future<Object?> name() async => (await profileOf(ana))['display_name'];
 
-  Matcher failsWith(SyncProblem problem, String code) => throwsA(
-    isA<SyncFailure>()
-        .having((failure) => failure.problem, 'problem', problem)
-        .having((failure) => failure.code, 'code', code),
-  );
-  final isRefused = failsWith(SyncProblem.rejected, 'invalid_payload');
+  final isInvalid = isRefused('invalid_payload');
 
   test('a new account has an empty profile', () async {
     final cleo = await server.newPerson();
@@ -126,17 +118,22 @@ void syncApiContract(Future<ContractServer> Function() open) {
       {'default_currency': null},
       {'default_currency': 'eur'},
       {'default_currency': 'EURO'},
+      {'default_currency': 'XTS'},
       {'locale': 'German'},
       {'locale': ''},
       {'locale': 'de-${'x' * 8}-${'x' * 8}-${'x' * 8}-${'x' * 8}'},
-      {'avatar_path': null},
+      {'avatar_path': 'ana.jpg'},
+      {'avatar_path': '${ana.userId}/ana.jpg'},
+      {'avatar_path': '${ben.userId}/${const Uuid().v4()}.jpg'},
+      {'avatar_path': '${ana.userId}/${const Uuid().v4()}.png'},
+      {'avatar_path': 5},
       {'status': 'active'},
       {'display_name': 'Eve', 'nickname': 'Eve'},
       {'display_name': '${' ' * 65536}Eve'},
     ]) {
-      await expectLater(save(payload), isRefused, reason: '$payload');
+      await expectLater(save(payload), isInvalid, reason: '$payload');
     }
-    await expectLater(save({'display_name': 'Eve'}, seq: -1), isRefused);
+    await expectLater(save({'display_name': 'Eve'}, seq: -1), isInvalid);
 
     expect(await profileOf(ana), before);
   });
@@ -212,7 +209,7 @@ void syncApiContract(Future<ContractServer> Function() open) {
     expect(await name(), 'Newer');
 
     // The same number is not late.
-    expect(await save({'locale': 'en'}, seq: lastSeq), SyncResult.ok);
+    expect(await save({'locale': 'en'}, seq: ana.lastSeq), SyncResult.ok);
   });
 
   test('the numbers of devices and people have nothing to do with each '
@@ -238,7 +235,7 @@ void syncApiContract(Future<ContractServer> Function() open) {
 
   test('a refused request can be sent again', () async {
     final opId = const Uuid().v4();
-    await expectLater(save({'display_name': ''}, opId: opId), isRefused);
+    await expectLater(save({'display_name': ''}, opId: opId), isInvalid);
 
     expect(await save({'display_name': 'Better'}, opId: opId), SyncResult.ok);
     expect(await name(), 'Better');
@@ -250,10 +247,7 @@ void syncApiContract(Future<ContractServer> Function() open) {
     await server.setWritesToday(ana.userId, 1999);
 
     expect(await save({'display_name': 'The last one'}), SyncResult.ok);
-    await expectLater(
-      save({'display_name': 'One more'}),
-      failsWith(SyncProblem.later, 'daily_limit'),
-    );
+    await expectLater(save({'display_name': 'One more'}), hasReachedDailyLimit);
     expect((await ana.api.save(known)).result, SyncResult.ok);
     expect(await name(), 'The last one');
 
@@ -266,7 +260,7 @@ void syncApiContract(Future<ContractServer> Function() open) {
 
     await expectLater(
       ben.api.save(request({'display_name': 'Benny'})),
-      failsWith(SyncProblem.accountDisabled, 'account_disabled'),
+      hasAccountDisabled,
     );
     expect(
       await profileOf(ben),
@@ -285,18 +279,18 @@ void syncApiContract(Future<ContractServer> Function() open) {
     expect((await ana.api.overview()).epoch, before + 1);
   });
 
-  test('a function that the server does not have is an unknown error', () {
+  test('a function that the server does not have is tried again later', () {
     expect(
       ana.api.save(
         SyncRequest(
           function: 'save_nothing',
           opId: const Uuid().v4(),
-          deviceId: device,
-          seq: ++lastSeq,
+          deviceId: ana.deviceId,
+          seq: ++ana.lastSeq,
           payload: const {},
         ),
       ),
-      failsWith(SyncProblem.unknown, 'PGRST202'),
+      failsWith(SyncProblem.later, 'PGRST202'),
     );
   });
 

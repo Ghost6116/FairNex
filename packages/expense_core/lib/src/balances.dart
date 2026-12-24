@@ -101,6 +101,29 @@ final class LedgerEntry {
     return LedgerEntry._(total.currency, Map.unmodifiable(nets));
   }
 
+  /// An expense of [total] as it counts for [memberId] alone: all others are one person, [others].
+  /// That is enough for the balance of this one member.
+  ///
+  /// Without [paid] they did not pay, and without [owed] they have no share. Throws like
+  /// [LedgerEntry.expense].
+  factory LedgerEntry.expenseOfOne(
+    String memberId, {
+    required Money total,
+    Money? paid,
+    Money? owed,
+  }) {
+    Map<String, Money> withOthers(Money? amount) {
+      final own = amount ?? Money(0, total.currency);
+      return {memberId: own, others: total - own};
+    }
+
+    return LedgerEntry.expense(
+      total: total,
+      paid: withOthers(paid),
+      owed: withOthers(owed),
+    );
+  }
+
   /// A payment of [amount] from one member to another.
   ///
   /// The undo of a payment is a payment of the same amount in the other direction.
@@ -128,6 +151,9 @@ final class LedgerEntry {
   }
 
   const LedgerEntry._(this.currency, this.nets);
+
+  /// Stands for everybody else in [LedgerEntry.expenseOfOne]. It is no member id.
+  static const others = 'others';
 
   /// The currency of all amounts of this entry.
   final String currency;
@@ -177,16 +203,44 @@ Money? openBalanceOf(String memberId, Map<String, Money> nets) {
 ///
 /// A currency that adds up to zero is left out, so an empty list means that all is settled. Throws a
 /// [RangeError] when a sum is beyond the limits of [Money].
-List<Money> sumPerCurrency(Iterable<Money> amounts) {
+List<Money> sumPerCurrency(Iterable<Money> amounts) => List.unmodifiable([
+  for (final (currency, sum) in _sumsOf(amounts)) Money(sum.toInt(), currency),
+]);
+
+/// A total over several groups, one amount for each currency like in [sumPerCurrency]. It is partial
+/// when something is left out.
+typedef GroupsTotal = ({List<Money> amounts, bool isPartial});
+
+/// Adds up the [balances] of one person in several groups. Null stands for a group whose own balance
+/// is not available.
+///
+/// It never fails, because one group must not take the total of the others away. Such a group is left
+/// out, and so is a currency whose sum is beyond the limits of [Money].
+GroupsTotal totalOfGroups(Iterable<Money?> balances) {
+  final known = balances.nonNulls.toList();
+  final sums = _sumsOf(known);
+  final limit = BigInt.from(Money.maxAmountMinor);
+  final amounts = [
+    for (final (currency, sum) in sums)
+      if (sum.abs() <= limit) Money(sum.toInt(), currency),
+  ];
+  return (
+    amounts: List.unmodifiable(amounts),
+    isPartial: known.length < balances.length || amounts.length < sums.length,
+  );
+}
+
+/// The sums that are not zero, sorted by currency code. BigInt, because a sum may pass 2^53 on the
+/// way to a result that fits.
+List<(String, BigInt)> _sumsOf(Iterable<Money> amounts) {
   final sums = <String, BigInt>{};
   for (final Money(:amountMinor, :currency) in amounts) {
     sums[currency] = (sums[currency] ?? BigInt.zero) + BigInt.from(amountMinor);
   }
-  return List.unmodifiable([
+  return [
     for (final currency in sums.keys.toList()..sort())
-      if (sums[currency] != BigInt.zero)
-        Money(sums[currency]!.toInt(), currency),
-  ]);
+      if (sums[currency] != BigInt.zero) (currency, sums[currency]!),
+  ];
 }
 
 void _checkCurrency(String found, String expected) {

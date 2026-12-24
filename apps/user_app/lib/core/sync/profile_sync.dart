@@ -19,9 +19,12 @@ class ProfileSync implements SyncKind {
   String get function => 'save_profile';
 
   @override
-  Future<Json?> payloadOf(OutboxRow change) async => change.fields;
+  Future<Set<RowRef>> needsOf(String rowId) async => const {};
 
   @override
+  Future<Json?> payloadOf(OutboxRow change) async => change.fields;
+
+  /// Takes over the profile from the server.
   Future<void> applyPulled(Json row) => _database
       .into(_database.profiles)
       .insertOnConflictUpdate(
@@ -42,9 +45,9 @@ class ProfileSync implements SyncKind {
   /// The row stays until the next sync replaces it. Without one, the app would ask for a name and a currency
   /// that the server has.
   @override
-  Future<void> discard(String rowId) =>
+  Future<void> discard(OutboxRow change) =>
       (_database.update(_database.profiles)
-            ..where((row) => row.id.equals(rowId)))
+            ..where((row) => row.id.equals(change.rowId)))
           .write(const ProfilesCompanion(isOutdated: Value(true)));
 
   @override

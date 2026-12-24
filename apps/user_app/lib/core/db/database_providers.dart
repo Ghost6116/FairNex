@@ -37,6 +37,20 @@ AppDatabase? currentDatabase(Ref ref) {
   return database;
 }
 
+/// What [make] returns for the person who uses this device, whose id it gets. Null when nobody does.
+T? forCurrentPerson<T extends Object>(
+  Ref ref,
+  T Function(AppDatabase database, String userId) make,
+) {
+  final database = ref.watch(currentDatabaseProvider);
+  final userId = ref.watch(
+    currentAccountProvider.select(
+      (account) => account is SignedIn ? account.userId : null,
+    ),
+  );
+  return database == null || userId == null ? null : make(database, userId);
+}
+
 Future<void> _close(AppDatabase database) async {
   try {
     await database.close();

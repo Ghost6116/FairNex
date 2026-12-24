@@ -57,7 +57,8 @@ units one each to the largest fractional parts; break ties by sorted member id.
 
 Multiple payers: `paid` amounts must add up to the total, validated the same way as Exact.
 
-Limits: 100 people, 100 items, 1,000,000 shares per person, a total of 10^12.
+Limits: 100 people, 100 items, 1,000,000 shares per person, a total of 10^12, and the same for one item and for
+one adjustment.
 
 ## Balances
 For one group, in the group currency:
@@ -74,6 +75,8 @@ Example: B owes A 50 and pays 50. Both nets are 0 afterwards.
   round with largest remainder so the converted nets still sum to zero.
 - Friend balance = the debts between the two people, as each shared group shows them (pairwise, or
   simplified when that is on), added up per currency. So the friend page and the group page always agree.
+- A total over several groups never fails (`totalOfGroups`). A group whose balance is beyond the limit of `Money`
+  is left out, and so is a currency whose sum is. The screen says so.
 - Balances are always derived. Never store them.
 
 ## Simplify debts

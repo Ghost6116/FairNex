@@ -26,7 +26,7 @@ class SyncFailure implements Exception {
 
   /// The answer has another form than this app expects.
   const SyncFailure.unknownAnswer()
-    : this(SyncProblem.unknown, 'unknown_answer');
+    : this(SyncProblem.unknown, unknownAnswerCode);
 
   /// Sorts an error of the server. [code] is the SQLSTATE or the code of PostgREST. When the answer has none,
   /// it is the HTTP status.
@@ -47,11 +47,16 @@ class SyncFailure implements Exception {
       },
       _ when code.startsWith('PGRST30') => SyncProblem.signInAgain,
       _ when code.startsWith('PGRST00') => SyncProblem.later,
-      _ when code.startsWith(RegExp('40|53|57')) => SyncProblem.later,
+      // The server does not have the schema or the function: somebody has set it up wrongly.
+      'PGRST106' || 'PGRST202' => SyncProblem.later,
+      // PT5: the server is being worked on. An app from before must not give its changes up then.
+      _ when code.startsWith(RegExp('40|53|57|PT5')) => SyncProblem.later,
       _ when code.startsWith(RegExp('PT4|22|23')) => SyncProblem.rejected,
       _ => SyncProblem.unknown,
     }, isOurs ? message : code);
   }
+
+  static const unknownAnswerCode = 'unknown_answer';
 
   static final _key = RegExp(r'^[a-z_]+$');
   static final _isStatus = RegExp(r'^\d{3}$');

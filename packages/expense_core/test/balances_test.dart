@@ -156,6 +156,35 @@ void main() {
     });
   });
 
+  group('an expense for one member', () {
+    LedgerEntry forAna({int? paid, int? owed}) => LedgerEntry.expenseOfOne(
+      'ana',
+      total: Money(3000, 'EUR'),
+      paid: paid == null ? null : Money(paid, 'EUR'),
+      owed: owed == null ? null : Money(owed, 'EUR'),
+    );
+
+    test('changes their balance like the whole expense', () {
+      final whole = _expense(
+        {'ana': 700, 'ben': 2300},
+        {'ana': 1000, 'cem': 2000},
+      );
+
+      expect(forAna(paid: 700, owed: 1000).nets, {
+        'ana': whole.nets['ana'],
+        LedgerEntry.others: Money(300, 'EUR'),
+      });
+      expect(forAna(owed: 1000).nets['ana'], Money(-1000, 'EUR'));
+      expect(forAna(paid: 3000).nets['ana'], Money(3000, 'EUR'));
+      expect(forAna().nets['ana'], Money(0, 'EUR'));
+    });
+
+    test('is rejected with more than the total, or less than nothing', () {
+      expect(() => forAna(paid: 3001), throwsRangeError);
+      expect(() => forAna(owed: -1), throwsRangeError);
+    });
+  });
+
   group('a payment', () {
     test('moves the balances of both people', () {
       final entry = _payment('ben', 'ana', 1500);
@@ -388,6 +417,57 @@ void main() {
         () => sumPerCurrency([Money(5, 'EUR')]).clear(),
         throwsUnsupportedError,
       );
+    });
+  });
+
+  group('totalOfGroups', () {
+    Money eur(int minor) => Money(minor, 'EUR');
+
+    void expectTotal(
+      List<Money?> balances,
+      List<Money> amounts, {
+      required bool isPartial,
+    }) {
+      final total = totalOfGroups(balances);
+      expect(total.amounts, amounts);
+      expect(total.isPartial, isPartial);
+    }
+
+    test('adds up like sumPerCurrency', () {
+      expectTotal([], [], isPartial: false);
+      expectTotal(
+        [Money(7, 'USD'), eur(500), eur(-20), Money(-7, 'USD')],
+        [eur(480)],
+        isPartial: false,
+      );
+    });
+
+    test('leaves out a group without a balance, and says so', () {
+      expectTotal([eur(500), null], [eur(500)], isPartial: true);
+      expectTotal([null], [], isPartial: true);
+    });
+
+    test('is exact when a sum passes the limit only on the way', () {
+      expectTotal(
+        [eur(_max - 5), eur(100), eur(1 - _max)],
+        [eur(96)],
+        isPartial: false,
+      );
+      expectTotal([eur(_max)], [eur(_max)], isPartial: false);
+    });
+
+    test('leaves out only the currency that does not fit', () {
+      for (final sign in [1, -1]) {
+        expectTotal(
+          [eur(sign * _max), Money(_max, 'JPY'), eur(sign)],
+          [Money(_max, 'JPY')],
+          isPartial: true,
+        );
+      }
+    });
+
+    test('cannot be changed', () {
+      expect(totalOfGroups([eur(5)]).amounts.clear, throwsUnsupportedError);
     });
   });
 }

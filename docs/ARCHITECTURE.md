@@ -61,6 +61,8 @@ features/
   background. Never delete a browser database without this lock: the browser would do it later, perhaps when
   new data is in it.
 - The outbox has one row for each changed thing, however often it was changed.
+- A repository that shows several tables at once uses `watchTables`: one read, in one transaction, after every
+  change in one of them. Everybody who listens gets the present state first, however late they start.
 
 **Changing the tables:**
 1. Change `core/db/tables.dart` and raise `schemaVersion` in `app_database.dart`.
@@ -69,10 +71,12 @@ features/
 3. Run the steps in `onUpgrade`, in one transaction:
    `transaction(() => VersionedSchema.runMigrationSteps(..., steps: migrationSteps(from1To2: ...)))`. Without
    it (also with the generated `stepByStep`), an app that is stopped in the middle of a step can never start
-   again. Keep the error for a higher `from` before it. Only add things: in a browser, a tab with the older app
-   can still be open.
-4. `test/drift/app_database/migration_test.dart` checks every old version by itself. Add a test that stops the
-   upgrade of a real file halfway and opens it again, and one with data when a step changes existing rows.
+   again. Only add things: in a browser, a tab with the older app can still be open. That tab gets an error when
+   it meets the newer database, and leaves it as it is.
+4. Write an index as `@TableIndex.sql('CREATE INDEX IF NOT EXISTS ...')`. Making a new database is no
+   transaction. When the app is stopped in the middle, all of it runs again at the next start.
+5. `test/drift/app_database/migration_test.dart` checks every old version by itself, and stops the upgrade of a
+   real file after every single statement. Add a test with data when a step changes existing rows.
 
 ## Routes and sign-in
 - `/welcome`, `/welcome/email`, `/welcome/code` and `/profile-setup` lie outside the four tabs.
@@ -99,8 +103,9 @@ The protocol, its rules and the reasons are in
 [decision 0004](decisions/0004-sync-and-write-path.md). In short:
 
 1. Every change goes to Drift first and marks its row in the `outbox` table, in one transaction.
-2. When online, the app sends what waits, each thing through one database function. An expense goes
-   together with its payers, splits and items. Then it pulls what changed.
+2. When online, the app sends what waits, each thing through one database function, and pulls what changed. An
+   expense goes together with its payers, splits and items. The exact format and every order of events are in
+   [SYNC_CONTRACT.md](SYNC_CONTRACT.md).
 3. Each group has a number, `rev`, that rises with every change. It is the only cursor.
 4. The last change that reaches the server wins, for the whole expense. A deleted expense stays deleted.
    Payments are only ever added; a wrong one is undone by a new one.
@@ -121,10 +126,16 @@ Everything is in `core/sync`:
 | --- | --- |
 | `sync_api.dart`, `supabase_sync_api.dart` | The functions of the server. The second one is the only place that calls them. Every request carries the token of the person whose database is open, and no other |
 | `sync_failure.dart` | Sorts every error by what the app does next |
-| `sync_engine.dart` | One run: load, send what waits, load again if something was sent |
+| `sync_engine.dart` | One run: ask for the overview, send what waits, load the groups with news, and again until nothing is new |
 | `sync_kind.dart`, `profile_sync.dart` | What the engine has to know about one kind of thing |
+| `grouped_sync.dart` | The rules that all things in a group share: numbers, cursor, waiting changes, "Discard" |
+| `group_sync.dart`, `member_sync.dart` | Groups and the people in them |
+| `expense_sync.dart`, `payment_sync.dart` | Expenses with their payers, splits and items, and payments with their undos |
+| `friend_lists.dart` | Friends and requests: they always come complete and are replaced as a whole |
+| `ids.dart` | The ids that every device works out in the same way |
 | `outbox.dart` | `noteChange`: a repository calls it in the transaction that changes the row |
 | `sync_runner.dart` | Decides when to run, and keeps the status |
+| `online_calls.dart` | What works only with a connection: a complete sync, the call, a sync. It gives one of four results: done, no answer, not ready, refused with a key. After "done" with `isShown: false`, the last sync has failed, and the screen can still show the old state |
 | `sync_providers.dart` | `syncRunnerProvider` (sync now, send everything, try again, discard) and `currentSyncStatusProvider` |
 
 - **When it runs:** at the start and after a sign-in, after every local change, when the app comes back to the
@@ -135,24 +146,57 @@ Everything is in `core/sync`:
   the lock, the operation ids, the counters and the transactions keep the data right.
 - **The profile** has no `rev`. So a loaded one counts only when nothing waited or changed on the device since
   the question was sent. Its outbox row holds only the fields that the person changed: a new name on
-  one device and a new currency on another one do not undo each other. One case is left: the answer to a new
-  name gets lost, another device changes the name, and then the first one changes its currency. It sends both
-  fields again, and its older name wins.
+  one device and a new currency on another one do not undo each other.
+- **A lost answer:** the outbox keeps the request of a profile or a group (`sentOpId`, `sentSeq`, `sentPayload`)
+  until its answer is here, and repeats it as it was. What the person changes in the meantime goes out after it.
 - **After "Discard"** without a connection the profile still shows the discarded values. `isOutdated` says so
   until the next sync, and until then everything that the person saves is sent, also if it looks the same.
 - **A late request** (`stale`) that still matters goes out again at once, with a number that is a million
-  higher. So a device whose data comes from an old backup catches up with one request.
+  higher. So a device whose data comes from an old backup catches up with one request. If that is late too,
+  two devices use the same device id, and this one takes a new one. A call that works only online says `stale`
+  and does the same for the next tap.
+- **The limit of the day** stops only what it belongs to. For example, the 101st added friend does not hold back
+  the expenses of other groups.
+- **Waiting for each other:** a change is sent only when the server has everything that it names, for example
+  the group and the people of an expense. If the group is rejected, the rest waits with it.
+- **A group is complete** (`isComplete`) when its last page is loaded. Before that, and after "Discard" until the
+  next load, no screen shows an amount that is added up from it.
+- **A group that is gone** is removed with its waiting changes. The table `lost_changes` counts them, until the
+  person has seen it.
+- **A missing group** is one that the server lists and that is not here yet. The table `missing_groups` names it,
+  so a total over several groups knows that it is not known yet.
+- **An unreadable group**, for example one with a new type from a later version, does not keep out the other
+  ones. The run counts as delayed then, and tries again. Nobody waits for it: totals leave it out and say so
+  (`isPartial`). If it was loaded before, it keeps its old state.
 - **Offline** means that the last request got no answer. No package tells the app about networks.
 - **Logs** hold a fixed text and the code of the error.
 
+**The data of groups, expenses, payments and friends:**
+- `GroupRepository`, `ExpenseRepository`, `SettlementRepository` and `FriendRepository` read and write only the
+  local database. `GroupActions` (leave, remove, delete, currency) and `FriendActions` use `OnlineCalls`.
+- `group_ledgers.dart` reads what counts in a balance, and expense_core adds it up. Deleted expenses and rows in
+  another currency than their group do not count.
+- A missing balance has two reasons. The group is still loading (`isComplete` is false), or its amounts are
+  beyond the limit of `Money`: then every screen says "Balance not available" for this group, also for members
+  whose own amounts are small, and the totals say that it is left out (`isPartial`).
+- A total over several groups is null until this device has synced once and every group is here. So "settled up"
+  is never shown only because something is missing.
+- Once somebody in an expense has left, its amounts are locked, also while a new text of it waits. After a rejected
+  change they are not: this device does not know then who is in the version of the server.
+- The leftover cents depend on the id of the expense, so the form takes a new id when it opens.
+
 **Adding a kind** (groups, members, expenses, payments):
-1. Add its value to `OutboxKind`, at its place in the sending order, and its tables.
-2. Write a `SyncKind` and put it into the list in `sync_runner.dart`. Something that is sent as a whole, like
-   an expense, notes no fields: its `payloadOf` reads the tables. When something that it refers to has no number
-   from the server yet, `payloadOf` returns null and the change waits.
+1. Add its value to `OutboxKind`, at its place in the sending order, and its tables. A table of things with a
+   number uses `NumberedRows`.
+2. Write a `GroupedSync` and put it into `_inGroups` in `sync_engine.dart`, after the kinds that it names.
+   Something that is sent as a whole, like an expense, notes no fields: its `payloadOf` reads the tables.
+   `needsOf` returns everything that the row names. The order of sending, "Discard" and a restored backup all
+   follow from it.
 3. Teach `test/support/fake_sync_server.dart` the new function, and `sync_api_contract.dart` its rules. The
    contract runs against the fake server in `test/` and against the real one in `test_backend/`.
 4. Add its actions to `test/sync_convergence_test.dart`: devices with a bad network must end up equal.
+5. Add them to `test_backend/random_groups_test.dart` too. It sends random requests to the real server and to
+   the fake one, and compares the answers, the pages and the balances in SQL with those of expense_core.
 
 ## Web specifics
 - **Offline:** an open tab keeps working without a connection and syncs later. Opening or reloading the

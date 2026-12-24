@@ -12,7 +12,12 @@ abstract interface class SyncApi {
   /// What the server has for the person right now.
   Future<SyncOverview> overview();
 
-  /// Saves one change. The same request can be repeated: it counts only once.
+  /// The next page of what has changed in the group [groupId] since its number [after]. With 0 it starts from
+  /// the beginning. Null: the person is not in this group, or it does not exist any more.
+  Future<SyncPage?> group(String groupId, {required int after});
+
+  /// Saves one change. The same request can be repeated: it counts only once. It is for the changes in the
+  /// outbox and for the functions that work only online.
   Future<SyncAnswer> save(SyncRequest request);
 }
 
@@ -72,15 +77,37 @@ class SyncAnswer {
   final int? rev;
 }
 
-/// What the app asks for first in every sync.
+/// What the app asks for first in every sync. The lists are complete: what is missing is gone.
 class SyncOverview {
-  const SyncOverview({required this.epoch, required this.me});
+  const SyncOverview({
+    required this.epoch,
+    required this.me,
+    required this.groups,
+    required this.friends,
+    required this.outgoingRequests,
+    required this.incomingRequests,
+  });
 
   factory SyncOverview.fromJson(Object? json) => switch (json) {
-    {'epoch': final int epoch, 'me': final Json? me} => SyncOverview(
-      epoch: epoch,
-      me: me,
-    ),
+    {
+      'epoch': final int epoch,
+      'me': final Json? me,
+      'groups': final List<Object?> groups,
+      'friends': final List<Object?> friends,
+      'outgoing_requests': final List<Object?> outgoing,
+      'incoming_requests': final List<Object?> incoming,
+    } =>
+      SyncOverview(
+        epoch: epoch,
+        me: me,
+        groups: {
+          for (final group in _rows(groups, haveRev: true))
+            group['id']! as String: group['rev']! as int,
+        },
+        friends: _rows(friends),
+        outgoingRequests: _rows(outgoing),
+        incomingRequests: _rows(incoming),
+      ),
     _ => throw const SyncFailure.unknownAnswer(),
   };
 
@@ -89,4 +116,81 @@ class SyncOverview {
 
   /// The profile of the person.
   final Json? me;
+
+  /// The number of every group that the person is active in, by its id. Hidden groups are among them.
+  final Map<String, int> groups;
+
+  /// The accepted friends. The `id` of each one names the friendship, not the person.
+  final List<Json> friends;
+
+  /// The open requests of the person to others.
+  final List<Json> outgoingRequests;
+
+  /// The open requests of others to the person.
+  final List<Json> incomingRequests;
 }
+
+/// One page of the changes in a group. Its rows have the form of `sync_group` in docs/SYNC_CONTRACT.md.
+class SyncPage {
+  const SyncPage({
+    required this.group,
+    required this.members,
+    required this.expenses,
+    required this.settlements,
+    required this.nextAfter,
+    required this.hasMore,
+  });
+
+  /// Reads the answer to a question for the changes since the number [after].
+  factory SyncPage.fromJson(Object? json, {required int after}) =>
+      switch (json) {
+        {
+          'group': final Json group,
+          'members': final List<Object?> members,
+          'expenses': final List<Object?> expenses,
+          'settlements': final List<Object?> settlements,
+          'next_after': final int nextAfter,
+          'has_more': final bool hasMore,
+        }
+            // With a page that leads nowhere, the app would ask for ever.
+            when nextAfter > after || !hasMore =>
+          SyncPage(
+            group: _row(group, hasRev: true),
+            members: _rows(members, haveRev: true),
+            expenses: _rows(expenses, haveRev: true),
+            settlements: _rows(settlements, haveRev: true),
+            nextAfter: nextAfter,
+            hasMore: hasMore,
+          ),
+        _ => throw const SyncFailure.unknownAnswer(),
+      };
+
+  /// The group itself. It comes with every page.
+  final Json group;
+
+  /// All its members, also those who left. They come with every page.
+  final List<Json> members;
+
+  /// The expenses of this page with their parts, also deleted ones.
+  final List<Json> expenses;
+
+  /// The payments of this page.
+  final List<Json> settlements;
+
+  /// The number to ask with for the next page, or in the next sync.
+  final int nextAfter;
+
+  /// Whether more pages follow right now.
+  final bool hasMore;
+}
+
+List<Json> _rows(List<Object?> rows, {bool haveRev = false}) => [
+  for (final row in rows) _row(row, hasRev: haveRev),
+];
+
+/// Checks what the sync itself needs from every row: an id and, in a group, the number of its last change.
+Json _row(Object? row, {required bool hasRev}) => switch (row) {
+  final Json row when row['id'] is String && (!hasRev || row['rev'] is int) =>
+    row,
+  _ => throw const SyncFailure.unknownAnswer(),
+};

@@ -3,6 +3,7 @@ import 'package:user_app/core/db/tables.dart';
 import 'package:user_app/core/sync/sync_api.dart';
 import 'package:user_app/core/sync/sync_engine.dart';
 import 'package:user_app/core/sync/sync_failure.dart';
+import 'package:uuid/uuid.dart';
 
 import 'support/console.dart';
 import 'support/fake_sync_server.dart';
@@ -200,7 +201,14 @@ void main() {
         null,
         {...server.profileOf('ben-id'), 'display_name': 'Ben'},
       ]) {
-        phone.api.onOverview = (send) async => SyncOverview(epoch: 99, me: me);
+        phone.api.onOverview = (send) async => SyncOverview(
+          epoch: 99,
+          me: me,
+          groups: const {},
+          friends: const [],
+          outgoingRequests: const [],
+          incomingRequests: const [],
+        );
         expect(await phone.engine.run(), SyncProblem.signInAgain);
       }
 
@@ -280,7 +288,7 @@ void main() {
       await phone.connection.save(
         SyncRequest(
           function: 'save_profile',
-          opId: 'from-a-copy-$seq',
+          opId: const Uuid().v4(),
           deviceId: state.deviceId,
           seq: seq,
           payload: const {'display_name': 'Copy'},

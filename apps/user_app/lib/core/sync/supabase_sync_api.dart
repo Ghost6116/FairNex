@@ -10,12 +10,25 @@ class SupabaseSyncApi implements SyncApi {
   /// How long one request may take. Without a limit, a dead network would hold up the sync for minutes.
   static const requestLimit = Duration(seconds: 20);
 
+  /// How many expenses and payments one page may have. The server allows no more.
+  static const pageSize = 100;
+
   final SupabaseClient _client;
   final String _ownerId;
 
   @override
   Future<SyncOverview> overview() async =>
       SyncOverview.fromJson(await _call('sync_overview'));
+
+  @override
+  Future<SyncPage?> group(String groupId, {required int after}) async {
+    final page = await _call('sync_group', {
+      'p_group_id': groupId,
+      'p_after': after,
+      'p_limit': pageSize,
+    });
+    return page == null ? null : SyncPage.fromJson(page, after: after);
+  }
 
   @override
   Future<SyncAnswer> save(SyncRequest request) async => SyncAnswer.fromJson(

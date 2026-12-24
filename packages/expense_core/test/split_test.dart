@@ -396,6 +396,38 @@ void main() {
       }
     });
 
+    test('has a highest amount for an item and for an adjustment', () {
+      const max = maxEntryMinor;
+      const all = {'a', 'b'};
+
+      // The rest is a discount.
+      expect(_owed(max, ItemizedSplit([_item(max, all), _item(max, all)])), {
+        'a': max ~/ 2,
+        'b': max ~/ 2,
+      });
+      expect(
+        _split(max, ItemizedSplit([_item(1, all), _item(max + 1, all)])),
+        isA<ItemTooLarge>().having((problem) => problem.index, 'index', 1),
+      );
+
+      // Everybody owes the same less.
+      expect(_owed(2, AdjustmentSplit(_euros({'a': -max, 'b': -max}))), {
+        'a': 1,
+        'b': 1,
+      });
+      final tooLarge = isA<AdjustmentTooLarge>().having(
+        (problem) => problem.memberId,
+        'memberId',
+        'b',
+      );
+      for (final amount in [max + 1, -max - 1, Money.maxAmountMinor]) {
+        expect(
+          _split(2, AdjustmentSplit(_euros({'a': -max, 'b': amount}))),
+          tooLarge,
+        );
+      }
+    });
+
     test('needs someone who takes part', () {
       final nobody = [
         EqualSplit(const {}),
