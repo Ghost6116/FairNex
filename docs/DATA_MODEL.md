@@ -86,10 +86,20 @@ The API does not show the schema `private` either, and no app role has a right o
 | --- | --- |
 | client_ops | the answer to every write, by user and operation id, so a repeated request gets the same one. Kept for 90 days, like the next two |
 | device_counters | the last counter per user, device and row, to recognise requests that arrive late |
-| daily_writes | writes, new friend requests and friends added to groups per user and day, for the daily limits. A large expense or a new name counts as several writes |
+| daily_writes | writes, new friend requests and friends added to groups per user and day, for the daily limits. A large expense, a new name or an uploaded picture counts as several writes |
 | sync_state | the `epoch` number, raised after a backup is restored |
 | currencies | the ISO 4217 codes the server accepts: the same 155 as in expense_core |
+| removed_groups | the ids of groups that were deleted for good, and nothing else. An old change from a phone that was offline for months cannot make them again |
 | declined_friend_requests | who declined whom. The person who asked sees no difference, and later requests from them are not shown either |
+
+### Pictures and deleted rows
+- Profile pictures are files in the private bucket `avatars`, at most three per person; `avatar_path` names the one in
+  use. Files are never deleted with SQL, only through the storage service.
+- A row with `deleted_at` is not kept for ever. Nightly jobs delete, for good and in small steps: a group with
+  everything in it 90 days after it was deleted, or at once when only deleted accounts are left in it; friendships of
+  deleted accounts; friend requests after 90 days; accounts that never confirmed their address after 30 days. Profiles
+  stay, without anything personal. The exact rules: [SYNC_CONTRACT.md](SYNC_CONTRACT.md), section 3, "What is deleted
+  for good".
 
 ### Invariants
 - Sum of `expense_payers.paid_minor` = `expenses.total_minor`.

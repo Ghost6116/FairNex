@@ -19,7 +19,8 @@ Goal: you can run the service safely, and the privacy promise is proven by tests
       server refuses sign-in by password. The second step is an authenticator code in any case.
 - [ ] admin_web: sign-in with this second factor, checked again by every function; `admin-me` role
       lookup; route guards; modules for overview, cost monitor, users, reports and moderation,
-      announcements, app config, health, support inbox, audit log.
+      announcements, app config, health, support inbox, audit log. Health also shows when each job in `cron.job` last
+      ran without an error (`cron.job_run_details`): otherwise nobody notices that old data is not deleted any more.
 - [ ] user_app: Report and Contact us entry points; announcement banner; maintenance check from app_config;
       export all my data; delete my account. Supabase Auth keeps the address of a deleted person in its own
       log (`auth.audit_log_entries`): empty that too.

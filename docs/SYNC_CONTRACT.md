@@ -18,7 +18,7 @@ A change here is a change of three things: the migration, the app and the fake s
 | 29 | profile pictures |
 
 What happens when an account is deleted (end of section 3) grows with the tables: the role of the owner,
-`left_name` and the new numbers in slice 14, friendships in 26.
+`left_name` and the new numbers in slice 14, friendships in 26, pictures and the daily cleaning in 29.
 
 `sync_overview` and `sync_group` have their final form from slice 14 on. Lists whose table does not exist yet
 are empty. Until slice 26, `save_group_member` answers `not_a_friend` for every real person who is not active in
@@ -81,11 +81,14 @@ api.<name>(p_op_id uuid, p_device_id uuid, p_device_seq bigint, p jsonb) returns
 The app checks the same limits in its forms, so `invalid_payload` never happens in normal use. A long receipt
 shared by many people reaches the 50,000 bytes first: the form then asks to split it into two expenses.
 
-Every request that writes counts as one write. Two of them are as much work as many, and count as more:
+Every request that writes counts as one write. Three things are as much work as many, and count as more:
 - `save_expense` that stores a content: one more for every full 4,096 bytes of the whole expense as `jsonb`, also when
   only the description changes, because all parts are written again. An expense with 30 people counts as one, one with
   100 payers, splits and items as 11. Deleting a stored expense counts as one.
-- `save_profile` with a new name: one more for every group in which the person is active, but never more than 200 more.
+- `save_profile` with a new name or picture: one more for every group in which the person is active, but never more
+  than 200 more.
+- A profile picture that is uploaded: 20, so at most 100 a day. The storage service refuses more with the status 403 and
+  the message `daily_limit`.
 
 The app does not calculate this: after `daily_limit` it tries again later, as always. The fake server may take the
 length of the JSON text for the size.
@@ -208,7 +211,8 @@ without it a person could have only one open request. Index `(invited_email)` fo
 
 **Private**, readable by no app: `client_ops`, `device_counters`, `sync_state` as built; `daily_writes` gets
 `friend_requests` and `people_added`, both `int not null default 0`; `currencies` (`code char(3) primary key`); `declined_friend_requests`
-(`user_id` who asked, `declined_by`; both together are the primary key).
+(`user_id` who asked, `declined_by`; both together are the primary key); `removed_groups` (`id uuid primary key`, see
+"What is deleted for good" in section 3).
 
 **The 155 currencies** are those of `currencyExponents` in expense_core (ISO 4217, list of 2026-09-17). A Dart
 test compares its list with the migration.
@@ -249,8 +253,8 @@ The first step that fails decides the answer.
   of somebody else.
 - Two functions lock friendships that they do not change. `save_group_member` locks the one with a real person: so it
   cannot end, and the friend cannot delete their account, in the middle of being added. `save_profile` with a new name
-  locks all own ones before it looks for the groups: otherwise a group to which a friend is just adding this person
-  would keep the old name.
+  or picture locks all own ones before it looks for the groups: otherwise a group to which a friend is just adding
+  this person would keep the old one.
 
 | Function | Counter | Used | Who |
 | --- | --- | --- | --- |
@@ -313,8 +317,8 @@ counts as several writes (`daily_limit`, section 1). The answer keeps `"rev": nu
 | default_currency | code | new group |
 | simplify_debts | boolean | no, default false |
 
-Step 3 is different here. The caller is an active member of this group: it is an edit. Nobody has this id and it
-has version 4: it is a new group. Everything else: `not_a_member`.
+Step 3 is different here. The caller is an active member of this group: it is an edit. Nobody has or had this id and it
+has version 4: it is a new group. Everything else: `not_a_member`, also for a group that is deleted for good.
 
 Checks: keys and types · in a `direct` group only `default_currency` is allowed, and nobody can make or choose the
 type `direct` (`invalid_payload`) · a different currency while the group has a payment or an expense that is not
@@ -433,7 +437,7 @@ Both rows get the same number. If no such person is left, the group is deleted, 
 ### delete_group
 Key: `group_id`. An unknown key, or a `direct` group: `invalid_payload`. Not the owner: `not_owner`. Open balances
 do not stop it; the app asks first. The group gets `deleted_at`, and nobody can read or write anything in it any
-more. Its rows stay in the database.
+more. Its rows are deleted 90 days later ("What is deleted for good").
 
 ### request_friend
 Key: `email`. Spaces at both ends are cut off, then lower case; at most 254 characters, matching
@@ -478,7 +482,33 @@ The trigger on `auth.users` also does this, for the groups in the order of their
 - They stay an active member, so that the others can still settle up. An owner passes the role on as above; with
   nobody to take it, the group is deleted. Hidden groups stay open.
 - Every group with a member row of theirs gets a new number, and so does that row.
-- Nobody can read their picture any more, because `avatar_path` is null. The file itself is deleted in phase 4.
+- Nobody can read their pictures any more, and `avatar_path` is null. The files themselves can only be deleted through
+  the storage service, never with SQL: that would leave them there without a row. The function for this comes in phase 2.
+  It finds them with `private.avatar_owner(name)`, which is the first part of the path, when the profile with this id
+  has the status `deleted`.
+
+### What is deleted for good
+Three jobs (`private.clean_up_accounts`, `clean_up_friendships` and `clean_up_groups`, every night in small steps)
+delete rows that nobody can open or needs any more. They never wait for a row that somebody is using: that one follows
+in the next run. A very large group can take more than one night.
+
+| What | When |
+| --- | --- |
+| A group with everything in it, after the owner deleted it or the last person left | 90 days later |
+| A group in which somebody deleted the account, and no active member with an account is left. A disabled account counts as one, because it can come back | the next night |
+| The hidden group of two friends | the next night, when both accounts are deleted, or one of them and it was closed. Otherwise never: it can open again |
+| Friendships and requests of a deleted account | the next night |
+| A friend request that is open or was withdrawn | 90 days after it was made. Only the age counts, so it tells nothing about the address |
+| An account that never confirmed its address | 30 days after it was made, but not within an hour after a code was sent |
+| Answers, counters and the counts of a day (another job, `private.purge_sync_log`) | after 90 days |
+
+- Profiles stay, without anything personal: expenses of others point to them.
+- For an app that was offline for months nothing is different: a deleted group is missing in `sync_overview`, and every
+  change for it gets `not_a_member`. For this the server remembers the ids of these groups (`removed_groups`), nothing
+  else. Otherwise a waiting change could make the group again, above all after a new `epoch`, when the app sends a
+  group that is not on the server like a new one. An answer to a request that is gone gets `gone`.
+- A restored backup also brings back what the jobs have deleted since. The next nights delete it again. Only accounts
+  that were deleted since then have to be deleted again by hand, before apps use the database.
 
 ## 4. Reading
 
@@ -566,7 +596,7 @@ made in memory, and 100 large expenses are a lot already.
 - `members`, `payers`, `splits` and `member_ids` are sorted by member id, `items` by position.
 - **`group` and `members` come complete with every page**, also members who left. So no page mentions a person
   the device does not know. A member row is never deleted for good, and the app never removes one because it is
-  missing.
+  missing. Only a whole group goes.
 - **`expenses` and `settlements` are the page:** the rows with a number above `p_after`, in the order of their
   numbers, both kinds together. Deleted expenses come like all others, with `deleted_at` and all their parts.
 - **A page never ends in the middle of a number.** After `p_limit` rows it goes on until all rows with the same
@@ -584,10 +614,15 @@ made in memory, and 100 large expenses are a lot already.
 | active person | set | the name in the profile now | the picture now |
 | person who left | set | `left_name` | null |
 | placeholder, also a removed one | null | `placeholder_name` | null |
+| disabled account | set | as above | null |
 | deleted account, also one that left before | set | null: the app shows "Deleted user" | null |
 
 An active account without a name gives null too. Only a changed app gets past the profile setup, so nothing more is
 done about it.
+
+A disabled account loses its picture for friends too, and gets it back when it is active again. Disabling and
+enabling do not change `rev`: the function for it (phase 4) has to give the groups of the person a new number, like a
+new picture does.
 
 They come only from functions that check who asks. Nobody can read another profile, and no answer contains an
 address, a status or a last visit of somebody else.
@@ -609,9 +644,21 @@ has a member row in it.
   normal sync.
 
 ### Profile pictures (slice 29)
-- Private bucket `avatars`, at most 204,800 bytes, only `image/jpeg`. Path: `<user id>/<random id>.jpg`.
+- Private bucket `avatars`, at most 204,800 bytes, only `image/jpeg`. Path: `<user id>/<random id>.jpg`. A migration
+  makes it. The server checks only the type that the app names, not the content.
+- **So the app trusts no picture.** It stops a download after 204,800 bytes, counted after unpacking, and reads width and
+  height before it decodes: a small file can claim to be huge. More than 2,048 pixels on one side, or a file that cannot
+  be shown, counts as no picture, and the app shows the initials.
 - Add: only in the own folder, only with such a name, at most 3 files. Delete: only in the own folder. Replace:
   nobody. Read: the own folder, and the file in the `avatar_path` of a person whose picture section 4 shows me.
+- Only the simple requests work: `upload` without `upsert`, `download`, `list`, `remove`. A picture of somebody else can
+  only be downloaded. Nobody can copy a file or make a link to it, not even to the own one: a link would still work after
+  the account was disabled or deleted. A file that I may not read gets the same answer as one that does not
+  exist. An account that is not active can do nothing here.
+- Refused uploads have the status 403. The message is `too_many_pictures` for the fourth file, `daily_limit`, or
+  `metadata_not_allowed` for a file with data of its own, with a `Content-Encoding` or with a `Cache-Control` that lets
+  public caches keep it. What `supabase_flutter` sends by itself is fine. The database counts when the file is stored,
+  so uploads at the same moment do not get past the limits.
 - A new picture needs a connection: list the own folder, upload the file, save `avatar_path` in the local profile
   and let the outbox send it. After `ok`, delete the files that were in the list. Not "every other file": a second
   device may just have uploaded one. If there are 3 files already, first delete those that are not the current
@@ -755,7 +802,8 @@ change the balance. A payment that was rejected has no "Undo", only "Try again" 
 | A friend is removed and has an expense for two waiting | Like a deleted group: `not_a_member` |
 | A backup is restored (new `epoch`) | Rule 8 of decision 0004. The app sees it in step 1 and does step 3 before step 2. A group or member that stayed for a waiting change and is not on the server is then sent like a new one, with all keys. A hidden group cannot be sent: it is removed with its waiting changes, and the app says how many |
 | The data of a browser was copied to another computer, so two devices have one device id | `stale` twice in a row for the same change. The app then takes a new random device id and sends it once more. Counting up could take thousands of requests |
-| The owner's account is disabled | Nothing changes for the group. The account can come back |
+| The owner's account is disabled | Nothing changes for the group, only the picture is not shown. The account can come back |
+| An app that was offline for months has changes for a group that is deleted for good | `not_a_member`, as on the day after it was deleted |
 
 ## 8. Worked example
 
@@ -955,7 +1003,8 @@ Where the other docs were silent, this file takes the simplest behaviour people 
 7. Requests in both directions do not become a friendship by themselves. Somebody taps "Accept".
 8. Requests from somebody who was declined are never shown again. The way back: the person who declined asks them.
    When both declined, there is none in phase 1.
-9. Open requests stay until they are accepted or withdrawn. 20 new ones a day.
+9. Open requests stay until they are accepted or withdrawn, at most 90 days. Asking again does not make one younger.
+   20 new ones a day.
 10. Somebody who deletes the account stays in the group as "Deleted user", so that debts can still be settled.
 11. An undo takes the day and the method of the payment. The history shows both rows.
 12. A friend can be added without being asked. The limits (100 added people a day, 400 groups) keep this in bounds; "Block
