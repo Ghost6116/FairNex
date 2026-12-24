@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:app_ui/src/tokens/app_colors.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// What the coin of a [FairNexLogo] lies on.
 enum FairNexLogoStyle {
@@ -54,6 +54,27 @@ class FairNexLogo extends StatelessWidget {
       child: logo,
     );
   }
+}
+
+/// The logo with the name next to it, for the top of a panel or a card.
+class FairNexBrand extends StatelessWidget {
+  /// Creates the brand.
+  const FairNexBrand({required this.name, super.key});
+
+  /// The name of the product.
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 10,
+    children: [
+      const FairNexLogo(size: 34),
+      Flexible(
+        child: Text(name, style: Theme.of(context).textTheme.titleLarge),
+      ),
+    ],
+  );
 }
 
 class _LogoPainter extends CustomPainter {

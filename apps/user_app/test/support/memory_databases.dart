@@ -36,6 +36,38 @@ class MemoryDatabases implements DatabaseStore {
   Future<void> delete(String userId) async => calls.add('delete $userId');
 }
 
+/// Databases that keep what is in them when they are closed, like files. Only [delete] empties them.
+class KeptDatabases extends MemoryDatabases {
+  final _files = <String, QueryExecutor>{};
+
+  /// Whether the device has stored something for [userId].
+  bool hasDataOf(String userId) => _files.containsKey(userId);
+
+  @override
+  AppDatabase open(String userId) {
+    calls.add('open $userId');
+    final file = _files[userId] ??= NativeDatabase.memory();
+    return _MemoryDatabase(
+      DatabaseConnection(
+        file.interceptWith(_StaysOpen()),
+        closeStreamsSynchronously: true,
+      ),
+      onClose: () => calls.add('close $userId'),
+    );
+  }
+
+  @override
+  Future<void> delete(String userId) async {
+    await super.delete(userId);
+    await _files.remove(userId)?.close();
+  }
+}
+
+class _StaysOpen extends QueryInterceptor {
+  @override
+  Future<void> close(QueryExecutor inner) async {}
+}
+
 class _MemoryDatabase extends AppDatabase {
   _MemoryDatabase(super.connection, {required this.onClose});
 

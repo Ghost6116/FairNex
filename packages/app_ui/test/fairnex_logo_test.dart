@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/show.dart';
+
 void main() {
   const teal = Color(0xFF0F766E);
   const white = Color(0xFFFFFFFF);
@@ -135,6 +137,26 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(home: Center(child: FairNexLogo(size: 76))),
+    );
+    expect(find.semantics.byFlag(ui.SemanticsFlag.isImage), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('FairNexBrand is read as its name, also with large text', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await show(
+      tester,
+      const SizedBox(width: 120, child: FairNexBrand(name: 'FairNex Admin')),
+      textScale: 2,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(FairNexLogo)), const Size.square(34));
+    expect(
+      tester.getSemantics(find.text('FairNex Admin')),
+      isSemantics(label: 'FairNex Admin'),
     );
     expect(find.semantics.byFlag(ui.SemanticsFlag.isImage), findsNothing);
     handle.dispose();

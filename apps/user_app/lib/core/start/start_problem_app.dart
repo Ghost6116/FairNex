@@ -1,16 +1,22 @@
 import 'package:app_ui/app_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:user_app/core/l10n/generated/app_localizations.dart';
+import 'package:user_app/core/router/message_page.dart';
+import 'package:user_app/features/auth/presentation/sign_out_button.dart';
 
 /// Shown instead of the app when the device lets it save nothing, for example in a browser that blocks
 /// the data of all sites, or when the local database does not open.
 ///
 /// It has no button to try again: Supabase can only be started once per start of the app.
 class StartProblemApp extends StatelessWidget {
-  const StartProblemApp({this.locale, super.key});
+  const StartProblemApp({this.locale, this.canSignOut = false, super.key});
 
   /// The language that the person has chosen. Null: the language of the device.
   final Locale? locale;
+
+  /// Whether somebody is signed in and only their database does not open. Without a sign-out, nobody would
+  /// ever get out of a damaged one.
+  final bool canSignOut;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -20,34 +26,18 @@ class StartProblemApp extends StatelessWidget {
     locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    home: Builder(
-      builder: (context) {
-        final l10n = AppLocalizations.of(context);
+    // Not as `home`: this app has no page for the address that the browser or a link has opened.
+    builder: (context, _) {
+      final l10n = AppLocalizations.of(context);
 
-        return Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.formPaddingMobile),
-                child: Column(
-                  spacing: AppSpacing.listGap,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        l10n.startProblemTitle,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    Text(l10n.startProblemText, textAlign: TextAlign.center),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    ),
+      return MessagePage(
+        title: l10n.startProblemTitle,
+        text: [
+          l10n.startProblemText,
+          if (canSignOut) l10n.startProblemSignOut,
+        ].join('\n\n'),
+        actions: [if (canSignOut) const SignOutButton()],
+      );
+    },
   );
 }

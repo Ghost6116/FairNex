@@ -118,7 +118,7 @@ class FairNexApp extends ConsumerWidget {
     final language = ref.watch(appLanguageProvider);
     // Watched here, the database opens and closes with the person, whatever page is shown.
     if (ref.watch(currentDatabaseReadyProvider).hasError) {
-      return StartProblemApp(locale: language);
+      return StartProblemApp(locale: language, canSignOut: true);
     }
     // The sync runs as long as somebody listens.
     ref.listen(syncRunnerProvider, (_, _) {});

@@ -1,4 +1,5 @@
 import 'package:user_app/core/router/app_routes.dart';
+import 'package:user_app/features/account/domain/profile.dart';
 import 'package:user_app/features/auth/domain/account_state.dart';
 
 /// Where to go instead of [location], or null when [account] may see it.
@@ -6,17 +7,40 @@ import 'package:user_app/features/auth/domain/account_state.dart';
 /// The page that somebody wanted before the sign-in stays in the address, as `from`. So it also survives
 /// a reload in the browser. The email address does not, so without [isCodeSent] nobody knows where the
 /// code went, and the sign-in starts again at the email step.
+///
+/// With [isSignInLost], somebody who is signed in may see the steps of the sign-in too.
+///
+/// As long as [setup] is unknown, nobody is sent to the profile or away from it: a `ProfileGate` covers
+/// the page meanwhile.
 String? redirectFor(
   AccountState account,
   Uri location, {
+  required ProfileSetup setup,
+  required bool isSignInLost,
   required bool isCodeSent,
 }) {
-  final isWelcome = _isWelcome(location);
-  return switch (account) {
-    SignedOut() when !isWelcome => _welcomeOnTheWayTo(location),
-    SignedOut() when !isCodeSent && location.path == AppRoutes.welcomeCode =>
-      '${location.replace(path: AppRoutes.welcomeEmail)}',
-    SignedIn() when isWelcome => _wantedPage(location),
+  final isWelcome = _isIn(AppRoutes.welcome, location);
+  final isStep = isWelcome && location.path != AppRoutes.welcome;
+  final maySignIn = switch (account) {
+    SignedOut() => isWelcome,
+    // Their data stays open while they sign in again.
+    SignedIn() => isStep && isSignInLost,
+  };
+  if (maySignIn) {
+    return !isCodeSent && location.path == AppRoutes.welcomeCode
+        ? '${location.replace(path: AppRoutes.welcomeEmail)}'
+        : null;
+  }
+  if (account is SignedOut) return onTheWayTo(AppRoutes.welcome, location);
+
+  final isSetup = _isIn(AppRoutes.profileSetup, location);
+  return switch (setup) {
+    ProfileSetup.missing when !isSetup => onTheWayTo(
+      AppRoutes.profileSetup,
+      location,
+    ),
+    ProfileSetup.unknown when isWelcome => _wantedPage(location),
+    ProfileSetup.done when isWelcome || isSetup => _wantedPage(location),
     _ => null,
   };
 }
@@ -32,20 +56,15 @@ bool hasReadableQuery(Uri location) {
   }
 }
 
-bool _isWelcome(Uri location) =>
-    location.path == AppRoutes.welcome ||
-    location.path.startsWith('${AppRoutes.welcome}/');
-
-String _welcomeOnTheWayTo(Uri location) {
+/// The address of [stop], a page that leads back to [location] when the person is done there. When
+/// [location] is such a page itself, that is the one it leads to.
+String onTheWayTo(String stop, Uri location) {
+  final wanted = _isStop(location)
+      ? _wantedPage(location)
+      : '${Uri(path: location.path, query: location.hasQuery ? location.query : null)}';
   // The page that opens anyway needs no note.
-  if (const ['/', AppRoutes.groups].contains('$location')) {
-    return AppRoutes.welcome;
-  }
-  final wanted = Uri(
-    path: location.path,
-    query: location.hasQuery ? location.query : null,
-  );
-  return '${Uri(path: AppRoutes.welcome, queryParameters: {'from': '$wanted'})}';
+  if (const ['/', AppRoutes.groups].contains(wanted)) return stop;
+  return '${Uri(path: stop, queryParameters: {'from': wanted})}';
 }
 
 String _wantedPage(Uri location) {
@@ -57,6 +76,13 @@ String _wantedPage(Uri location) {
       !from.hasAuthority &&
       from.path.startsWith('/') &&
       !from.path.startsWith('//') &&
-      !_isWelcome(from);
+      !_isStop(from);
   return isInApp ? '$from' : AppRoutes.groups;
 }
+
+bool _isStop(Uri location) =>
+    _isIn(AppRoutes.welcome, location) ||
+    _isIn(AppRoutes.profileSetup, location);
+
+bool _isIn(String page, Uri location) =>
+    location.path == page || location.path.startsWith('$page/');

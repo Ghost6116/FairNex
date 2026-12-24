@@ -17,7 +17,9 @@ import 'package:user_app/core/router/app_router.dart';
 import 'package:user_app/features/auth/domain/account_state.dart';
 import 'package:user_app/features/auth/domain/auth_providers.dart';
 import 'package:user_app/features/auth/domain/auth_repository.dart';
+import 'package:user_app/features/auth/domain/leftover_data.dart';
 import 'package:user_app/features/auth/domain/sign_in_failure.dart';
+import 'package:user_app/features/auth/presentation/welcome_screen.dart';
 import 'package:user_app/features/groups/presentation/groups_screen.dart';
 import 'package:user_app/main.dart' as app;
 
@@ -33,7 +35,7 @@ void main() {
   testWidgets('the app starts as soon as the sign-in is open', (tester) async {
     final auth = Completer<AuthRepository>();
     final databases = MemoryDatabases();
-    final server = FakeSyncServer();
+    final server = FakeSyncServer()..setUpProfile(ana);
     final start = app.startApp(
       (_) => auth.future,
       databases: databases,
@@ -64,6 +66,8 @@ void main() {
 
     expect(find.text('FairNex cannot start'), findsOneWidget);
     expect(find.textContaining('needs to save data'), findsOneWidget);
+    // Nobody knows who is signed in, so there is nothing to sign out.
+    expect(find.text('Sign out'), findsNothing);
     expect(
       console.single,
       allOf(
@@ -89,6 +93,41 @@ void main() {
 
     // For example after a sign-out in another tab.
     auth.current = const SignedOut();
+    await tester.pumpAndSettle();
+    expect(find.text('FairNex cannot start'), findsNothing);
+  });
+
+  testWidgets('whoever is stuck with a broken database can sign out', (
+    tester,
+  ) async {
+    final databases = MemoryDatabases()
+      ..opening = (Future.error(StateError('broken'))..ignore());
+    final auth = FakeAuthRepository(const SignedIn(ana, canSync: true));
+    final debugPrintBefore = debugPrint;
+    debugPrint = (text, {wrapWidth}) {};
+    await openApp(tester, auth: auth, databases: databases);
+
+    expect(
+      find.textContaining('Changes that were not sent yet are lost'),
+      findsOneWidget,
+    );
+    auth.failure = const SignInFailure(SignInProblem.unknown);
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('That did not work'), findsOneWidget);
+
+    auth.failure = null;
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    debugPrint = debugPrintBefore;
+
+    expect(auth.calls, ['signOut', 'signOut']);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text('FairNex cannot start'), findsNothing);
+
+    // Whoever comes next gets a new database.
+    databases.opening = null;
+    auth.current = const SignedIn('fake-user', canSync: true);
     await tester.pumpAndSettle();
     expect(find.text('FairNex cannot start'), findsNothing);
   });
@@ -220,9 +259,11 @@ void main() {
       ];
 
       /// A new start of the app: nothing is open or locked any more.
-      DatabaseStore newStore() => DeviceDatabaseStore(
+      DatabaseStore newStore({
+        Duration deleteLimit = const Duration(seconds: 5),
+      }) => DeviceDatabaseStore(
         folder: () async => folder,
-        deleteLimit: const Duration(milliseconds: 200),
+        deleteLimit: deleteLimit,
       );
 
       /// Signs Ana in and waits until the app around [auth] has opened her database.
@@ -256,7 +297,24 @@ void main() {
         expect(notes.values.single, noteOf(null));
       });
 
+      test('a sign-out gets rid of a damaged one', () async {
+        File('${folder.path}/fairnex_ana_id.sqlite')
+            .writeAsStringSync('Not a database. ' * 500);
+        final auth = await openAuth();
+
+        final console = await consoleOf(() async {
+          await expectLater(signIn(auth), throwsA(anything));
+          await auth.signOut();
+        });
+
+        expect(console, contains('The local database cannot be opened'));
+        expect(auth.leftover, LeftoverData.none);
+        expect(files(), isEmpty);
+        expect(notes.values.single, noteOf(null));
+      });
+
       test('the next start deletes what a sign-out could not', () async {
+        databases = newStore(deleteLimit: const Duration(milliseconds: 200));
         var auth = await openAuth();
         await auth.confirmCode(email: anaEmail, code: '12345678');
         // Nobody closes this one, like in a browser tab that hangs.
@@ -266,6 +324,7 @@ void main() {
         final console = await consoleOf(() => auth.signOut());
 
         expect(auth.current, const SignedOut());
+        expect(auth.leftover, LeftoverData.inUse);
         expect(console, contains('could not be emptied [TimeoutException]'));
         expect(notes.values.single, noteOf(null, toEmpty: [ana]));
         expect(files(), hasLength(1));

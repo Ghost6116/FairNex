@@ -99,7 +99,7 @@ final class CurrentProfileProvider
   }
 }
 
-String _$currentProfileHash() => r'4310d0e514c387cff5de940f153d41b1247016ab';
+String _$currentProfileHash() => r'9b08e90d183a9f691a69b1965889e71cd6c25270';
 
 /// The profile of the person who uses this device. Null when nobody does, while it is read, or when this
 /// device has never got it from the server.

@@ -58,14 +58,20 @@ final class LanguageStoreProvider
 String _$languageStoreHash() => r'e12f727be659cf7b53920906f84bc112e0a3b9d0';
 
 /// The language that the person has chosen. Null: the language of the device.
+///
+/// Each device has its own choice. The profile gets it too, but only for texts that the server writes.
 
 @ProviderFor(AppLanguage)
 final appLanguageProvider = AppLanguageProvider._();
 
 /// The language that the person has chosen. Null: the language of the device.
+///
+/// Each device has its own choice. The profile gets it too, but only for texts that the server writes.
 final class AppLanguageProvider
     extends $NotifierProvider<AppLanguage, Locale?> {
   /// The language that the person has chosen. Null: the language of the device.
+  ///
+  /// Each device has its own choice. The profile gets it too, but only for texts that the server writes.
   AppLanguageProvider._()
     : super(
         from: null,
@@ -93,9 +99,11 @@ final class AppLanguageProvider
   }
 }
 
-String _$appLanguageHash() => r'0961dbf89eb699720d9033a1c5a4399b5a8a71b4';
+String _$appLanguageHash() => r'f4edc467530ff668f4931c89865a89237b1eeb0e';
 
 /// The language that the person has chosen. Null: the language of the device.
+///
+/// Each device has its own choice. The profile gets it too, but only for texts that the server writes.
 
 abstract class _$AppLanguage extends $Notifier<Locale?> {
   Locale? build();

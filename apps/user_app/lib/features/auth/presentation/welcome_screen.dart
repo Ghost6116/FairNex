@@ -10,6 +10,7 @@ import 'package:user_app/features/auth/presentation/example_card.dart';
 import 'package:user_app/features/auth/presentation/language_switch.dart';
 import 'package:user_app/features/auth/presentation/session_ended_notice.dart';
 import 'package:user_app/features/auth/presentation/sign_in_step.dart';
+import 'package:user_app/features/auth/presentation/sign_out_notices.dart';
 import 'package:user_app/features/auth/presentation/welcome_shell.dart';
 
 /// The first page for somebody who is not signed in (M01). In wide windows it is the first step of the
@@ -27,6 +28,10 @@ class WelcomeScreen extends ConsumerWidget {
     final hasEnded =
         ref.watch(currentAccountProvider) ==
         const SignedOut(endedByServer: true);
+    final notices = [
+      if (hasEnded) const SessionEndedNotice(),
+      ...signOutNotices(ref, l10n),
+    ];
 
     return Scaffold(
       body: FormFrame(
@@ -68,10 +73,10 @@ class WelcomeScreen extends ConsumerWidget {
               ),
               // Measured in M01. The spacing scale has no such step.
               const SizedBox(height: 36),
-              if (hasEnded)
-                const SessionEndedNotice()
+              if (notices.isEmpty)
+                const ExampleCard(rows: 2)
               else
-                const ExampleCard(rows: 2),
+                Column(spacing: AppSpacing.listGap, children: notices),
             ],
           ),
         ),

@@ -106,12 +106,26 @@ void checkStorage(WasmDatabaseResult result) {
 class _LockedDatabase extends AppDatabase {
   _LockedDatabase(super.connection, this._lock);
 
+  /// How long closing waits for a database that has not opened yet. It is shorter than the first try of a
+  /// sign-out to delete it.
+  static const _closeLimit = Duration(seconds: 2);
+
   final Future<void Function()> _lock;
+  var _hasOpened = false;
+
+  @override
+  Future<void> open() async {
+    await super.open();
+    _hasOpened = true;
+  }
 
   @override
   Future<void> close() async {
     try {
-      await super.close();
+      final closing = super.close();
+      // Drift opens it to the end before it closes it, and in a browser opening can hang for ever. The lock
+      // would then keep the data from being deleted.
+      await (_hasOpened ? closing : closing.timeout(_closeLimit));
     } finally {
       final release = await _lock;
       release();

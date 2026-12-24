@@ -22,6 +22,24 @@ void main() {
     }
   });
 
+  test('a line in which nobody sees anything is empty', () {
+    for (final text in const [
+      '\u200b',
+      '\u200d\u200d',
+      '\u00ad \u2060',
+      '\u200e\u200f',
+      // They have a width, but no shape.
+      '\u3164',
+      '\u2800',
+      '\u115f\u1160',
+      '\ufe0f',
+    ]) {
+      expect(cleanLine(text), '', reason: '${text.runes}');
+    }
+    // A Persian name with a joiner that belongs there.
+    expect(cleanLine('علی\u200cرضا'), 'علی\u200cرضا');
+  });
+
   test('half of an emoji goes', () {
     final emoji = '😀'.codeUnits;
     expect(cleanLine('A${String.fromCharCode(emoji.first)}na'), 'Ana');

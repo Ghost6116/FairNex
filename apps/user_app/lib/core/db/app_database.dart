@@ -32,13 +32,19 @@ class AppDatabase extends _$AppDatabase {
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
-  /// Opens the database. Fails when that is not possible, or when its tables are not those of this app.
+  /// Opens the database. Fails when that is not possible, when a table is damaged, or when the tables are not
+  /// those of this app.
   Future<void> open() async {
     final row = await customSelect('PRAGMA user_version').getSingle();
     final version = row.read<int>('user_version');
     // All tabs of a browser share one connection. The first tab opened it, perhaps with an older app.
     if (version != schemaVersion) {
       throw StateError('Version $version is open instead of $schemaVersion');
+    }
+    // SQLite opens a damaged file without a word. It fails only when somebody reads the damaged place.
+    for (final table in allTables) {
+      await customSelect('SELECT * FROM "${table.actualTableName}" LIMIT 1')
+          .get();
     }
   }
 }

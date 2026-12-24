@@ -110,22 +110,14 @@ final class CurrentDatabaseProvider
 String _$currentDatabaseHash() => r'c56998406438776c6426d334a447008f68a4258a';
 
 /// Complete when the current database is open. An error means that the app cannot work on this device.
-///
-/// In a browser, opening can hang without an error (github.com/simolus3/drift/issues/3242).
 
-@ProviderFor(currentDatabaseReady)
+@ProviderFor(CurrentDatabaseReady)
 final currentDatabaseReadyProvider = CurrentDatabaseReadyProvider._();
 
 /// Complete when the current database is open. An error means that the app cannot work on this device.
-///
-/// In a browser, opening can hang without an error (github.com/simolus3/drift/issues/3242).
-
 final class CurrentDatabaseReadyProvider
-    extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
-    with $FutureModifier<void>, $FutureProvider<void> {
+    extends $AsyncNotifierProvider<CurrentDatabaseReady, void> {
   /// Complete when the current database is open. An error means that the app cannot work on this device.
-  ///
-  /// In a browser, opening can hang without an error (github.com/simolus3/drift/issues/3242).
   CurrentDatabaseReadyProvider._()
     : super(
         from: null,
@@ -142,14 +134,28 @@ final class CurrentDatabaseReadyProvider
 
   @$internal
   @override
-  $FutureProviderElement<void> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<void> create(Ref ref) {
-    return currentDatabaseReady(ref);
-  }
+  CurrentDatabaseReady create() => CurrentDatabaseReady();
 }
 
 String _$currentDatabaseReadyHash() =>
-    r'4c3081d1680a86c0e3c6674bfde0229df9ebfc3f';
+    r'da81756ac7d97f0759adf45c438519d4067ae98f';
+
+/// Complete when the current database is open. An error means that the app cannot work on this device.
+
+abstract class _$CurrentDatabaseReady extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

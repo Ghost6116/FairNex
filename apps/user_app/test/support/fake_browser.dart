@@ -26,8 +26,8 @@ class FakeBrowser {
     for (final (url, _) in _entries.take(_index + 1)) url,
   ];
 
-  /// Presses the back button.
-  Future<void> back() async {
+  /// Presses the back button. With [settles], it waits until nothing moves any more.
+  Future<void> back({bool settles = true}) async {
     if (_index == 0) {
       hasLeft = true;
       return;
@@ -40,7 +40,7 @@ class FakeBrowser {
       ),
       (_) {},
     );
-    await _tester.pumpAndSettle();
+    if (settles) await _tester.pumpAndSettle();
   }
 
   Future<Object?> _onCall(MethodCall call) async {

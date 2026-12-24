@@ -61,6 +61,22 @@ void main() {
     expect(note.signedOut('ana'), isNote('ben', {'ana'}));
   });
 
+  test('keeps why nobody is signed in, until the next sign-in', () async {
+    await store.update((note) => note.signedOut('ben'));
+    await store.update((note) => note.signedIn('ana'));
+    expect((await store.read()).isEndedByServer, isFalse);
+
+    await store.update((note) => note.locked(isEndedByServer: true));
+    await store.update((note) => note.emptied('ben'));
+    // Another tab, or a new start.
+    final note = await AccountNoteStore(FakePreferences(saved)).read();
+    expect(note, isNote(null));
+    expect(note.isEndedByServer, isTrue);
+
+    expect(note.signedIn('ana').isEndedByServer, isFalse);
+    expect(note.signedOut('ana').isEndedByServer, isFalse);
+  });
+
   test('emptied data loses its mark', () {
     const note = AccountNote(userId: 'cleo', toEmpty: {'ana', 'ben'});
 

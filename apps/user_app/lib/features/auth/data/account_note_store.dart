@@ -8,11 +8,20 @@ import 'package:user_app/core/log/app_log.dart';
 /// The session cannot tell that: it can be lost, or belong to somebody who signed in in another tab.
 class AccountNote {
   /// Creates a note. Without arguments: nobody uses the device.
-  const AccountNote({this.userId, this.toEmpty = const {}});
+  const AccountNote({
+    this.userId,
+    this.toEmpty = const {},
+    this.isEndedByServer = false,
+  });
 
   factory AccountNote._fromJson(String json) => switch (jsonDecode(json)) {
-    {'user': final String? userId, 'to_empty': final List<Object?> ids} =>
-      AccountNote(userId: userId, toEmpty: ids.whereType<String>().toSet()),
+    {'user': final String? userId, 'to_empty': final List<Object?> ids} &&
+        final Map<String, Object?> note =>
+      AccountNote(
+        userId: userId,
+        toEmpty: ids.whereType<String>().toSet(),
+        isEndedByServer: note['ended'] == true,
+      ),
     _ => throw const FormatException(),
   };
 
@@ -21,6 +30,10 @@ class AccountNote {
 
   /// The ids of the people whose local data is still to be emptied.
   final Set<String> toEmpty;
+
+  /// Nobody uses the device because the server has ended the session. All tabs of a browser and every later
+  /// start say so, until the next sign-in.
+  final bool isEndedByServer;
 
   /// [userId] signs in. The device keeps their new data, so an old mark must not empty it.
   AccountNote signedIn(String userId) =>
@@ -33,14 +46,21 @@ class AccountNote {
   );
 
   /// Nobody uses the device any more, but the data stays for the next sign-in of the same person.
-  AccountNote locked() => AccountNote(toEmpty: toEmpty);
+  AccountNote locked({required bool isEndedByServer}) =>
+      AccountNote(toEmpty: toEmpty, isEndedByServer: isEndedByServer);
 
   /// The data of [userId] is empty.
-  AccountNote emptied(String userId) =>
-      AccountNote(userId: this.userId, toEmpty: {...toEmpty}..remove(userId));
+  AccountNote emptied(String userId) => AccountNote(
+    userId: this.userId,
+    toEmpty: {...toEmpty}..remove(userId),
+    isEndedByServer: isEndedByServer,
+  );
 
-  String _toJson() =>
-      jsonEncode({'user': userId, 'to_empty': toEmpty.toList()});
+  String _toJson() => jsonEncode({
+    'user': userId,
+    'to_empty': toEmpty.toList(),
+    if (isEndedByServer) 'ended': true,
+  });
 }
 
 /// Keeps the [AccountNote] on the device. All tabs of a browser share it.

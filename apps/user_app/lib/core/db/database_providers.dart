@@ -50,24 +50,49 @@ Future<void> _close(AppDatabase database) async {
 }
 
 /// Complete when the current database is open. An error means that the app cannot work on this device.
-///
-/// In a browser, opening can hang without an error (github.com/simolus3/drift/issues/3242).
 @Riverpod(keepAlive: true, retry: _never)
-Future<void> currentDatabaseReady(Ref ref) async {
-  final database = ref.watch(currentDatabaseProvider);
-  if (database == null) return;
-  try {
-    await database.open().timeout(DeviceDatabaseStore.openLimit);
-  } catch (error, stackTrace) {
-    // A database that is closed again while it opens is no problem of the device.
-    if (ref.mounted) {
-      logProblem(
-        'The local database cannot be opened',
-        code: '${error.runtimeType}',
-        stackTrace: stackTrace,
-      );
+class CurrentDatabaseReady extends _$CurrentDatabaseReady {
+  // In a browser, opening can hang without an error (github.com/simolus3/drift/issues/3242).
+  @override
+  Future<void> build() async {
+    final database = ref.watch(currentDatabaseProvider);
+    if (database == null) return;
+    try {
+      await database.open().timeout(DeviceDatabaseStore.openLimit);
+    } catch (error, stackTrace) {
+      // A database that is closed again while it opens is no problem of the device.
+      if (ref.mounted) {
+        logProblem(
+          'The local database cannot be opened',
+          code: '${error.runtimeType}',
+          stackTrace: stackTrace,
+        );
+      }
+      rethrow;
     }
-    rethrow;
+  }
+
+  /// Something in [database] could not be read. Whoever watches a table that the app cannot do without reports
+  /// it here. Otherwise the screens would show nothing, or old data, and nobody would know why.
+  Future<void> fail(
+    AppDatabase? database,
+    Object error,
+    StackTrace stackTrace,
+  ) async {
+    try {
+      await future;
+    } catch (_) {
+      // Then everybody knows already.
+      return;
+    }
+    // The one of the last person says nothing about this one.
+    if (database != ref.read(currentDatabaseProvider)) return;
+    logProblem(
+      'The local database cannot be read',
+      code: '${error.runtimeType}',
+      stackTrace: stackTrace,
+    );
+    state = AsyncError(error, stackTrace);
   }
 }
 

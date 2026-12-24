@@ -6,6 +6,7 @@ import 'package:user_app/core/log/app_log.dart';
 import 'package:user_app/features/auth/data/account_note_store.dart';
 import 'package:user_app/features/auth/domain/account_state.dart';
 import 'package:user_app/features/auth/domain/auth_repository.dart';
+import 'package:user_app/features/auth/domain/leftover_data.dart';
 import 'package:user_app/features/auth/domain/sign_in_failure.dart';
 
 /// Signs in with Supabase Auth.
@@ -46,6 +47,9 @@ class SupabaseAuthRepository implements AuthRepository {
   /// How long another tab needs at most between its new session and its note.
   static const _noteDelay = Duration(seconds: 1);
 
+  /// The pause before the next try to delete what is left of a signed-out person.
+  static const _emptyingPause = Duration(seconds: 5);
+
   final GoTrueClient _auth;
   final AccountNoteStore _notes;
   final Future<void> Function(String userId) _emptyLocalData;
@@ -53,6 +57,11 @@ class SupabaseAuthRepository implements AuthRepository {
   AccountState? _current;
   final _changes = StreamController<AccountState>.broadcast();
   final _emptying = <String, Future<void>>{};
+
+  /// What the last try could not delete, by user id.
+  final _leftovers = <String, LeftoverData>{};
+  final _leftoverChanges = StreamController<LeftoverData>.broadcast();
+  Timer? _nextEmptying;
 
   late final StreamSubscription<String> _endedSessions;
   StreamSubscription<AuthState>? _sessionChanges;
@@ -64,6 +73,15 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AccountState> watch() => _changes.stream;
+
+  // When there are two reasons, the one that the person can do something about.
+  @override
+  LeftoverData get leftover => _leftovers.containsValue(LeftoverData.inUse)
+      ? LeftoverData.inUse
+      : _leftovers.values.firstOrNull ?? LeftoverData.none;
+
+  @override
+  Stream<LeftoverData> watchLeftover() => _leftoverChanges.stream;
 
   @override
   String? get email => switch (_current) {
@@ -120,15 +138,13 @@ class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
-  void _show(AccountNote note, {bool endedByServer = false}) {
+  void _show(AccountNote note) {
     final account = switch (note.userId) {
       final userId? => SignedIn(
         userId,
         canSync: _auth.currentUser?.id == userId,
       ),
-      // A later look must not forget the reason.
-      null when _current is SignedOut => _current!,
-      null => SignedOut(endedByServer: endedByServer),
+      null => SignedOut(endedByServer: note.isEndedByServer),
     };
     if (account == _current) return;
     _current = account;
@@ -150,9 +166,11 @@ class SupabaseAuthRepository implements AuthRepository {
   }) async {
     try {
       final note = await _notes.update(
-        (note) => condition(note) ? note.locked() : note,
+        (note) => condition(note)
+            ? note.locked(isEndedByServer: endedByServer)
+            : note,
       );
-      _show(note, endedByServer: endedByServer);
+      _show(note);
     } catch (error, stackTrace) {
       logProblem(
         'The note who uses this device could not be saved',
@@ -181,6 +199,8 @@ class SupabaseAuthRepository implements AuthRepository {
           // If the last sign-out of this person is not finished, it ends here and not in their new data.
           await _finishSignOut(userId);
           _show(await _notes.update((note) => note.signedIn(userId)));
+          // If the old data is still there, it is no longer left over: it belongs to the person again.
+          _noteLeftover(userId, LeftoverData.none);
         } catch (_) {
           // The session is saved already, but nobody is signed in.
           await _endSession();
@@ -266,17 +286,46 @@ class SupabaseAuthRepository implements AuthRepository {
 
   Future<void> _empty(String userId) async {
     try {
-      if (!(await _notes.read()).toEmpty.contains(userId)) return;
-      await _emptyLocalData(userId);
-      await _notes.update((note) => note.emptied(userId));
+      // Without a mark, another tab has done it, or the person has signed in again.
+      if ((await _notes.read()).toEmpty.contains(userId)) {
+        await _emptyLocalData(userId);
+        await _notes.update((note) => note.emptied(userId));
+      }
+      _noteLeftover(userId, LeftoverData.none);
     } catch (error, stackTrace) {
-      // The mark stays, so the next start tries again.
-      logProblem(
-        'The data of a signed-out person could not be emptied',
-        code: '${error.runtimeType}',
-        stackTrace: stackTrace,
+      // The mark stays, so the next start tries again too. The console needs to know only once.
+      if (!_leftovers.containsKey(userId)) {
+        logProblem(
+          'The data of a signed-out person could not be emptied',
+          code: '${error.runtimeType}',
+          stackTrace: stackTrace,
+        );
+      }
+      _noteLeftover(
+        userId,
+        error is TimeoutException
+            ? LeftoverData.inUse
+            : LeftoverData.notDeleted,
       );
     }
+  }
+
+  /// Notes what the last try has left of [userId], and tries again after a pause.
+  void _noteLeftover(String userId, LeftoverData result) {
+    if (_leftoverChanges.isClosed) return;
+    final before = leftover;
+    if (result == LeftoverData.none) {
+      _leftovers.remove(userId);
+    } else {
+      _leftovers[userId] = result;
+      _nextEmptying?.cancel();
+      _nextEmptying = Timer(_emptyingPause, () {
+        for (final userId in _leftovers.keys) {
+          unawaited(_finishSignOut(userId));
+        }
+      });
+    }
+    if (leftover != before) _leftoverChanges.add(leftover);
   }
 
   /// Turns every error of [action] into a [SignInFailure] without personal data.
@@ -304,6 +353,8 @@ class SupabaseAuthRepository implements AuthRepository {
 
   /// Stops watching. Only tests need it: the app keeps the repository until it ends.
   void dispose() {
+    _nextEmptying?.cancel();
+    unawaited(_leftoverChanges.close());
     unawaited(_endedSessions.cancel());
     unawaited(_sessionChanges?.cancel());
     _lifecycle?.dispose();

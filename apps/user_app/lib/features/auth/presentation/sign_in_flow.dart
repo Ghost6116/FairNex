@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:user_app/features/auth/domain/auth_providers.dart';
+import 'package:user_app/features/auth/domain/lost_sign_in.dart';
 import 'package:user_app/features/auth/domain/sign_in_code.dart';
 import 'package:user_app/features/auth/domain/sign_in_failure.dart';
 
@@ -70,9 +71,12 @@ class SignInFlow extends _$SignInFlow {
   }
 
   /// Signs in with the [code] from the mail, or throws a [SignInFailure].
-  Future<void> confirmCode(String code) => ref
-      .read(authRepositoryProvider)
-      .confirmCode(email: state.address!, code: code);
+  Future<void> confirmCode(String code) async {
+    await ref
+        .read(authRepositoryProvider)
+        .confirmCode(email: state.address!, code: code);
+    if (ref.mounted) ref.read(lostSignInProvider.notifier).renewed();
+  }
 
   /// Only what is wrong for sure. The server decides about the rest.
   static final _pattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');

@@ -21,6 +21,15 @@ class FakeSyncServer {
   /// Every change that has reached the server, also the refused ones.
   final requests = <SyncRequest>[];
 
+  /// When set, every request waits for it, like for a slow server.
+  Future<void>? answer;
+
+  /// When set, every request fails with it.
+  SyncProblem? problem;
+
+  /// Whether the server accepts no change, whatever is in it. Everything else works.
+  bool refusesChanges = false;
+
   /// The profile of [userId]. It exists as soon as somebody asks for it.
   Json profileOf(String userId) => _profiles[userId] ??= {
     'id': userId,
@@ -30,6 +39,11 @@ class FakeSyncServer {
     'locale': null,
     'status': 'active',
   };
+
+  /// Fills in the profile of [userId], as if they had done it on another device.
+  void setUpProfile(String userId, {String name = 'Mara'}) =>
+      profileOf(userId)
+          .addAll({'display_name': name, 'default_currency': 'EUR'});
 
   /// Saves everything and returns what brings it back, like a restored backup of the real database.
   void Function() backup() {
@@ -69,7 +83,9 @@ class FakeSyncServer {
     if (profileOf(user)['status'] != 'active') {
       throw SyncFailure.ofServer('PT403', 'account_disabled');
     }
-    if (request.seq < 0 || jsonEncode(request.payload).length >= 65536) {
+    if (request.seq < 0 ||
+        jsonEncode(request.payload).length >= 65536 ||
+        refusesChanges) {
       throw _invalid;
     }
     if (_answers[(user, request.opId)] case final answer?) return answer;
@@ -170,8 +186,11 @@ class FakeSyncApi implements SyncApi {
 
   Future<Object?> _call(Json Function() function) async {
     _checkOwner();
-    await null; // The way to the server and back.
+    await _server.answer; // The way to the server and back.
     try {
+      if (_server.problem case final problem?) {
+        throw SyncFailure(problem, 'test');
+      }
       return jsonDecode(jsonEncode(function()));
     } finally {
       await null;

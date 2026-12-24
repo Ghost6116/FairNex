@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:app_ui/app_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,13 +28,16 @@ void main() {
       expect(bar, hasBar ? findsOneWidget : findsNothing);
       expect(rail, hasRail ? findsOneWidget : findsNothing);
       expect(panelRows, hasPanel ? findsNWidgets(4) : findsNothing);
-      for (final slot in ['Header', 'Footer']) {
+      for (final slot in ['Header', 'Status', 'Person']) {
         expect(find.text(slot), hasPanel ? findsOneWidget : findsNothing);
       }
       if (hasPanel) {
         double y(Finder finder) => tester.getCenter(finder).dy;
         expect(y(find.text('Header')), lessThan(y(panelRows.first)));
-        expect(y(find.text('Footer')), greaterThan(y(panelRows.last)));
+        expect(y(find.text('Status')), greaterThan(y(panelRows.last)));
+        expect(y(find.text('Person')), greaterThan(y(find.text('Status'))));
+        // As in W03.
+        expect(tester.getRect(find.text('Person')).bottom, 800 - 24);
       }
     });
   }
@@ -48,11 +54,90 @@ void main() {
           reason: label,
         );
       }
-      expect(find.byIcon(Icons.group), findsOneWidget);
-      expect(find.byIcon(Icons.group_outlined), findsNWidgets(3));
       handle.dispose();
     });
+
+    // The colours of the highlight are too weak to be the only sign (docs/DESIGN.md, section 6).
+    for (final (name, theme, colors) in [
+      ('light', AppTheme.light, AppColors.light),
+      ('dark', AppTheme.dark, AppColors.dark),
+    ]) {
+      testWidgets('a bar and a bolder label show it at $width px, $name', (
+        tester,
+      ) async {
+        await showAppScaffold(
+          tester,
+          Size(width, 800),
+          theme: theme,
+          selectedIndex: 2,
+        );
+
+        final sign = find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration ==
+                  ShapeDecoration(
+                    color: colors.primary,
+                    shape: const StadiumBorder(),
+                  ),
+        );
+        expect(sign, findsOneWidget);
+        final area = tester.getRect(sign);
+        final icons = find.byIcon(AppIcons.groups);
+        expect(icons, findsNWidgets(germanLabels.length));
+        final distances = [
+          for (var i = 0; i < germanLabels.length; i++)
+            (tester.getCenter(icons.at(i)) - area.center).distance,
+        ];
+        if (width == 1440) {
+          expect(area.size, const Size(3, 20));
+          expect(
+            tester.getRect(panelRows.at(2)).expandToInclude(area),
+            tester.getRect(panelRows.at(2)),
+          );
+        } else {
+          expect(area.size, const Size(16, 3));
+          // Icon and bar do not touch, although the bar is where the icon of a closed tab ends.
+          expect(distances.reduce(math.min), greaterThan(12));
+          expect(distances.reduce(math.min), lessThan(16));
+        }
+
+        FontWeight weight(String label) => tester
+            .renderObject<RenderParagraph>(find.text(label))
+            .text
+            .style!
+            .fontWeight!;
+        final open = weight(germanLabels[2]).value;
+        for (final label in germanLabels) {
+          if (label == germanLabels[2]) continue;
+          expect(weight(label).value, lessThan(open), reason: label);
+        }
+      });
+    }
   }
+
+  testWidgets('phones can leave the bar out, wider windows keep it', (
+    tester,
+  ) async {
+    await showAppScaffold(
+      tester,
+      const Size(390, 800),
+      hasBottomBar: false,
+      body: const _Counter(),
+    );
+    expect(bar, findsNothing);
+    await tester.tap(find.text('0'));
+
+    // The page underneath stays the same one when the bar comes back.
+    await showAppScaffold(tester, const Size(390, 800), body: const _Counter());
+    expect(bar, findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+
+    await showAppScaffold(tester, const Size(800, 800), hasBottomBar: false);
+    expect(rail, findsOneWidget);
+    await showAppScaffold(tester, const Size(1440, 800), hasBottomBar: false);
+    expect(panelRows, findsNWidgets(germanLabels.length));
+  });
 
   for (final width in [800.0, 1440.0]) {
     testWidgets('Tab goes down the navigation, then to the page, $width px', (
@@ -88,6 +173,42 @@ void main() {
 
       expect(visited, [...labels, ...page]);
     });
+  }
+
+  // Without help, Flutter keeps the focus in a page that has nothing to press. Loading pages are like that.
+  for (final width in [390.0, 800.0, 1440.0]) {
+    for (final isShift in [false, true]) {
+      testWidgets(
+        '${isShift ? 'Shift and Tab leave' : 'Tab leaves'} an empty page, '
+        '$width px',
+        (tester) async {
+          const shift = LogicalKeyboardKey.shiftLeft;
+          final picked = <int>[];
+          await showAppScaffold(
+            tester,
+            Size(width, 800),
+            onSelected: picked.add,
+            // The app has a navigator of its own for each tab.
+            body: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: Text('Laden')),
+              ),
+            ),
+          );
+
+          for (var i = 0; i < germanLabels.length; i++) {
+            if (isShift) await tester.sendKeyDownEvent(shift);
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            if (isShift) await tester.sendKeyUpEvent(shift);
+            await tester.pump();
+            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+            await tester.pump();
+          }
+
+          expect(picked, isShift ? [3, 2, 1, 0] : [0, 1, 2, 3]);
+        },
+      );
+    }
   }
 
   for (final width in [390.0, 800.0, 1440.0]) {
@@ -135,7 +256,7 @@ void main() {
       const Size(1200, 360),
       onSelected: picked.add,
       panelHeader: const SizedBox(height: 200, child: Text('Header')),
-      panelFooter: const SizedBox(height: 200, child: Text('Footer')),
+      panelPerson: const SizedBox(height: 200, child: Text('Person')),
     );
 
     await tester.ensureVisible(find.text(germanLabels.last));
@@ -156,22 +277,19 @@ void main() {
     );
   });
 
-  testWidgets('the side panel is 264 px wide, whatever the labels', (
-    tester,
-  ) async {
-    await showAppScaffold(
-      tester,
-      const Size(1200, 800),
-      labels: ['A', 'Benachrichtigungseinstellungen und Datenschutz'],
-      body: const Placeholder(),
-    );
+  testWidgets(
+    'the side panel is 264 px wide with its line, whatever the labels',
+    (tester) async {
+      await showAppScaffold(
+        tester,
+        const Size(1200, 800),
+        labels: ['A', 'Benachrichtigungseinstellungen und Datenschutz'],
+        body: const Placeholder(),
+      );
 
-    const divider = 1;
-    expect(
-      tester.getTopLeft(find.byType(Placeholder)).dx,
-      AppSizes.sideNav + divider,
-    );
-  });
+      expect(tester.getTopLeft(find.byType(Placeholder)).dx, AppSizes.sideNav);
+    },
+  );
 
   testWidgets('the bottom bar is 64 px high plus the safe area', (
     tester,

@@ -24,40 +24,52 @@ class ProfileRepository {
   final AppDatabase _database;
   final String _userId;
 
-  /// The profile and every later change of it. Null: this device has never got it from the server.
-  Stream<Profile?> watch() => _row.watchSingleOrNull().map(
-    (row) => row == null
-        ? null
-        : Profile(
-            id: row.id,
-            displayName: row.displayName,
-            defaultCurrency: row.defaultCurrency,
-            locale: row.locale,
-          ),
-  );
+  /// The profile and every later change of it. Null: this device does not know it yet, or does not know
+  /// whether the server has the name and the currency that are missing here.
+  Stream<Profile?> watch() => _row.watchSingleOrNull().map((row) {
+    if (row == null) return null;
+    final profile = Profile(
+      id: row.id,
+      displayName: row.displayName,
+      defaultCurrency: row.defaultCurrency,
+      locale: row.locale,
+    );
+    return row.isOutdated && !profile.isSetUp ? null : profile;
+  });
 
-  /// Saves a new name, a new currency or both. What is null stays as it is.
+  /// Saves a new name, currency or language. What is null stays as it is.
   ///
   /// The form checks the name with [nameProblemOf] first and offers only real currencies.
-  Future<void> save({String? displayName, String? defaultCurrency}) async {
+  Future<void> save({
+    String? displayName,
+    String? defaultCurrency,
+    String? locale,
+  }) async {
     if (displayName != null && nameProblemOf(displayName) != null) {
       throw ArgumentError('This name cannot be saved');
     }
     if (defaultCurrency != null && !_currency.hasMatch(defaultCurrency)) {
       throw ArgumentError('This is no currency code');
     }
+    _checkLocale(locale);
     await _save({
       if (displayName != null) 'display_name': cleanLine(displayName),
       'default_currency': ?defaultCurrency,
+      'locale': ?locale,
     });
   }
 
-  /// Saves the language, for example `de`. Null means: the one of the device.
+  /// Saves the language, for example `de`. Null means: the one of the device. It can come before the first
+  /// sync.
   Future<void> saveLocale(String? locale) async {
+    _checkLocale(locale);
+    await _save({'locale': locale});
+  }
+
+  static void _checkLocale(String? locale) {
     if (locale != null && (locale.length > 35 || !_locale.hasMatch(locale))) {
       throw ArgumentError('This is no language code');
     }
-    await _save({'locale': locale});
   }
 
   Future<void> _save(Json typed) => _database.transaction(() async {
@@ -88,10 +100,14 @@ class ProfileRepository {
             displayName: Value(after['display_name'] as String?),
             defaultCurrency: Value(after['default_currency'] as String?),
             locale: Value(after['locale'] as String?),
+            // A language alone says nothing about the name: the server may have one.
+            isOutdated: Value(row?.isOutdated ?? typed.keys.every(_isLocale)),
           ),
         );
     await _database.noteChange(OutboxKind.profile, _userId, changes: changes);
   });
+
+  static bool _isLocale(String field) => field == 'locale';
 
   SimpleSelectStatement<$ProfilesTable, ProfileRow> get _row =>
       _database.select(_database.profiles)
@@ -118,13 +134,15 @@ class CurrentProfile extends _$CurrentProfile {
   // Not an AsyncValue: that one would show the profile of the last person until the new one is read.
   @override
   Profile? build() {
+    final database = ref.watch(currentDatabaseProvider);
+    final ready = ref.watch(currentDatabaseReadyProvider.notifier);
     final profiles = ref
         .watch(profileRepositoryProvider)
         ?.watch()
         .listen(
           (profile) => state = profile,
-          // When the database does not open, currentDatabaseReadyProvider says so.
-          onError: (Object _) {},
+          onError: (Object error, StackTrace stackTrace) =>
+              ready.fail(database, error, stackTrace),
         );
     ref.onDispose(() => profiles?.cancel());
     return null;

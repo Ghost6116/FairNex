@@ -23,6 +23,9 @@ enum SyncPhase {
   accountDisabled,
 }
 
+/// How many changes the server does not have: those that still wait, and those that it does not accept.
+typedef UnsentChanges = ({int waiting, int rejected});
+
 /// What the screens show about the sync.
 @immutable
 class SyncStatus {
@@ -43,6 +46,9 @@ class SyncStatus {
 
   /// When everything was last sent and loaded. Null: not since the app was started.
   final DateTime? lastSync;
+
+  /// What a sign-out would lose right now.
+  UnsentChanges get unsent => (waiting: waiting, rejected: rejected.length);
 
   @override
   bool operator ==(Object other) =>

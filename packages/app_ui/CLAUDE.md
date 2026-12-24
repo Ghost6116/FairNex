@@ -31,7 +31,26 @@ Read `docs/DESIGN.md` before any change. The exact values are in `docs/design/to
   or the rail. The tests measure both directly.
 - `LabeledField` reads an error aloud when it appears. The same words a second time are silent, unless the
   screen counts up `errorCount` with every error.
-- The focus ring of a button lies outside of it, up to 4 px. Leave that much room where something clips.
+- The focus ring of a button lies outside of it, up to 4 px. Leave that much room where something clips. Rows
+  that are buttons (`rowButtonStyle`) have it inside, because they lie close together.
+- `PageOrDialog` belongs on the navigator of the whole app (`parentNavigatorKey` in go_router), so it covers
+  the navigation. Page or dialog is decided when it opens; a dialog needs at least 600 x 500 px. A dialog in a
+  window that becomes narrow turns into a page and builds its content again: keep controllers above the
+  `PageOrDialogFrame`.
+- Pages and dialogs from `PageOrDialog` and `showPageOrDialog` keep the focus of the keyboard inside. Flutter
+  alone gives it to the app below when a form is opened by its address.
+- `showPicker` puts the current choice on top when the list has a search. The other options keep their order.
+- Long German words carry a soft hyphen (`\u00ad` in the ARB files), so that they are divided in the right
+  place. Phones show a hyphen there, browsers only divide the word. Some screen readers read it aloud: give them
+  `spoken(text)`. The widgets here do that themselves. In tests, `find.text` needs the soft hyphen too.
+- `hasLargeText(context)` is true from 150% text. Then put things below each other instead of next to each
+  other.
+- A click next to a dialog closes `showPageOrDialog`, but not `PageOrDialog`: that one usually holds a form.
+- "Cancel" and "Close" in dialogs come from Flutter's own translations, so they need no parameter.
+- `PersonAvatar` counts its colour from the letters of the id. Another formula would give everybody another
+  colour; `hashCode` differs between phones and browsers.
+- `StatusCard` and `StatusLine` are not read aloud by themselves. A screen that wants that adds a live region.
+- `AppScaffold` lets the Tab key leave a page that has nothing to press. Flutter alone would stay in it.
 - `ProgressButton` blocks only itself. "Done" on the keyboard still calls `onSubmitted`, so the screen's
   handler returns early while it is busy. The ring never stops turning: in tests use `pump`, because
   `pumpAndSettle` runs into its time limit.

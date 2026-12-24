@@ -153,6 +153,41 @@ void main() {
     expect(container.read(currentDatabaseReadyProvider).hasError, isFalse);
   });
 
+  test('what cannot be read later counts too, but only for the person whose it '
+      'is', () async {
+    final container = start(ana);
+    await container.read(currentDatabaseReadyProvider.future);
+    final ready = container.read(currentDatabaseReadyProvider.notifier);
+    final ofAna = container.read(currentDatabaseProvider);
+    auth.current = ben;
+    await pumpEventQueue();
+
+    final console = await consoleOf(() async {
+      await ready.fail(ofAna, StateError('Dinner'), StackTrace.empty);
+      expect(container.read(currentDatabaseReadyProvider).hasError, isFalse);
+
+      final ofBen = container.read(currentDatabaseProvider);
+      for (var i = 0; i < 2; i++) {
+        await ready.fail(ofBen, StateError('Dinner'), StackTrace.empty);
+        expect(
+          container.read(currentDatabaseReadyProvider).error,
+          isStateError,
+        );
+      }
+    });
+    expect(
+      'The local database cannot be read [StateError]'.allMatches(console),
+      hasLength(1),
+    );
+    expect(console, isNot(contains('Dinner')));
+
+    // The next person starts anew.
+    auth.current = ana;
+    await pumpEventQueue();
+    await container.read(currentDatabaseReadyProvider.future);
+    expect(container.read(currentDatabaseReadyProvider).hasError, isFalse);
+  });
+
   test('a sign-out while it opens is no problem of the device', () async {
     final opening = Completer<void>();
     databases.opening = opening.future;

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/show.dart';
 import 'support/show_app_scaffold.dart';
 
 /// Contrast, tap targets and labels. Does not load the bundled font on purpose, see
@@ -22,16 +25,53 @@ void main() {
     testWidgets('themed components, $name', (tester) async {
       final handle = tester.ensureSemantics();
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.physicalSize = const Size(800, 2600);
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
         MaterialApp(theme: theme, home: const _Showcase()),
       );
+      // Only what is on the screen gets checked.
+      expect(
+        tester.getRect(find.byType(PersonAvatar).last).bottom,
+        lessThan(tester.view.physicalSize.height),
+      );
 
       await expectAccessible(tester);
       handle.dispose();
     });
+
+    for (final width in [390.0, 1000.0]) {
+      testWidgets('a list to choose from at $width px, $name', (tester) async {
+        final handle = tester.ensureSemantics();
+        await show(
+          tester,
+          const Text('Below'),
+          size: Size(width, 800),
+          theme: theme,
+        );
+        unawaited(
+          showPicker(
+            tester.element(find.text('Below')),
+            title: 'Title',
+            options: const [
+              PickerOption(value: 0, label: 'Chosen', detail: 'Detail 1'),
+              PickerOption(value: 1, label: 'Other', detail: 'Detail 2'),
+            ],
+            selected: 0,
+            search: const PickerSearch(label: 'Search', nothingFound: 'None'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await expectAccessible(tester);
+
+        await tester.enterText(find.byType(TextField), 'x');
+        await tester.pumpAndSettle();
+        expect(find.text('None'), findsOneWidget);
+        await expectAccessible(tester);
+        handle.dispose();
+      });
+    }
 
     for (final width in [390.0, 800.0, 1440.0]) {
       testWidgets('navigation at $width px, $name', (tester) async {
@@ -49,6 +89,52 @@ void main() {
           );
         }
         handle.dispose();
+      });
+    }
+
+    for (final width in [390.0, 800.0, 1440.0]) {
+      testWidgets('a ring shows the focus in the navigation at $width px, '
+          '$name', (tester) async {
+        await showAppScaffold(tester, Size(width, 800), theme: theme);
+        final rings = find.byWidgetPredicate((widget) {
+          final decoration = switch (widget) {
+            DecoratedBox(:final decoration) => decoration,
+            Ink(:final decoration) => decoration,
+            _ => null,
+          };
+          return decoration is ShapeDecoration &&
+              switch (decoration.shape) {
+                OutlinedBorder(:final side) =>
+                  side.style == BorderStyle.solid && side.width == 2,
+                _ => false,
+              };
+        });
+        expect(rings, findsNothing);
+        // The open destination has a highlight behind the ring, the others have the page.
+        for (final behind in [colors.surface, colors.primaryContainer]) {
+          expect(_contrast(colors.primary, behind), greaterThan(3));
+        }
+
+        for (final (index, label) in germanLabels.indexed) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+          expect(rings, findsOneWidget, reason: label);
+          final decoration = switch (tester.widget(rings)) {
+            DecoratedBox(:final decoration) => decoration,
+            final widget => (widget as Ink).decoration,
+          };
+          final side =
+              ((decoration! as ShapeDecoration).shape as OutlinedBorder).side;
+          expect(side.color, colors.primary, reason: label);
+          final icon = tester.getRect(find.byIcon(AppIcons.groups).at(index));
+          final ring = tester.getRect(rings);
+          expect(ring.expandToInclude(icon), ring, reason: label);
+          expect(ring.width, greaterThan(icon.width + 16), reason: label);
+        }
+
+        FocusManager.instance.primaryFocus!.unfocus();
+        await tester.pumpAndSettle();
+        expect(rings, findsNothing);
       });
     }
 
@@ -218,6 +304,20 @@ class _Showcase extends StatelessWidget {
           const TextField(decoration: InputDecoration(hintText: 'Hint')),
           const LabeledField(label: 'Label', helperText: 'Help'),
           const LabeledField(label: 'Label', errorText: 'Error'),
+          for (final error in [null, 'Error'])
+            SelectField(
+              label: 'Select',
+              value: error == null ? 'Value' : null,
+              hintText: 'Hint',
+              helperText: 'Help',
+              errorText: error,
+              onPressed: press,
+            ),
+          const ReadOnlyField(
+            label: 'Label',
+            value: 'Value',
+            helperText: 'Why',
+          ),
           for (final isBusy in [false, true])
             ProgressButton(
               label: 'Send',
@@ -231,6 +331,40 @@ class _Showcase extends StatelessWidget {
             value: false,
             onChanged: (_) {},
           ),
+          const FairNexBrand(name: 'FairNex'),
+          SettingsCard(
+            title: 'Settings',
+            children: [
+              SettingsTile(
+                icon: AppIcons.globe,
+                label: 'Language',
+                value: 'German',
+                onTap: press,
+              ),
+            ],
+          ),
+          for (final tone in StatusTone.values) ...[
+            StatusCard(
+              icon: AppIcons.info,
+              title: 'Title ${tone.name}',
+              text: 'Text ${tone.name}',
+              tone: tone,
+            ),
+            StatusLine(
+              icon: AppIcons.info,
+              text: 'Line ${tone.name}',
+              tone: tone,
+            ),
+          ],
+          PersonCard(
+            id: 'a',
+            name: 'Lena Bauer',
+            detail: 'lena@example.com',
+            onTap: press,
+          ),
+          // One of each colour: the sum of the letters decides.
+          for (final id in ['a', 'b', 'c', 'd', 'e'])
+            PersonAvatar(id: id, name: 'Lena Bauer'),
         ],
       ),
     );

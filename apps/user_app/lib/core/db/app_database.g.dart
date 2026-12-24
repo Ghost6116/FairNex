@@ -1015,7 +1015,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   /// Null: the language of the device.
   final String? locale;
 
-  /// True after "Discard": until the next sync, the server has something else than this row.
+  /// True after "Discard", and when only a language was chosen before the first sync: until the next sync, the
+  /// server has something else than this row, or may have.
   final bool isOutdated;
   const ProfileRow({
     required this.id,

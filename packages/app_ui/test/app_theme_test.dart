@@ -35,6 +35,11 @@ void main() {
         expect(scheme.error, colors.negative);
         expect(scheme.surfaceDim, colors.surface);
         expect(theme.dialogTheme.barrierColor, colors.scrim);
+        // As "Cancel" in W05. The main button next to it has the colour.
+        expect(
+          theme.outlinedButtonTheme.style!.foregroundColor!.resolve({}),
+          colors.textPrimary,
+        );
         expect(theme.floatingActionButtonTheme.backgroundColor, colors.primary);
         expect(
           theme.floatingActionButtonTheme.foregroundColor,

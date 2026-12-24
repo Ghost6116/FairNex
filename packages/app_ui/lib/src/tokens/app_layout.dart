@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 /// Spacing tokens in logical pixels, from `docs/design/tokens.json`.
 abstract final class AppSpacing {
   /// Every allowed gap. Use one of these when no named value below fits.
@@ -137,6 +139,10 @@ abstract final class AppSizes {
   /// Font size of avatar initials, as a part of the avatar's width.
   static const double initialsToAvatarRatio = 0.375;
 }
+
+/// Whether the person has made all text so large that things next to each other need the whole width.
+bool hasLargeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) >= 1.5;
 
 /// Window widths at which the layout changes, from `docs/design/tokens.json`.
 abstract final class AppBreakpoints {

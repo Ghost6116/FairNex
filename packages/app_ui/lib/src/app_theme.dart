@@ -48,6 +48,8 @@ abstract final class AppTheme {
     ),
     chipTheme: _chips(colors),
     dialogTheme: DialogThemeData(
+      // Close to the shadow of the design, which is 24 px lower and 48 px soft.
+      elevation: 24,
       barrierColor: colors.scrim,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadii.dialog)),
@@ -59,7 +61,15 @@ abstract final class AppTheme {
     inputDecorationTheme: _fields(colors),
     navigationBarTheme: _navigationBar(colors),
     navigationRailTheme: _navigationRail(colors),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: _largeButton(colors)),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: _largeButton(colors).copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? null // the default
+              : colors.textPrimary,
+        ),
+      ),
+    ),
     radioTheme: RadioThemeData(
       fillColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) return null; // the default
@@ -248,6 +258,7 @@ abstract final class AppTheme {
     required bool selected,
   }) => AppTypography.label.copyWith(
     color: selected ? colors.onContainer : colors.textSecondary,
+    fontWeight: selected ? FontWeight.w700 : null,
     // The bottom bar has room for one line. A long press shows the whole label.
     overflow: TextOverflow.ellipsis,
   );

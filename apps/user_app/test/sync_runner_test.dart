@@ -31,6 +31,8 @@ void main() {
 
   final console = <String>[];
 
+  const nothing = (waiting: 0, rejected: 0);
+
   setUp(() {
     server = FakeSyncServer();
     phone = SyncDevice(server, ana);
@@ -300,7 +302,7 @@ void main() {
       time.elapse(const Duration(seconds: 1));
       failure = offline;
 
-      expect(time.finish(runner.sendAll()), 0);
+      expect(time.finish(runner.sendAll()), nothing);
       expect(questions, hasLength(1));
     });
 
@@ -312,7 +314,7 @@ void main() {
         ..elapse(const Duration(seconds: 30));
       failure = null;
 
-      expect(time.finish(runner.sendAll()), 0);
+      expect(time.finish(runner.sendAll()), nothing);
       expect(savedProfile(server, ana), ('Ana', null, null));
     });
 
@@ -321,7 +323,7 @@ void main() {
       final runner = start(time);
       time.finish(phone.profiles.save(displayName: 'Ana'));
 
-      expect(time.finish(runner.sendAll()), 1);
+      expect(time.finish(runner.sendAll()), (waiting: 1, rejected: 0));
     });
 
     testInFakeTime('counts a rejected change too', (time) {
@@ -330,7 +332,37 @@ void main() {
       final runner = start(time);
       time.finish(phone.profiles.save(displayName: 'Ana'));
 
-      expect(time.finish(runner.sendAll()), 1);
+      expect(time.finish(runner.sendAll()), (waiting: 0, rejected: 1));
+    });
+
+    testInFakeTime('also sends a change that is made meanwhile', (time) {
+      failure = offline;
+      final runner = start(time);
+      time
+        ..finish(phone.profiles.save(displayName: 'Ana'))
+        ..elapse(const Duration(seconds: 1));
+      failure = null;
+      duration = const Duration(seconds: 1);
+
+      UnsentChanges? left;
+      runner.sendAll().then((unsent) => left = unsent);
+      time
+        ..elapse(const Duration(milliseconds: 1500))
+        ..finish(phone.profiles.save(displayName: 'Ana Silva'))
+        ..elapse(const Duration(seconds: 8));
+
+      expect(left, nothing);
+      expect(savedProfile(server, ana), ('Ana Silva', null, null));
+    });
+
+    testInFakeTime('does not wait for the next try after a failure', (time) {
+      failure = offline;
+      final runner = start(time);
+      time.finish(phone.profiles.save(displayName: 'Ana'));
+      final start_ = time.elapsed;
+
+      expect(time.finish(runner.sendAll()), (waiting: 1, rejected: 0));
+      expect((time.elapsed - start_).inSeconds, 0);
     });
 
     testInFakeTime('gives up after a while', (time) {
@@ -343,7 +375,7 @@ void main() {
         runner.sendAll(timeLimit: const Duration(seconds: 3)),
       );
 
-      expect(left, 1);
+      expect(left, (waiting: 1, rejected: 0));
       expect((time.elapsed - start_).inSeconds, lessThanOrEqualTo(4));
     });
   });

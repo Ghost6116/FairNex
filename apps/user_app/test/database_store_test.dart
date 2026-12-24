@@ -23,11 +23,14 @@ void main() {
   setUp(() {
     folder = Directory.systemTemp.createTempSync('fairnex_db_test');
     addTearDown(() => folder.deleteSync(recursive: true));
-    store = DeviceDatabaseStore(
-      folder: () async => folder,
-      deleteLimit: const Duration(milliseconds: 200),
-    );
+    store = DeviceDatabaseStore(folder: () async => folder);
   });
+
+  /// Only for the tests that wait for the limit. A busy computer can need longer than a short one.
+  void giveUpAfter(Duration limit) => store = DeviceDatabaseStore(
+    folder: () async => folder,
+    deleteLimit: limit,
+  );
 
   AppDatabase open(String userId) {
     final database = store.open(userId);
@@ -120,6 +123,7 @@ void main() {
   });
 
   test('deleting gives up when somebody keeps the database open', () async {
+    giveUpAfter(const Duration(milliseconds: 200));
     final database = open(ana);
     await saveName(database, 'Ana');
 
@@ -130,6 +134,7 @@ void main() {
   });
 
   test('the next try after that works', () async {
+    giveUpAfter(const Duration(seconds: 1));
     final database = open(ana);
     await saveName(database, 'Ana');
     await expectLater(store.delete(ana), throwsA(isA<TimeoutException>()));
@@ -216,7 +221,6 @@ void main() {
     store = DeviceDatabaseStore(
       folder: () async =>
           isReachable ? folder : throw const FileSystemException('locked'),
-      deleteLimit: const Duration(milliseconds: 200),
     );
 
     // Drift also reports the error for the streams, which nobody uses here.
@@ -228,6 +232,27 @@ void main() {
     isReachable = true;
 
     await saveName(open(ana), 'Ana');
+  });
+
+  // In a browser, opening can hang without an error.
+  test('a database that hangs while it opens can be deleted', () async {
+    final file = File('${folder.path}/${databaseNameOf(ana)}.sqlite')
+      ..writeAsStringSync('Ana');
+    var hangs = true;
+    store = DeviceDatabaseStore(
+      folder: () async => hangs ? await Completer<Never>().future : folder,
+    );
+    final database = store.open(ana);
+    unawaited(database.open().then((_) {}, onError: (Object _) {}));
+    await pumpEventQueue();
+    hangs = false;
+
+    // A sign-out does both at the same time.
+    final deletion = store.delete(ana);
+    await expectLater(database.close(), throwsA(isA<TimeoutException>()));
+    await deletion;
+
+    expect(file.existsSync(), isFalse);
   });
 
   test('many people one after the other', () async {

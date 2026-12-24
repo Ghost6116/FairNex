@@ -14,7 +14,9 @@ Future<void> showAppScaffold(
   int selectedIndex = 0,
   ValueChanged<int>? onSelected,
   Widget panelHeader = const Text('Header'),
-  Widget panelFooter = const Text('Footer'),
+  Widget panelStatus = const Text('Status'),
+  Widget panelPerson = const Text('Person'),
+  bool hasBottomBar = true,
   Widget body = const SizedBox.expand(),
   TextDirection direction = TextDirection.ltr,
 }) async {
@@ -29,16 +31,14 @@ Future<void> showAppScaffold(
         child: AppScaffold(
           destinations: [
             for (final label in labels)
-              AppDestination(
-                icon: Icons.group_outlined,
-                selectedIcon: Icons.group,
-                label: label,
-              ),
+              AppDestination(icon: AppIcons.groups, label: label),
           ],
           selectedIndex: selectedIndex,
           onDestinationSelected: onSelected ?? (_) {},
           panelHeader: panelHeader,
-          panelFooter: panelFooter,
+          panelStatus: panelStatus,
+          panelPerson: panelPerson,
+          hasBottomBar: hasBottomBar,
           body: body,
         ),
       ),

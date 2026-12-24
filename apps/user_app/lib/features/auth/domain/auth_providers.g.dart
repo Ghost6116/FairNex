@@ -111,3 +111,110 @@ abstract class _$CurrentAccount extends $Notifier<AccountState> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// The email address of the person who is signed in. Null when it is not known, for example because the saved
+/// sign-in is lost.
+
+@ProviderFor(currentEmail)
+final currentEmailProvider = CurrentEmailProvider._();
+
+/// The email address of the person who is signed in. Null when it is not known, for example because the saved
+/// sign-in is lost.
+
+final class CurrentEmailProvider
+    extends $FunctionalProvider<String?, String?, String?>
+    with $Provider<String?> {
+  /// The email address of the person who is signed in. Null when it is not known, for example because the saved
+  /// sign-in is lost.
+  CurrentEmailProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'currentEmailProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentEmailHash();
+
+  @$internal
+  @override
+  $ProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  String? create(Ref ref) {
+    return currentEmail(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+}
+
+String _$currentEmailHash() => r'd11a4c7cb7907a12f7cc7f71c182aea882708a52';
+
+/// What this device still has of somebody who has signed out. The welcome page says what to do about it.
+
+@ProviderFor(CurrentLeftover)
+final currentLeftoverProvider = CurrentLeftoverProvider._();
+
+/// What this device still has of somebody who has signed out. The welcome page says what to do about it.
+final class CurrentLeftoverProvider
+    extends $NotifierProvider<CurrentLeftover, LeftoverData> {
+  /// What this device still has of somebody who has signed out. The welcome page says what to do about it.
+  CurrentLeftoverProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'currentLeftoverProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentLeftoverHash();
+
+  @$internal
+  @override
+  CurrentLeftover create() => CurrentLeftover();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LeftoverData value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LeftoverData>(value),
+    );
+  }
+}
+
+String _$currentLeftoverHash() => r'72ad3913f4e0f12de258f64a2210a25ef4da6056';
+
+/// What this device still has of somebody who has signed out. The welcome page says what to do about it.
+
+abstract class _$CurrentLeftover extends $Notifier<LeftoverData> {
+  LeftoverData build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<LeftoverData, LeftoverData>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<LeftoverData, LeftoverData>,
+              LeftoverData,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
