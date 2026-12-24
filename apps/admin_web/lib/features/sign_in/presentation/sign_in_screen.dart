@@ -26,7 +26,7 @@ class SignInScreen extends StatelessWidget {
                 side: BorderSide(color: colors.borderSubtle),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.contentPaddingWeb),
+                padding: const EdgeInsets.all(40),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.listGap,
@@ -55,7 +55,7 @@ class SignInScreen extends StatelessWidget {
   }
 }
 
-/// The product name with a badge, so nobody takes this for the user app.
+/// The logo and the product name with a badge, so nobody takes this for the user app.
 class _Brand extends StatelessWidget {
   const _Brand();
 
@@ -66,21 +66,18 @@ class _Brand extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     return Wrap(
-      spacing: 12,
+      spacing: 10,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          l10n.brandName,
-          style: text.titleLarge?.copyWith(color: colors.primary),
-        ),
+        FairNexBrand(name: l10n.brandName),
         DecoratedBox(
           decoration: ShapeDecoration(
             color: colors.primaryContainer,
             shape: const StadiumBorder(),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             child: Text(
               l10n.adminBadge,
               style: text.labelSmall?.copyWith(color: colors.onContainer),

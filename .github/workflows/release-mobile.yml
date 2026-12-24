@@ -18,7 +18,7 @@ permissions:
 jobs:
   android:
     name: Android App Bundle
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
@@ -61,6 +61,22 @@ jobs:
             'store.storeFile=upload-keystore.jks' > apps/user_app/android/key.properties
 
       - if: steps.guard.outputs.ready == 'true'
+        name: The backend address is https, and the key is the public one
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          case "$SUPABASE_URL" in
+            https://?*) ;;
+            *) echo "The secret SUPABASE_URL must start with https://. The app would not start."; exit 1 ;;
+          esac
+          # Whatever is in there ends up in the app, where everybody can read it.
+          case "$SUPABASE_ANON_KEY" in
+            sb_publishable_?*) ;;
+            *) echo "The secret SUPABASE_ANON_KEY must be the publishable key (sb_publishable_...)."; exit 1 ;;
+          esac
+
+      - if: steps.guard.outputs.ready == 'true'
         run: flutter pub get --enforce-lockfile
 
       - if: steps.guard.outputs.ready == 'true'
@@ -91,9 +107,10 @@ jobs:
 
       - run: flutter pub get --enforce-lockfile
 
+      # Nobody gets this build, so it needs no real address or key.
       - working-directory: apps/user_app
         run: |
           flutter build ios --release --no-codesign \
-            --dart-define=APP_ENV=prod \
-            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
-            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+            --dart-define=APP_ENV=ci \
+            --dart-define=SUPABASE_URL=https://example.invalid \
+            --dart-define=SUPABASE_ANON_KEY=sb_publishable_ci_placeholder

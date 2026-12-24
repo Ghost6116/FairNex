@@ -59,6 +59,34 @@ void testComponentSizes() {
     });
   }
 
+  testWidgets('icons in buttons are 24 px, in small ones 20', (tester) async {
+    Size icon() => tester.getSize(find.byType(Icon));
+
+    await show(
+      tester,
+      FilledButton.icon(
+        onPressed: press,
+        icon: const Icon(AppIcons.mail),
+        label: text,
+      ),
+    );
+    expect(icon(), const Size.square(AppSizes.icon));
+
+    await show(
+      tester,
+      Builder(
+        builder: (context) => FilledButton.icon(
+          onPressed: press,
+          style: AppButtonStyles.small(context),
+          icon: const Icon(AppIcons.mail),
+          label: text,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(icon(), const Size.square(AppSizes.iconSmall));
+  });
+
   testWidgets('icon button is 40 wide and high', (tester) async {
     await show(
       tester,
@@ -75,9 +103,29 @@ void testComponentSizes() {
     expect(drawn(tester, ChoiceChip).height, AppSizes.chip);
   });
 
-  testWidgets('text field is 52 high', (tester) async {
-    await show(tester, const TextField());
-    expect(tester.getSize(find.byType(TextField)).height, AppSizes.fieldBox);
+  testWidgets('text field is 52 high, also under a label', (tester) async {
+    for (final field in const [TextField(), LabeledField(label: 'Aa')]) {
+      await show(tester, field);
+      expect(tester.getSize(find.byType(TextField)).height, AppSizes.fieldBox);
+    }
+  });
+
+  testWidgets('progress button is 48 high, also while it works', (
+    tester,
+  ) async {
+    for (final isBusy in [false, true]) {
+      await show(
+        tester,
+        ProgressButton(
+          label: 'Aa',
+          busyLabel: 'Aa',
+          isBusy: isBusy,
+          onPressed: press,
+          icon: AppIcons.mail,
+        ),
+      );
+      expect(drawn(tester, FilledButton).height, AppSizes.buttonLarge);
+    }
   });
 
   testWidgets('floating action button is 60 wide and high', (tester) async {

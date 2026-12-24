@@ -14,7 +14,7 @@ policy.
 
 ```mermaid
 flowchart TB
-  OPEN["Opens admin.your-domain<br/>separate Flutter web app"] --> MFA["Signs in with MFA<br/>password plus authenticator code"]
+  OPEN["Opens admin.your-domain<br/>separate Flutter web app"] --> MFA["Signs in with MFA<br/>second step: authenticator code"]
   MFA --> CHECK{"In admin_users?"}
   CHECK -->|"no"| BLOCK["Blocked and logged<br/>alerts after repeated tries"]
   CHECK -->|"yes"| SUPER["Super admin<br/>every module, manages admin accounts,<br/>approves legal data requests"]

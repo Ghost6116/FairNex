@@ -20,8 +20,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # Shown on the licence page of both apps, as the Open Font License asks.
+  # Shown on the licence page of both apps, as the licences ask. The page takes the first paragraph of
+  # each file as its title.
   licenses:
+    - lib/assets/fonts/Lucide-LICENSE.txt
     - lib/assets/fonts/OFL.txt
   # The files are under lib/, so the apps can point their own `Roboto` entry at them
   # (docs/decisions/0003-design-system.md). `packages/app_ui/` means this package's lib/.
@@ -36,3 +38,7 @@ flutter:
           weight: 600
         - asset: packages/app_ui/assets/fonts/PlusJakartaSans-Bold.ttf
           weight: 700
+    # Icons. A release build keeps only the ones an app uses (lib/src/app_icons.dart).
+    - family: Lucide
+      fonts:
+        - asset: packages/app_ui/assets/fonts/Lucide.ttf

@@ -1,6 +1,7 @@
 # User diagram
 
 **Finding:** every expense is saved on the device first, then updates everyone's balance.
+The diagram shows the finished app; `docs/ROADMAP.md` says which part comes when.
 
 **Why it exists:** it fixes navigation before screens are coded, so routes are built once. Each
 arrow is a path a real person takes, so each becomes an end-to-end test. The invite-link path lets
@@ -14,7 +15,7 @@ the order of store screenshots.
 flowchart TB
   OPEN["Opens the app<br/>Android, iOS or the web app"] --> SIGNED{"Signed in?"}
   INVITE["Taps an invite link<br/>opens the web app if not installed"] --> SIGNED
-  SIGNED -->|"no"| SIGNUP["Sign up or log in<br/>email, Google or Apple<br/>then name and currency"]
+  SIGNED -->|"no"| SIGNUP["Sign in, new or known<br/>8-digit code by email, Google or Apple<br/>then name and currency"]
   SIGNUP --> HOME
   SIGNED -->|"yes"| HOME["Home<br/>tabs: Groups, Friends, Activity, Account<br/>Add expense button on every tab, works offline"]
 
@@ -33,8 +34,8 @@ flowchart TB
 ```
 
 ## Paths to test end to end
-1. New user: open, sign up, set name and currency, reach Home.
-2. Invite: tap link in a browser, sign up, land in the group.
-3. Offline expense: airplane mode, add an expense, see it locally, reconnect, see it on a second
+1. New user: open, enter the email address and the code, set name and currency, reach Home.
+2. Invite (Phase 3): tap link in a browser, sign in, land in the group.
+3. Offline expense: without a connection, add an expense, see it locally, reconnect, see it on a second
    device with the same balances.
 4. Settle up: record a payment, both sides reach zero.

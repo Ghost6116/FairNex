@@ -36,6 +36,9 @@ void main() {
         ' EUR',
         'EUR\n',
         'ÄÖÜ',
+        // The characters right before A and right after Z.
+        '@UR',
+        'EU[',
       ];
 
       for (final code in codes) {

@@ -16,7 +16,7 @@
       "deviceId": "chrome",
       "cwd": "${workspaceFolder}/apps/user_app",
       "program": "${workspaceFolder}/apps/user_app/lib/main.dart",
-      "args": ["--dart-define-from-file=${workspaceFolder}/config/dev.json"]
+      "args": ["--web-port=3000", "--dart-define-from-file=${workspaceFolder}/config/dev.json"]
     },
     {
       "name": "Admin web (Chrome)",
@@ -25,7 +25,7 @@
       "deviceId": "chrome",
       "cwd": "${workspaceFolder}/apps/admin_web",
       "program": "${workspaceFolder}/apps/admin_web/lib/main.dart",
-      "args": ["--dart-define-from-file=${workspaceFolder}/config/dev.json"]
+      "args": ["--web-port=3001", "--dart-define-from-file=${workspaceFolder}/config/dev.json"]
     }
   ]
 }

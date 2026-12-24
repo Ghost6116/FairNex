@@ -25,11 +25,14 @@ source so people can check that.
 ## Features (all free)
 Phase numbers refer to `docs/ROADMAP.md`.
 
-1. Sign up and log in with email, Google or Apple; profile with name, photo and default currency.
-2. Friends; groups of type trip, home, couple or other; placeholder members who join later.
+1. Sign in with a code by email, Google or Apple, without a password; profile with name, photo and
+   default currency.
+2. Friends; groups of type trip, home, couple or other; placeholder members for people without an
+   account. Linking them to an account later. (3)
 3. Add expense: equal, exact amounts, percentages, shares, adjustments, itemized; several payers.
 4. Balances per friend and per group; settle up by recording cash, UPI, bank or other payments.
-5. Works offline; syncs when back online.
+5. Works offline; syncs when back online. In a browser while the tab stays open; opening the web app
+   offline follows. (3)
 6. Activity feed, comments, simplify-debts switch per group, categories, notes, photos. (2)
 7. Recurring expenses, push notifications, dark mode, several languages. (2)
 8. Multi-currency with daily rates and manual override. (3)

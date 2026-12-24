@@ -17,5 +17,5 @@ Read `docs/diagrams/admin_diagram.md` and `docs/SECURITY_AND_PRIVACY.md` before 
   the web app downloads fonts and its drawing engine from Google.
 
 ## Commands
-- `flutter run -d chrome --dart-define-from-file=../../config/dev.json`
+- `flutter run -d chrome --web-port=3001 --dart-define-from-file=../../config/dev.json`
 - Tests: `flutter test`

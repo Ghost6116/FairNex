@@ -56,6 +56,7 @@ void main() {
   testWidgets('nobody can take the admin app for the user app', (tester) async {
     await open(tester);
 
+    expect(find.byType(FairNexLogo), findsOneWidget);
     expect(find.text('FairNex'), findsOneWidget);
     expect(find.text('Admin'), findsOneWidget);
     expect(tester.widget<Title>(find.byType(Title)).title, 'FairNex Admin');
@@ -66,7 +67,7 @@ void main() {
 
     expect(
       find.text(
-        'Signing in is not possible yet. It comes with a later version.',
+        'For the FairNex team only. Signing in is not possible yet. It comes with a later version.',
       ),
       findsOneWidget,
     );
@@ -95,7 +96,7 @@ void main() {
   });
 
   for (final (url, title) in [
-    ('/sign-in', 'Sign in'),
+    ('/sign-in', 'Sign in to FairNex Admin'),
     ('/overview', 'Overview'),
     ('/nowhere', 'Page not found'),
   ]) {
@@ -119,13 +120,13 @@ void main() {
   testWidgets('speaks German', (tester) async {
     await open(tester, locale: const Locale('de', 'CH'));
 
-    expect(find.text('Anmelden'), findsOneWidget);
+    expect(find.text('Bei FairNex Admin anmelden'), findsOneWidget);
   });
 
   testWidgets('speaks English to everyone else', (tester) async {
     await open(tester, locale: const Locale('fr'));
 
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Sign in to FairNex Admin'), findsOneWidget);
   });
 
   for (final url in ['/sign-in', '/overview', '/nowhere']) {

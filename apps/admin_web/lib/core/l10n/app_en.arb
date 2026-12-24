@@ -12,11 +12,11 @@
   "@adminBadge": {
     "description": "Badge next to the product name. Tells the admin app from the user app"
   },
-  "signInTitle": "Sign in",
+  "signInTitle": "Sign in to FairNex Admin",
   "@signInTitle": {
     "description": "Heading of the sign-in page"
   },
-  "signInNotReady": "Signing in is not possible yet. It comes with a later version.",
+  "signInNotReady": "For the FairNex team only. Signing in is not possible yet. It comes with a later version.",
   "@signInNotReady": {
     "description": "Shown on the sign-in page until sign-in is built (phase 4)"
   },

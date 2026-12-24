@@ -3,47 +3,252 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FairNex — split bills with friends, free forever</title>
-  <meta name="description" content="Split bills with friends, roommates and trip groups. Unlimited expenses, multi-currency, receipt scanning and export, free for everyone.">
-  <style>
-    :root { --ink: #1d2320; --muted: #56605a; --accent: #0f766e; --bg: #fbfbf8; }
-    @media (prefers-color-scheme: dark) { :root { --ink: #eef1ee; --muted: #a9b3ad; --accent: #5eead4; --bg: #121513; } }
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-    main { max-width: 720px; margin: 0 auto; padding: 56px 24px; }
-    h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.1; margin: 0 0 16px; }
-    p.lead { font-size: 20px; color: var(--muted); margin: 0 0 32px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 48px; }
-    .actions a { padding: 12px 20px; border-radius: 10px; border: 1.5px solid var(--accent); color: var(--accent); text-decoration: none; font-weight: 600; }
-    .actions a.primary { background: var(--accent); color: var(--bg); }
-    ul { padding-left: 20px; }
-    footer { margin-top: 56px; font-size: 14px; color: var(--muted); }
-    footer a { color: inherit; }
-  </style>
+  <title>FairNex: split bills, stay friends (test version)</title>
+  <meta name="description" content="FairNex keeps track of shared costs for trips, flats, couples and teams. This is a test version for invited people. Every feature is free.">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141A19" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="en" href="/">
+  <link rel="alternate" hreflang="de" href="/de/">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main>
-    <p style="font-weight:700;font-size:20px;color:var(--accent);margin:0 0 24px">FairNex</p>
-    <h1>Split bills with friends. Free, forever.</h1>
-    <p class="lead">Track shared costs for trips, flats and couples, see who owes whom, and settle up. Every feature is free for everyone, with no daily limits.</p>
-    <div class="actions">
-      <a class="primary" href="https://app.your-domain">Open the web app</a>
-      <a href="#">Get it on Google Play</a>
-      <a href="#">Download on the App Store</a>
+  <a class="skip-link" href="#content">Skip to the content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="36" height="36">FairNex</a>
+      <nav class="site-nav" aria-label="On this page">
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a href="#open-source">Open source</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Language">
+        <ul class="languages">
+          <li><a href="/" lang="en" hreflang="en" aria-current="page">English</a></li>
+          <li><a href="/de/" lang="de" hreflang="de">Deutsch</a></li>
+        </ul>
+      </nav>
+      <a class="button small" href="[[APP_URL]]"><span class="wide-only">Open the web app</span><span class="narrow-only">Web app</span></a>
     </div>
-    <h2>Everything included</h2>
-    <ul>
-      <li>Unlimited expenses, groups and history</li>
-      <li>Split equally, by exact amounts, percentages, shares or receipt items</li>
-      <li>Multi-currency with daily rates</li>
-      <li>Receipt scanning, search, charts and export</li>
-      <li>Works offline, on Android, iOS and the web</li>
-    </ul>
-    <h2>Private by design</h2>
-    <p>Your expenses are visible only to the people in your group. Our admin tools never show them. If someone reports a note or a comment to us, we see a copy of that text. The code is open source, so anyone can check.</p>
-    <footer>
-      <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms</a> · <a href="#">Source code</a>
-    </footer>
+  </header>
+
+  <main id="content">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <p class="pill"><span class="icon flask"></span>Test version</p>
+          <h1>Split bills.<br>Stay friends.</h1>
+          <p class="lead">FairNex keeps track of shared costs for trips, flats, couples and teams. See who owes whom at a glance and settle up in a few taps.</p>
+          <p class="test-note"><strong>This is a test version for invited people.</strong> Got an invitation? Open the web app, or get the Android app from the person who invited you.</p>
+          <div class="buttons">
+            <a class="button" href="[[APP_URL]]"><span class="icon arrow-right"></span>Open the web app</a>
+            <a class="button ghost" href="#take-part">How to take part</a>
+          </div>
+          <ul class="checks" role="list">
+            <li>Every feature is free</li>
+            <li>Keeps working offline</li>
+            <li>English and German</li>
+          </ul>
+        </div>
+
+        <div class="stage">
+          <div class="phone">
+            <picture>
+              <source srcset="/images/groups-dark.webp" media="(prefers-color-scheme: dark)">
+              <img src="/images/groups-light.webp" width="578" height="1251" alt="The Groups page of FairNex with example data. At the top: overall, you are owed €148.20. Below it four groups: two owe you money, you owe one, and one is settled up.">
+            </picture>
+          </div>
+          <!-- Decoration with more example data, only in wide windows -->
+          <div class="float synced" aria-hidden="true"><span class="icon check"></span>All changes synced</div>
+          <div class="float friend" aria-hidden="true">
+            <span class="avatar">LF</span>
+            <span>Lena Fischer<small>Lisbon Trip 2026</small></span>
+            <span class="owed"><small>owes you</small>€62.10</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <h2>What the test version can do</h2>
+        <p class="lead">Every feature is free for everyone.</p>
+        <ul class="grid three" role="list">
+          <li class="card">
+            <div class="icon-tile"><span class="icon users"></span></div>
+            <h3>Groups for anything</h3>
+            <p>Trips, flats, couples, teams. Add friends by their email address: they get a request in FairNex, not an email. For someone without FairNex, a name is enough.</p>
+          </li>
+          <li class="card">
+            <div class="icon-tile"><span class="icon sliders"></span></div>
+            <h3>Every way to split</h3>
+            <p>Equally, by exact amounts, by percentages, by shares (a couple can count as two, for example) or item by item. One person can pay, or several.</p>
+          </li>
+          <li class="card">
+            <div class="icon-tile"><span class="icon repeat"></span></div>
+            <h3>Keeps working offline</h3>
+            <p>Add expenses on a plane or in the mountains: in the Android app, or in the web app as long as its browser tab stays open. FairNex syncs when you are back online.</p>
+          </li>
+          <li class="card">
+            <div class="icon-tile"><span class="icon check"></span></div>
+            <h3>Settle up clearly</h3>
+            <p>See who owes whom. Pay each other the way you like, then record the payment.</p>
+          </li>
+          <li class="card">
+            <div class="icon-tile"><span class="icon pencil"></span></div>
+            <h3>Easy to correct</h3>
+            <p>Edit or delete an expense when something is wrong. FairNex then works out again who owes whom.</p>
+          </li>
+          <li class="card">
+            <div class="icon-tile"><span class="icon smartphone"></span></div>
+            <h3>Phone and computer</h3>
+            <p>Android has its own app. On an iPhone or a computer, FairNex runs in the browser, as a web app. Sign in with the same email address everywhere, and your groups are there.</p>
+          </li>
+        </ul>
+        <div class="card next">
+          <h2>What comes next</h2>
+          <p>Not in the test version yet: signing in with Google or Apple, invite links, several currencies in one group, photos and scans of receipts, charts, search, export, comments and notifications. All of this is planned, but there is no date. FairNex is not in Google Play or the App Store yet either.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section raised" id="how-it-works">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <ol class="grid steps" role="list">
+          <li>
+            <h3>Create a group</h3>
+            <p>Name it, pick a currency and add your friends.</p>
+          </li>
+          <li>
+            <h3>Add expenses</h3>
+            <p>Enter who paid and how to split it.</p>
+          </li>
+          <li>
+            <h3>Settle up</h3>
+            <p>FairNex shows who pays whom. Pay the way you like, then record it.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap grid two large">
+        <div class="card" id="privacy">
+          <div class="icon-tile"><span class="icon shield"></span></div>
+          <h2>Private by design</h2>
+          <p>In the app, only the people in your group see your expenses.</p>
+          <ul class="checks" role="list">
+            <li>No advertising and no tracking in this test</li>
+            <li>The app never shows your email address to your group</li>
+            <li>FairNex never handles your money</li>
+          </ul>
+          <p>Please note: expenses are not end-to-end encrypted. That means the person who runs FairNex could read them in the database, and so could Supabase, the company that stores them.</p>
+          <p><a class="text-link" href="/privacy.html">Read the privacy notice</a></p>
+        </div>
+        <div class="card strong" id="open-source">
+          <div class="icon-tile"><span class="icon heart"></span></div>
+          <h2>Free and open source</h2>
+          <p>FairNex is built in the open under the <span class="nowrap">AGPL-3.0</span> licence. Anyone can read the code, check what it does and report a problem.</p>
+          <a class="button tonal" href="https://github.com/Ghost6116/FairNex"><span class="icon link"></span>View the source code</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section raised">
+      <div class="wrap">
+        <h2>Questions and answers</h2>
+        <div class="grid two">
+          <div class="card">
+            <h3>Is FairNex really free?</h3>
+            <p>Yes. Every feature is free for everyone.</p>
+          </div>
+          <div class="card">
+            <h3>Can I pay with FairNex?</h3>
+            <p>No. FairNex only keeps track of who owes whom. You pay each other however you like and record it in the app.</p>
+          </div>
+          <div class="card">
+            <h3>Do I need an account?</h3>
+            <p>Yes, a free one. Type in your email address and we send you a code. There is no password.</p>
+          </div>
+          <div class="card">
+            <h3>Which languages are available?</h3>
+            <p>English and German.</p>
+          </div>
+          <div class="card">
+            <h3>Can I delete my account?</h3>
+            <p>Yes. During the test, write to <a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a> and we delete it by hand. Shared expenses stay for the others, with “Deleted user” instead of your name.</p>
+          </div>
+          <div class="card">
+            <h3>Something does not work. What now?</h3>
+            <p>Write to <a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a>. If you have a GitHub account, you can also <a href="https://github.com/Ghost6116/FairNex/issues">report it on GitHub</a>. Everyone can read it there, so leave out names, email addresses and amounts.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="take-part">
+      <div class="wrap">
+        <div class="take-part">
+          <h2>How to take part</h2>
+          <p class="lead">The test is for invited people aged 16 or older. How you start depends on your device.</p>
+          <div class="grid">
+            <div>
+              <h3>Android</h3>
+              <p>Ask the person who invited you for the app “FairNex Beta”. You get it as a file, not from Google Play.</p>
+            </div>
+            <div>
+              <h3>iPhone</h3>
+              <p>Open the web app in Safari. Tap “Share” (on some iPhones it is in the menu next to the address), then “Add to Home Screen”. From then on, open FairNex only with the new icon, and sign in there. Otherwise Safari can delete what FairNex has saved if you do not use it for seven days.</p>
+            </div>
+            <div>
+              <h3>Computer</h3>
+              <p>Open the web app in your browser and sign in with your email address.</p>
+            </div>
+          </div>
+          <a class="button" href="[[APP_URL]]"><span class="icon arrow-right"></span>Open the web app</a>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div>
+          <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32">FairNex</a>
+          <p>Split bills. Stay friends.</p>
+        </div>
+        <div>
+          <h2>Product</h2>
+          <ul>
+            <li><a href="[[APP_URL]]">Web app</a></li>
+            <li><a href="/privacy.html">Privacy notice</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Project</h2>
+          <ul>
+            <li><a href="https://github.com/Ghost6116/FairNex">Source code</a></li>
+            <li><a href="https://github.com/Ghost6116/FairNex/issues">Report a problem on GitHub</a></li>
+          </ul>
+          <p class="hint">Reports on GitHub are public. Do not post private data there.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 FairNex · Open source under <span class="nowrap">AGPL-3.0</span></p>
+        <nav aria-label="Language">
+          <ul class="languages">
+            <li><a href="/" lang="en" hreflang="en" aria-current="page">English</a></li>
+            <li><a href="/de/" lang="de" hreflang="de">Deutsch</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

@@ -34,9 +34,13 @@ supabase start                   # local backend; the first start downloads abou
 `supabase start` prints a "Publishable" key. Paste it into `config/dev.json` as `SUPABASE_ANON_KEY`,
 and nothing else: the keys called "Secret" never go into a file. Then start one of the apps:
 ```bash
-(cd apps/user_app && flutter run -d chrome --dart-define-from-file=../../config/dev.json)
-(cd apps/admin_web && flutter run -d chrome --dart-define-from-file=../../config/dev.json)
+(cd apps/user_app && flutter run -d chrome --web-port=3000 --dart-define-from-file=../../config/dev.json)
+(cd apps/admin_web && flutter run -d chrome --web-port=3001 --dart-define-from-file=../../config/dev.json)
 ```
+Keep the two ports: the browser stores data per address, and the sign-in settings of the local Supabase
+name port 3000. Mails from the local Supabase, such as sign-in codes, are never really sent: see
+[supabase/README.md](supabase/README.md).
+
 Before you commit, run every check, the same as CI:
 ```bash
 bash scripts/check.sh

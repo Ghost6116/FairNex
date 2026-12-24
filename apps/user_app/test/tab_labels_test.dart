@@ -11,11 +11,16 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(() {
-      final font = rootBundle.load(
-        'packages/app_ui/assets/fonts/PlusJakartaSans-SemiBold.ttf',
-      );
       final loader = FontLoader('packages/app_ui/Plus Jakarta Sans');
-      return (loader..addFont(font)).load();
+      // The name of the open tab is bolder, and so wider.
+      for (final weight in ['SemiBold', 'Bold']) {
+        loader.addFont(
+          rootBundle.load(
+            'packages/app_ui/assets/fonts/PlusJakartaSans-$weight.ttf',
+          ),
+        );
+      }
+      return loader.load();
     });
     await openApp(
       tester,
@@ -25,6 +30,13 @@ void main() {
     );
 
     for (final label in ['Gruppen', 'Freunde', 'Aktivität', 'Konto']) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        ),
+      );
+      await tester.pumpAndSettle();
       final text = tester.renderObject<RenderParagraph>(
         find.descendant(
           of: find.byType(NavigationBar),

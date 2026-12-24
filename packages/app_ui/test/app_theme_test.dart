@@ -1,4 +1,5 @@
 import 'package:app_ui/app_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,6 +35,11 @@ void main() {
         expect(scheme.error, colors.negative);
         expect(scheme.surfaceDim, colors.surface);
         expect(theme.dialogTheme.barrierColor, colors.scrim);
+        // As "Cancel" in W05. The main button next to it has the colour.
+        expect(
+          theme.outlinedButtonTheme.style!.foregroundColor!.resolve({}),
+          colors.textPrimary,
+        );
         expect(theme.floatingActionButtonTheme.backgroundColor, colors.primary);
         expect(
           theme.floatingActionButtonTheme.foregroundColor,
@@ -148,6 +154,32 @@ void main() {
     });
   }
 
+  // Android's screen reader wants the name on the icon, the others take it from the tooltip.
+  for (final (platform, hasNameOnIcon) in [
+    (TargetPlatform.android, true),
+    (TargetPlatform.iOS, false),
+  ]) {
+    testWidgets('back and close show our icons on ${platform.name}', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Row(children: [BackButton(), CloseButton()]),
+        ),
+      );
+      final back = tester.widget<Icon>(find.byIcon(AppIcons.back));
+      final close = tester.widget<Icon>(find.byIcon(AppIcons.close));
+      debugDefaultTargetPlatformOverride = null;
+
+      expect(back.semanticLabel, hasNameOnIcon ? 'Back' : null);
+      expect(close.semanticLabel, hasNameOnIcon ? 'Close' : null);
+      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(find.byTooltip('Close'), findsOneWidget);
+    });
+  }
+
   test('Material names map to the Figma styles of DESIGN.md section 3', () {
     const theme = AppTypography.textTheme;
 
@@ -162,6 +194,15 @@ void main() {
     expect(theme.bodySmall, AppTypography.caption);
     expect(theme.labelMedium, AppTypography.caption);
     expect(theme.labelSmall, AppTypography.label);
+  });
+
+  test('amounts in lists differ from Body/Strong only in their digits', () {
+    expect(
+      AppTypography.amountSmall,
+      AppTypography.bodyStrong.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
   });
 
   testWidgets('amounts of the same length are equally wide', (tester) async {
@@ -179,6 +220,7 @@ void main() {
     for (final style in [
       AppTypography.amountLarge,
       AppTypography.amountMedium,
+      AppTypography.amountSmall,
     ]) {
       expect(await widthOf('111.11', style), await widthOf('888.88', style));
     }

@@ -32,8 +32,8 @@ in `docs/decisions/`.
 - First-time setup: `bash scripts/bootstrap.sh`
 - Every check (format, analyze, unit tests, RLS tests): `bash scripts/check.sh`
 - Code generation (inside a package): `dart run build_runner build` · translations: `flutter pub get`
-- User app in Chrome: `cd apps/user_app && flutter run -d chrome --dart-define-from-file=../../config/dev.json`
-- Admin app in Chrome: `cd apps/admin_web && flutter run -d chrome --dart-define-from-file=../../config/dev.json`
+- User app in Chrome: `cd apps/user_app && flutter run -d chrome --web-port=3000 --dart-define-from-file=../../config/dev.json`
+- Admin app in Chrome: `cd apps/admin_web && flutter run -d chrome --web-port=3001 --dart-define-from-file=../../config/dev.json`
 - Local backend: `supabase start` · reset and seed: `supabase db reset` · database tests: `supabase test db`
 - New migration: `/new-migration <name>` (wraps `supabase migration new`)
 
@@ -43,15 +43,19 @@ in `docs/decisions/`.
 3. Balances are computed from expenses, splits and settlements. Never store a balance.
 4. All money logic lives in `packages/expense_core` with 100% test coverage. Apps call it; they never re-implement it.
 5. Offline-first: user_app screens read and write the local Drift database through repositories.
-   Only `core/sync` talks to Supabase. Never call Supabase from a widget.
+   Only `core/sync` talks to Supabase. Sign-in is the one exception: `features/auth/data` and
+   `core/backend`. A test checks this. Never call Supabase from a widget.
 6. Every table has Row Level Security enabled and tested. A user reaches only groups they belong to.
 7. Admins never read expense rows, notes, receipts or comments (items attached to a user report
    excepted). Admin data comes from aggregate views through `admin-*` Edge Functions that re-check
    the role and write `admin_audit_log`. See `docs/SECURITY_AND_PRIVACY.md`.
 8. No secret in any app, in the repo or in a log. Apps get only `SUPABASE_URL` and
-   `SUPABASE_ANON_KEY` via `--dart-define-from-file`. The service-role key lives only in Supabase.
-9. Every synced row has `updated_at` and a nullable `deleted_at` (soft delete). Settlements and
-   audit logs are append-only.
+   `SUPABASE_ANON_KEY` via `--dart-define-from-file`. Secret keys (`sb_secret_...`, the old
+   service-role key) live only in Supabase.
+9. Groups, members, expenses and payments carry `rev`. Every synced main row has `updated_at`, and
+   rows that can be deleted have a nullable `deleted_at`. The payers, splits and items of an expense
+   are replaced together with it. Settlements and logs are append-only: a wrong payment is undone by
+   a new row.
 10. Accessibility and translation from day one: strings in ARB files, semantic labels, 200% text
     scale works, colour is never the only signal (owed vs owing also differs in text).
 11. No analytics or ad SDKs unless the owner decides to add them. If ads ever come, they are

@@ -81,7 +81,8 @@ Then run `flutter doctor` again; the Android toolchain should show ✓.
 
 ## Step 7: Finish (Claude Code)
 Report the installed versions in the chat. Then say that setup is done, and that `docs/WORKFLOW.md`
-continues with step 4 of its one-time setup.
+continues with step 4 of its one-time setup. The commands that start the apps are in the root
+[README](../README.md#quick-start).
 
 ## Troubleshooting
 | Problem | Fix |
@@ -97,6 +98,8 @@ continues with step 4 of its one-time setup.
 | Android Studio does not install the NDK, or `sdkmanager` says "Package ndk not found" | In Git Bash, from the SDK folder: `cmdline-tools/latest/bin/android.exe --sdk=. sdk install ndk/28.2.13676358` |
 | Drive C: is almost full | Move the folders to another internal drive and set these user variables: `ANDROID_HOME`, `ANDROID_AVD_HOME`, `GRADLE_USER_HOME`, `PUB_CACHE`. Run `flutter config --android-sdk <folder>`, correct Flutter's entry in PATH, restart VS Code. Docker: Settings, Resources, Disk image location |
 | `flutter build apk`: "this and base files have different roots" | The repo and the pub cache are on different drives. Check that `apps/user_app/android/gradle.properties` has `kotlin.incremental=false`, run `flutter clean`, build again |
+| The app does not start in Chrome because port 3000 or 3001 is in use | Stop the other `flutter run`. Do not change the port, see the root README |
+| No mail arrives with the sign-in code, or a change in `supabase/config.jsonc` does nothing | See [supabase/README.md](../supabase/README.md) |
 | `supabase start`: a port is "forbidden by its access permissions" | Windows reserved it. In an administrator terminal: `net stop winnat`, then `net start winnat` |
 | `check.sh` warns that Node.js is not installed | `scoop install nodejs-lts`, then restart VS Code |
 | Generated files vanish after copying the project folder | Never copy a folder that contains `.dart_tool`: running Flutter in the copy deletes files in the original. Use `git clone` or `git worktree` |

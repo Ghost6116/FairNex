@@ -1,0 +1,118 @@
+-- Helpers for the database tests. Load them right after "begin;" with: \ir support/helpers.psql
+-- The rollback at the end of the test removes them. The file is .psql because the test command runs
+-- every .sql file as a test.
+--
+--   select tests.create_user('anna@example.com', 'Anna');  returns the new user's id
+--   select tests.login(<user id>);                         from here on, act as this user
+--   select tests.login_anon();                             from here on, act as somebody not signed in
+--   reset role;                                            back to postgres, which may do everything
+--   select tests.write('save_group', '{"id": ...}');       a write of this user, returns the answer
+--   select tests.add_member(<group id>, <user id>);        adds somebody to a group, only as postgres
+--   select tests.join_groups(<user id>, 400, 'trip');      new groups with only this person, only as postgres
+--
+-- Switching from one user straight to another works too.
+
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+-- A confirmed user, with the values Supabase Auth writes after a sign-in by email code, and a profile that
+-- has a name already.
+create function tests.create_user(p_email text, p_name text, p_id uuid default gen_random_uuid())
+returns uuid
+language plpgsql
+set search_path = ''
+as $$
+begin
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  )
+  values (
+    '00000000-0000-0000-0000-000000000000', p_id, 'authenticated', 'authenticated',
+    lower(p_email), '', now(),
+    '{"provider": "email", "providers": ["email"]}',
+    jsonb_build_object(
+      'sub', p_id, 'email', lower(p_email), 'email_verified', true, 'phone_verified', false
+    ),
+    now(), now()
+  );
+  update public.profiles set display_name = p_name where id = p_id;
+  return p_id;
+end
+$$;
+
+-- Does what the API does for a request: puts the token's content in request.jwt.claims and takes the
+-- role from it.
+create function tests.login(p_user_id uuid) returns void
+language plpgsql
+as $$
+declare
+  v_email text;
+begin
+  -- Back to postgres first: only postgres may read auth.users.
+  perform set_config('role', 'none', true);
+  -- strict: an unknown id is an error. Otherwise a test could pass because nobody is signed in.
+  select email into strict v_email from auth.users where id = p_user_id;
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', p_user_id, 'email', v_email, 'role', 'authenticated')::text,
+    true
+  );
+  perform set_config('role', 'authenticated', true);
+end
+$$;
+
+create function tests.login_anon() returns void
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims', '{"role": "anon"}', true);
+  perform set_config('role', 'anon', true);
+end
+$$;
+
+-- Calls a write function. Every call is a new request with a higher number, always from the same device. For a
+-- repeated or late request, name the values: tests.write('save_group', '{...}', p_op => ..., p_seq => ...).
+create sequence tests.request_number;
+grant usage on sequence tests.request_number to anon, authenticated;
+create function tests.write(
+  p_function text, p jsonb, p_op uuid default gen_random_uuid(),
+  p_seq bigint default nextval('tests.request_number'),
+  p_device uuid default 'de000000-0000-4000-8000-000000000010'
+) returns jsonb
+language plpgsql
+as $$
+declare
+  v_answer jsonb;
+begin
+  execute format('select api.%I($1, $2, $3, $4)', p_function) into v_answer
+  using p_op, p_device, p_seq, p;
+  return v_answer;
+end
+$$;
+
+-- What adding a friend to a group leaves behind, without a friendship. Returns the id of the member.
+create function tests.add_member(p_group_id uuid, p_user_id uuid) returns uuid
+language sql
+as $$
+  insert into public.group_members (id, group_id, user_id, rev)
+  values (private.member_id(p_group_id, p_user_id), p_group_id, p_user_id, private.next_rev(p_group_id))
+  returning id
+$$;
+
+create function tests.join_groups(p_user_id uuid, p_count int, p_type text) returns void language sql
+as $$
+  with new_groups as (
+    insert into public.groups (id, name, type, default_currency, created_by)
+    select gen_random_uuid(), case when p_type <> 'direct' then 'Group ' || n end, p_type, 'EUR', p_user_id
+    from generate_series(1, p_count) as n
+    returning id
+  )
+  insert into public.group_members (id, group_id, user_id, rev)
+  select private.member_id(id, p_user_id), id, p_user_id, 1 from new_groups;
+$$;
+
+-- For switching between users, and for writes. The others need postgres.
+grant execute on function
+  tests.login(uuid), tests.login_anon(), tests.write(text, jsonb, uuid, bigint, uuid)
+  to anon, authenticated;

@@ -17,9 +17,11 @@
    menu). Read the plan, comment on it, then accept it.
 3. Let Claude build one slice. Review each diff before accepting it.
 4. `/check` after each slice.
-5. After money changes: "use the money-reviewer agent on this change". After database, Edge
+5. To try the slice yourself, start the app as in the root [README](../README.md#quick-start). Sign-in codes
+   of the local Supabase appear in a local mailbox, see [supabase/README.md](../supabase/README.md).
+6. After money changes: "use the money-reviewer agent on this change". After database, Edge
    Function or admin changes: "use the security-reviewer agent".
-6. `/update-memory` before you stop. Commit on a branch, push, open a pull request. CI runs the
+7. `/update-memory` before you stop. Commit on a branch, push, open a pull request. CI runs the
    same checks again; merge when it is green.
 
 ## Your commands
@@ -27,7 +29,7 @@
 | --- | --- |
 | `/start-phase <n>` | Reads MEMORY.md and the phase file, checks the previous gate, plans, builds slice by slice |
 | `/check` | Runs `scripts/check.sh` (format, analyze, tests, RLS tests) and fixes failures |
-| `/new-migration <name>` | Creates a migration with RLS policies and pgTAP tests, then runs them |
+| `/new-migration <name>` | Creates a migration with access rules, write functions and pgTAP tests, then runs them |
 | `/update-memory` | Writes progress, decisions, gotchas and the next step into MEMORY.md |
 
 ## Reviewer agents

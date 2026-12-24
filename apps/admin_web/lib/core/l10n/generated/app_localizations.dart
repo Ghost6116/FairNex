@@ -116,13 +116,13 @@ abstract class AppLocalizations {
   /// Heading of the sign-in page
   ///
   /// In en, this message translates to:
-  /// **'Sign in'**
+  /// **'Sign in to FairNex Admin'**
   String get signInTitle;
 
   /// Shown on the sign-in page until sign-in is built (phase 4)
   ///
   /// In en, this message translates to:
-  /// **'Signing in is not possible yet. It comes with a later version.'**
+  /// **'For the FairNex team only. Signing in is not possible yet. It comes with a later version.'**
   String get signInNotReady;
 
   /// Title of the first page after sign-in

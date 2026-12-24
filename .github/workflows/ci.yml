@@ -1,5 +1,6 @@
 # Gate 2 of the pipeline: the same checks as /check, on every pull request and on main.
-# Branch protection refers to the two job names. Keep them, or change both places.
+# Branch protection refers to the job names. Keep them, or change both places.
+# The Ubuntu version is pinned: `ubuntu-latest` changes without a commit. Raise it on purpose.
 name: CI
 
 on:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   flutter:
     name: Format, analyze, test, web builds
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
 
@@ -38,12 +39,20 @@ jobs:
             (cd "$app" && flutter build web --release --no-web-resources-cdn \
               --dart-define=APP_ENV=ci \
               --dart-define=SUPABASE_URL=http://localhost:54321 \
-              --dart-define=SUPABASE_ANON_KEY=ci-placeholder)
+              --dart-define=SUPABASE_ANON_KEY=sb_publishable_ci_placeholder)
           done
+
+      # Google's sign-in script would contact Google for every visitor, also without a click.
+      - name: The web apps do not load Google's sign-in script
+        run: |
+          if grep -rl 'accounts\.google\.com/gsi' apps/*/build/web; then
+            echo "These files load Google's sign-in script. See docs/decisions/0005-phase-1-packages.md."
+            exit 1
+          fi
 
   database:
     name: Migrations, RLS and privacy tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
 
@@ -56,3 +65,59 @@ jobs:
 
       - name: Run pgTAP tests
         run: supabase test db
+
+      - name: Check the database functions and Supabase's security advice
+        run: |
+          supabase db lint --schema public,api,private --level warning --fail-on error
+          supabase db advisors --type security --fail-on warn
+
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.7.0
+
+      - run: flutter pub get --enforce-lockfile
+
+      # Only what the app needs. The output holds the keys of this throw-away Supabase.
+      - name: Start Supabase
+        run: |
+          supabase start --agent no > /dev/null \
+            -x studio,postgres-meta,edge-runtime,imgproxy,logflare,vector,realtime
+
+      - name: Sign-in with real mails, the sync and the pictures
+        run: bash scripts/test_backend.sh
+
+  android:
+    name: Android debug build
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25' # like Android Studio and release-mobile.yml
+          cache: gradle
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Build the Android app
+        working-directory: apps/user_app
+        run: flutter build apk --debug --flavor store

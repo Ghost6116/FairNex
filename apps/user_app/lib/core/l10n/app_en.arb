@@ -27,5 +27,576 @@
   "goToGroups": "Go to Groups",
   "@goToGroups": {
     "description": "Button on the page-not-found screen. Opens the Groups page"
+  },
+  "startProblemTitle": "FairNex cannot start",
+  "@startProblemTitle": {
+    "description": "Title of the page that is shown instead of the app when the device lets it save nothing"
+  },
+  "startProblemText": "FairNex needs to save data on this device. If it is open in another tab, close that tab first. Otherwise allow saving data in the settings of your browser or phone. Then open FairNex again.",
+  "@startProblemText": {
+    "description": "Says what to do when the device lets the app save nothing"
+  },
+  "owesYou": "owes you",
+  "@owesYou": {
+    "description": "Small text above an amount that the person next to it owes the user"
+  },
+  "youOwe": "you owe",
+  "@youOwe": {
+    "description": "Small text above an amount that the user owes the person next to it"
+  },
+  "languageName": "English",
+  "@languageName": {
+    "description": "Name of this language in the language itself, for the choice of the language"
+  },
+  "welcomeTagline": "Split bills. Stay friends.",
+  "@welcomeTagline": {
+    "description": "Slogan on the first page, below the name of the app"
+  },
+  "welcomeHeadline": "Split bills.\nStay friends.",
+  "@welcomeHeadline": {
+    "description": "The slogan as a large headline with a line break. Wide windows only"
+  },
+  "welcomeAbout": "Track shared costs with friends, flatmates and trips. When the connection drops, FairNex keeps working and syncs later.",
+  "@welcomeAbout": {
+    "description": "Says next to the sign-in what the app does. Wide windows only. In a browser only an open tab works offline, so it does not promise more"
+  },
+  "welcomePointExact": "Exact splits, down to the cent",
+  "@welcomePointExact": {
+    "description": "One of three advantages next to the sign-in"
+  },
+  "welcomePointOffline": "Keeps working without a connection, syncs later",
+  "@welcomePointOffline": {
+    "description": "One of three advantages next to the sign-in"
+  },
+  "welcomePointLanguages": "In English and German",
+  "@welcomePointLanguages": {
+    "description": "One of three advantages next to the sign-in"
+  },
+  "welcomeLicense": "Free and open source · AGPL-3.0",
+  "@welcomeLicense": {
+    "description": "At the bottom of the panel next to the sign-in. AGPL-3.0 is the name of the licence"
+  },
+  "exampleBadge": "Example",
+  "@exampleBadge": {
+    "description": "Marks the card with made-up people and amounts on the first page"
+  },
+  "exampleDescription": "Example: a list that shows who owes whom",
+  "@exampleDescription": {
+    "description": "Screen readers say this instead of the made-up people and amounts"
+  },
+  "exampleName1": "Alex",
+  "@exampleName1": {
+    "description": "Made-up person on the example card"
+  },
+  "exampleGroup1": "Weekend away",
+  "@exampleGroup1": {
+    "description": "Made-up group of the first person on the example card"
+  },
+  "exampleAmount1": "€18.50",
+  "@exampleAmount1": {
+    "description": "Made-up amount on the example card. The first person owes it"
+  },
+  "exampleName2": "Kim",
+  "@exampleName2": {
+    "description": "Made-up person on the example card"
+  },
+  "exampleGroup2": "Shared kitchen",
+  "@exampleGroup2": {
+    "description": "Made-up group of the second person on the example card"
+  },
+  "exampleAmount2": "€7.20",
+  "@exampleAmount2": {
+    "description": "Made-up amount on the example card. The user owes it"
+  },
+  "exampleName3": "Robin",
+  "@exampleName3": {
+    "description": "Made-up person on the example card"
+  },
+  "exampleGroup3": "Film night",
+  "@exampleGroup3": {
+    "description": "Made-up group of the third person on the example card"
+  },
+  "exampleAmount3": "€9.00",
+  "@exampleAmount3": {
+    "description": "Made-up amount on the example card. The third person owes it"
+  },
+  "continueWithEmail": "Continue with email",
+  "@continueWithEmail": {
+    "description": "Button on the first page. Leads to the page for the email address"
+  },
+  "welcomeTitle": "Welcome to FairNex",
+  "@welcomeTitle": {
+    "description": "Title of the sign-in card in wide windows"
+  },
+  "welcomeSubtitle": "Sign in or create a free account.",
+  "@welcomeSubtitle": {
+    "description": "Below the title of the sign-in card. Both work the same way"
+  },
+  "sessionEndedTitle": "You have been signed out",
+  "@sessionEndedTitle": {
+    "description": "Title of a note on the first page after the server has ended the session"
+  },
+  "sessionEndedText": "This happens, for example, when you sign out on all devices. Your data is still on this device. Sign in with the same address to see it again.",
+  "@sessionEndedText": {
+    "description": "Explains the note that the user was signed out"
+  },
+  "emailTitle": "What is your email address?",
+  "@emailTitle": {
+    "description": "Title of the first step of the sign-in"
+  },
+  "emailLabel": "Email",
+  "@emailLabel": {
+    "description": "Name of the field for the email address"
+  },
+  "emailExample": "name@example.com",
+  "@emailExample": {
+    "description": "Example in the empty field for the email address"
+  },
+  "emailNoPassword": "No password needed. We email you a code that works once.",
+  "@emailNoPassword": {
+    "description": "Explains the sign-in below the email address"
+  },
+  "sendCode": "Email me a code",
+  "@sendCode": {
+    "description": "Button that sends the mail with the sign-in code"
+  },
+  "sendingCode": "Sending the code",
+  "@sendingCode": {
+    "description": "Shown while a new code is on its way. Screen readers also say it for the first one"
+  },
+  "haveCode": "I already have a code",
+  "@haveCode": {
+    "description": "Button below the email address after the server has refused another mail. Leads to the page for the code"
+  },
+  "codeTitle": "Check your email",
+  "@codeTitle": {
+    "description": "Title of the second step of the sign-in"
+  },
+  "codeSentTo": "We sent a code with 8 digits to:",
+  "@codeSentTo": {
+    "description": "The email address follows in the next line"
+  },
+  "codeLabel": "Code",
+  "@codeLabel": {
+    "description": "Name of the field for the code from the mail"
+  },
+  "codeHelp": "The last digit signs you in. Valid for 10 minutes. No email? Look in your spam folder.",
+  "@codeHelp": {
+    "description": "Below the field for the code. People have to know beforehand that the last digit already sends it"
+  },
+  "confirmCode": "Sign in",
+  "@confirmCode": {
+    "description": "Button that signs in with the code"
+  },
+  "confirmingCode": "Checking the code",
+  "@confirmingCode": {
+    "description": "Screen readers say this while the code is being checked"
+  },
+  "sendNewCode": "Send a new code",
+  "@sendNewCode": {
+    "description": "Button that sends another mail"
+  },
+  "sendNewCodeIn": "New code in {seconds}\u00a0s",
+  "@sendNewCodeIn": {
+    "description": "On the button for a new code while the user has to wait",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "sendNewCodeSoon": "You can send a new code in less than a minute",
+  "@sendNewCodeSoon": {
+    "description": "Screen readers say this instead of the seconds on the button for a new code"
+  },
+  "newCodeSent": "We sent a new code. Only the newest one works.",
+  "@newCodeSent": {
+    "description": "Shown after another mail was sent"
+  },
+  "useAnotherAddress": "Use another address",
+  "@useAnotherAddress": {
+    "description": "Goes back to the step for the email address"
+  },
+  "signInOffline": "No connection. Check your internet and try again.",
+  "@signInOffline": {
+    "description": "The server did not answer during the sign-in"
+  },
+  "signInInvalidEmail": "This does not look like an email address. Check it for typos.",
+  "@signInInvalidEmail": {
+    "description": "The email address is incomplete, or the server does not accept it"
+  },
+  "signInIncompleteCode": "The code has 8 digits. Some are still missing.",
+  "@signInIncompleteCode": {
+    "description": "The user pressed the button before the code was complete"
+  },
+  "signInWrongCode": "This code is wrong or too old. Check the newest email or send a new code.",
+  "@signInWrongCode": {
+    "description": "The server refused the code. It does not say which of the two it is"
+  },
+  "signInTooManyRequests": "Too many tries in a short time. Wait a few minutes and try again.",
+  "@signInTooManyRequests": {
+    "description": "The server refuses more mails or codes for a while"
+  },
+  "signInAnotherPerson": "This is another account. To use it here, go back and sign out first. Then ask for a new code.",
+  "@signInAnotherPerson": {
+    "description": "Error at the code, when somebody was asked to sign in again but used the address of another account"
+  },
+  "signInUnknownProblem": "Something went wrong. Try again in a moment.",
+  "@signInUnknownProblem": {
+    "description": "Any other problem during the sign-in"
+  },
+  "languageOfDevice": "Same as this device",
+  "@languageOfDevice": {
+    "description": "Choice in the list of languages: the app speaks the language of the phone or browser"
+  },
+  "currencyName": "{code, select, AED{United Arab Emirates Dirham} AFN{Afghan Afghani} ALL{Albanian Lek} AMD{Armenian Dram} AOA{Angolan Kwanza} ARS{Argentine Peso} AUD{Australian Dollar} AWG{Aruban Florin} AZN{Azerbaijani Manat} BAM{Bosnia-Herzegovina Convertible Mark} BBD{Barbadian Dollar} BDT{Bangladeshi Taka} BHD{Bahraini Dinar} BIF{Burundian Franc} BMD{Bermudan Dollar} BND{Brunei Dollar} BOB{Bolivian Boliviano} BRL{Brazilian Real} BSD{Bahamian Dollar} BTN{Bhutanese Ngultrum} BWP{Botswanan Pula} BYN{Belarusian Ruble} BZD{Belize Dollar} CAD{Canadian Dollar} CDF{Congolese Franc} CHF{Swiss Franc} CLP{Chilean Peso} CNY{Chinese Yuan} COP{Colombian Peso} CRC{Costa Rican Colón} CUP{Cuban Peso} CVE{Cape Verdean Escudo} CZK{Czech Koruna} DJF{Djiboutian Franc} DKK{Danish Krone} DOP{Dominican Peso} DZD{Algerian Dinar} EGP{Egyptian Pound} ERN{Eritrean Nakfa} ETB{Ethiopian Birr} EUR{Euro} FJD{Fijian Dollar} FKP{Falkland Islands Pound} GBP{British Pound} GEL{Georgian Lari} GHS{Ghanaian Cedi} GIP{Gibraltar Pound} GMD{Gambian Dalasi} GNF{Guinean Franc} GTQ{Guatemalan Quetzal} GYD{Guyanaese Dollar} HKD{Hong Kong Dollar} HNL{Honduran Lempira} HTG{Haitian Gourde} HUF{Hungarian Forint} IDR{Indonesian Rupiah} ILS{Israeli New Shekel} INR{Indian Rupee} IQD{Iraqi Dinar} IRR{Iranian Rial} ISK{Icelandic Króna} JMD{Jamaican Dollar} JOD{Jordanian Dinar} JPY{Japanese Yen} KES{Kenyan Shilling} KGS{Kyrgystani Som} KHR{Cambodian Riel} KMF{Comorian Franc} KPW{North Korean Won} KRW{South Korean Won} KWD{Kuwaiti Dinar} KYD{Cayman Islands Dollar} KZT{Kazakhstani Tenge} LAK{Laotian Kip} LBP{Lebanese Pound} LKR{Sri Lankan Rupee} LRD{Liberian Dollar} LSL{Lesotho Loti} LYD{Libyan Dinar} MAD{Moroccan Dirham} MDL{Moldovan Leu} MGA{Malagasy Ariary} MKD{Macedonian Denar} MMK{Myanmar Kyat} MNT{Mongolian Tugrik} MOP{Macanese Pataca} MRU{Mauritanian Ouguiya} MUR{Mauritian Rupee} MVR{Maldivian Rufiyaa} MWK{Malawian Kwacha} MXN{Mexican Peso} MYR{Malaysian Ringgit} MZN{Mozambican Metical} NAD{Namibian Dollar} NGN{Nigerian Naira} NIO{Nicaraguan Córdoba} NOK{Norwegian Krone} NPR{Nepalese Rupee} NZD{New Zealand Dollar} OMR{Omani Rial} PAB{Panamanian Balboa} PEN{Peruvian Sol} PGK{Papua New Guinean Kina} PHP{Philippine Peso} PKR{Pakistani Rupee} PLN{Polish Zloty} PYG{Paraguayan Guarani} QAR{Qatari Riyal} RON{Romanian Leu} RSD{Serbian Dinar} RUB{Russian Ruble} RWF{Rwandan Franc} SAR{Saudi Riyal} SBD{Solomon Islands Dollar} SCR{Seychellois Rupee} SDG{Sudanese Pound} SEK{Swedish Krona} SGD{Singapore Dollar} SHP{St. Helena Pound} SLE{Sierra Leonean Leone} SOS{Somali Shilling} SRD{Surinamese Dollar} SSP{South Sudanese Pound} STN{São Tomé & Príncipe Dobra} SVC{Salvadoran Colón} SYP{Syrian Pound} SZL{Swazi Lilangeni} THB{Thai Baht} TJS{Tajikistani Somoni} TMT{Turkmenistani Manat} TND{Tunisian Dinar} TOP{Tongan Pa’anga} TRY{Turkish Lira} TTD{Trinidad & Tobago Dollar} TWD{New Taiwan Dollar} TZS{Tanzanian Shilling} UAH{Ukrainian Hryvnia} UGX{Ugandan Shilling} USD{US Dollar} UYU{Uruguayan Peso} UZS{Uzbekistani Som} VED{Bolívar Soberano} VES{Venezuelan Bolívar} VND{Vietnamese Dong} VUV{Vanuatu Vatu} WST{Samoan Tala} XAF{Central African CFA Franc} XCD{East Caribbean Dollar} XCG{Caribbean Guilder} XOF{West African CFA Franc} XPF{CFP Franc} YER{Yemeni Rial} ZAR{South African Rand} ZMW{Zambian Kwacha} ZWG{Zimbabwean Gold} other{{code}}}",
+  "@currencyName": {
+    "description": "Name of a currency by its ISO 4217 code, from the Unicode CLDR (Intl.DisplayNames in Node). A test checks that no currency is missing",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Button that signs this device out"
+  },
+  "signOutFailed": "That did not work. Allow FairNex to save data on this device, then try again.",
+  "@signOutFailed": {
+    "description": "The device could not even write down that the user signs out, so the user is still signed in"
+  },
+  "startProblemSignOut": "If that does not help, you can sign out. Your data is then deleted from this device. Changes that were not sent yet are lost. Everything else stays in your account.",
+  "@startProblemSignOut": {
+    "description": "On the page that says that FairNex cannot start, above the button for signing out. Only when the local database is the problem"
+  },
+  "dataInUseTitle": "Close the other FairNex tabs",
+  "@dataInUseTitle": {
+    "description": "Title of a note on the first page after a sign-out, when another tab still has the data open"
+  },
+  "dataInUseText": "As soon as they are closed, your data is deleted from this browser.",
+  "@dataInUseText": {
+    "description": "Explains the note about the other tabs. They are the tabs from the title"
+  },
+  "dataNotDeletedTitle": "Your data is still on this device",
+  "@dataNotDeletedTitle": {
+    "description": "Title of a note on the first page after a sign-out, when the data could not be deleted"
+  },
+  "dataNotDeletedText": "FairNex could not delete it yet and keeps trying. If this message stays, close FairNex and open it again.",
+  "@dataNotDeletedText": {
+    "description": "Explains the note that data is left on the device"
+  },
+  "othersSignedInTitle": "Your other devices are still signed in",
+  "@othersSignedInTitle": {
+    "description": "Title of a note on the first page after signing out on all devices, when the server did not confirm it"
+  },
+  "othersSignedInText": "The server did not confirm the sign-out. Sign in again and choose “Sign out on all devices” once more.",
+  "@othersSignedInText": {
+    "description": "Says what to do when the other devices are still signed in"
+  },
+  "profileSetupTitle": "Set up your profile",
+  "@profileSetupTitle": {
+    "description": "Title of the page after the first sign-in"
+  },
+  "profileSetupText": "This is how friends see you. You can change it later in Account.",
+  "@profileSetupText": {
+    "description": "Below the title of the page after the first sign-in"
+  },
+  "profileLoading": "Loading your profile",
+  "@profileLoading": {
+    "description": "Shown next to a turning ring, right after a sign-in on a new device"
+  },
+  "profileOfflineTitle": "FairNex needs the internet once to load your profile",
+  "@profileOfflineTitle": {
+    "description": "Title of the page that waits for the profile, when the server does not answer"
+  },
+  "profileOfflineText": "After that it keeps working when the connection drops.",
+  "@profileOfflineText": {
+    "description": "Explains why FairNex needs a connection now. In a browser only an open tab works offline, so it does not promise more"
+  },
+  "serverBusy": "The server is busy",
+  "@serverBusy": {
+    "description": "The server answers but cannot do everything right now. Title of a page, and a sync status"
+  },
+  "serverBusyText": "FairNex tries again by itself.",
+  "@serverBusyText": {
+    "description": "Follows the words that say that the server is busy"
+  },
+  "profileSignInAgainTitle": "Sign in again to load your profile",
+  "@profileSignInAgainTitle": {
+    "description": "Title of the page that waits for the profile, when the saved sign-in is not valid any more"
+  },
+  "signInAgain": "Sign in again",
+  "@signInAgain": {
+    "description": "Button that leads to the sign-in for somebody whose saved sign-in is not valid any more"
+  },
+  "notNow": "Not now",
+  "@notNow": {
+    "description": "Link below the sign-in for somebody who is still signed in and only had to sign in again. It leads back to their page"
+  },
+  "accountDisabledTitle": "This account is disabled",
+  "@accountDisabledTitle": {
+    "description": "Title of the page that is shown when the account of the user is disabled"
+  },
+  "accountDisabledText": "You can sign out and sign in with another address.",
+  "@accountDisabledText": {
+    "description": "Says what the user can do when the account is disabled"
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Button that asks the server once more"
+  },
+  "tryAgainToSync": "Try again to sync",
+  "@tryAgainToSync": {
+    "description": "What screen readers call the button \"Try again\" of the sync status. It has to contain the words of the button"
+  },
+  "tryAgainToSave": "Try again to save the change",
+  "@tryAgainToSave": {
+    "description": "What screen readers call the button \"Try again\" for a change that the server did not accept. It has to contain the words of the button"
+  },
+  "tryingAgain": "Trying again",
+  "@tryingAgain": {
+    "description": "Screen readers say this while the app asks the server once more"
+  },
+  "nameLabel": "Full name",
+  "@nameLabel": {
+    "description": "Name of the field for the name that friends see"
+  },
+  "nameEmpty": "Enter your name.",
+  "@nameEmpty": {
+    "description": "The user wants to go on without a name"
+  },
+  "nameTooLong": "Your name can have at most {max} characters.",
+  "@nameTooLong": {
+    "description": "The name has more characters than the server takes",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "emailHelp": "You sign in with this address. Friends do not see it.",
+  "@emailHelp": {
+    "description": "Below the email address in the profile, which cannot be changed there"
+  },
+  "defaultCurrency": "Default currency",
+  "@defaultCurrency": {
+    "description": "Name of a setting: the currency that FairNex suggests for new groups"
+  },
+  "chooseCurrency": "Choose a currency",
+  "@chooseCurrency": {
+    "description": "In the empty field for the currency"
+  },
+  "currencyMissing": "Choose the currency that you use most.",
+  "@currencyMissing": {
+    "description": "The user wants to go on without a currency"
+  },
+  "searchCurrency": "Search by name or code",
+  "@searchCurrency": {
+    "description": "Name of the search field above the list of currencies"
+  },
+  "currencyNotFound": "No currency found.",
+  "@currencyNotFound": {
+    "description": "Shown when no currency fits what was typed"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Name of the setting for the language of the app"
+  },
+  "continueButton": "Continue",
+  "@continueButton": {
+    "description": "Button that finishes the profile of somebody new"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button that saves a form"
+  },
+  "saving": "Saving",
+  "@saving": {
+    "description": "Screen readers say this while a form is being saved"
+  },
+  "saveFailed": "That did not work. FairNex could not save it on this device. Try again.",
+  "@saveFailed": {
+    "description": "The device could not save what the user has entered"
+  },
+  "editProfile": "Edit profile",
+  "@editProfile": {
+    "description": "Button on the Account page, and title of the form that it opens"
+  },
+  "preferences": "Preferences",
+  "@preferences": {
+    "description": "Title of the settings on the Account page"
+  },
+  "yourData": "Your data",
+  "@yourData": {
+    "description": "Title of a section on the Account page: licences and signing out"
+  },
+  "licences": "Open-source licences",
+  "@licences": {
+    "description": "Opens the list of the free software that FairNex uses"
+  },
+  "licencesLoading": "Loading the licences",
+  "@licencesLoading": {
+    "description": "Shown next to a turning ring while the list of the licences is read"
+  },
+  "licencesFailed": "The licences could not be loaded. Check your internet and try again.",
+  "@licencesFailed": {
+    "description": "In place of the list of the licences. A browser loads it from the internet"
+  },
+  "appInfo": "FairNex {version} · Open source (AGPL-3.0)",
+  "@appInfo": {
+    "description": "At the end of the Account page. AGPL-3.0 is the name of the licence",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUpToDate": "All changes synced",
+  "@syncUpToDate": {
+    "description": "Sync status: the server has everything, and so has this device"
+  },
+  "syncRunning": "Syncing…",
+  "@syncRunning": {
+    "description": "Sync status: it is sending and loading right now"
+  },
+  "syncOffline": "Offline",
+  "@syncOffline": {
+    "description": "Sync status: the server does not answer"
+  },
+  "syncOfflineText": "FairNex keeps working and syncs when the connection is back.",
+  "@syncOfflineText": {
+    "description": "Explains the status \"Offline\" when nothing waits to be sent"
+  },
+  "syncWaiting": "{count, plural, one{1\u00a0change waits on this device.} other{{count}\u00a0changes wait on this device.}}",
+  "@syncWaiting": {
+    "description": "Follows a sync status such as \"Offline\"",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSignInAgain": "Sign in again to sync",
+  "@syncSignInAgain": {
+    "description": "Sync status: the saved sign-in is not valid any more"
+  },
+  "syncSignInAgainText": "Until then, nothing is sent or loaded.",
+  "@syncSignInAgainText": {
+    "description": "Explains the status that asks for another sign-in"
+  },
+  "syncDisabledText": "Nothing is sent or loaded any more. You still see what is on this device.",
+  "@syncDisabledText": {
+    "description": "Explains the status that says that the account is disabled"
+  },
+  "syncRejected": "{count, plural, one{1\u00a0change is not saved for the others} other{{count}\u00a0changes are not saved for the others}}",
+  "@syncRejected": {
+    "description": "Sync status: the server does not accept some changes, so only this user sees them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncRejectedProfile": "The server did not accept the change to your profile.",
+  "@syncRejectedProfile": {
+    "description": "Says which change the server does not accept. The buttons \"Try again\" and \"Discard\" follow"
+  },
+  "discard": "Discard",
+  "@discard": {
+    "description": "Button that gives up a change that the server does not accept"
+  },
+  "lastSyncNow": "Last sync just now",
+  "@lastSyncNow": {
+    "description": "The last sync was less than a minute ago"
+  },
+  "lastSyncMinutes": "{count, plural, one{Last sync 1\u00a0minute ago} other{Last sync {count}\u00a0minutes ago}}",
+  "@lastSyncMinutes": {
+    "description": "When the last sync was",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastSyncHours": "{count, plural, one{Last sync 1\u00a0hour ago} other{Last sync {count}\u00a0hours ago}}",
+  "@lastSyncHours": {
+    "description": "When the last sync was",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastSyncDays": "{count, plural, one{Last sync 1\u00a0day ago} other{Last sync {count}\u00a0days ago}}",
+  "@lastSyncDays": {
+    "description": "When the last sync was",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutEverywhere": "Sign out on all devices",
+  "@signOutEverywhere": {
+    "description": "Button that ends the sign-in on every device of the user"
+  },
+  "signOutTitle": "Sign out?",
+  "@signOutTitle": {
+    "description": "Title of the question before a sign-out"
+  },
+  "signOutEverywhereTitle": "Sign out on all devices?",
+  "@signOutEverywhereTitle": {
+    "description": "Title of the question before a sign-out on every device"
+  },
+  "signOutText": "The data on this device will be deleted. It stays in your account.",
+  "@signOutText": {
+    "description": "Says what a sign-out does"
+  },
+  "signOutEverywhereText": "Your other devices then show the sign-in page, at the latest about an hour after they are online. What is stored there is not deleted. A device that already asks you to sign in again keeps showing your data.",
+  "@signOutEverywhereText": {
+    "description": "Says what a sign-out on all devices does on the others, and what it does not do"
+  },
+  "signOutWaiting": "{count, plural, one{1\u00a0change is not in your account yet.} other{{count}\u00a0changes are not in your account yet.}}",
+  "@signOutWaiting": {
+    "description": "First sentence of the warning before a sign-out",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutRejected": "{count, plural, one{The server did not accept 1\u00a0change.} other{The server did not accept {count}\u00a0changes.}}",
+  "@signOutRejected": {
+    "description": "First or second sentence of the warning before a sign-out",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutLoses": "If you sign out now, this is lost. Everything else stays in your account.",
+  "@signOutLoses": {
+    "description": "Last sentences of the warning before a sign-out. The changes from the sentences before are lost"
+  },
+  "signOutUncounted": "FairNex cannot tell whether all your changes are in your account yet. If you sign out now, changes that are missing there are lost.",
+  "@signOutUncounted": {
+    "description": "Warning before a sign-out when the changes on this device cannot be read"
+  },
+  "staySignedIn": "Stay signed in",
+  "@staySignedIn": {
+    "description": "Button that closes the question before a sign-out"
+  },
+  "signOutAnyway": "Sign out anyway",
+  "@signOutAnyway": {
+    "description": "Button that signs out although changes are lost"
+  },
+  "signOutSending": "Sending your last changes",
+  "@signOutSending": {
+    "description": "Shown next to a turning ring before the question whether to sign out"
+  },
+  "signingOut": "Signing out",
+  "@signingOut": {
+    "description": "Shown next to a turning ring during a sign-out"
   }
 }

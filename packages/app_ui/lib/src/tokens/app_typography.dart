@@ -123,6 +123,18 @@ abstract final class AppTypography {
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
+  /// Amounts in lists: [bodyStrong], but all digits have the same width, so columns line up.
+  static const TextStyle amountSmall = TextStyle(
+    fontFamily: fontFamily,
+    package: fontPackage,
+    fontSize: 15,
+    height: 22 / 15,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   /// The styles under Material's names. The design names 11 of the 15 roles; `displayMedium`,
   /// `displaySmall`, `headlineMedium` and `titleMedium` use the nearest style.
   static const TextTheme textTheme = TextTheme(

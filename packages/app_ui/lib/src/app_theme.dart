@@ -1,6 +1,8 @@
+import 'package:app_ui/src/app_icons.dart';
 import 'package:app_ui/src/tokens/app_colors.dart';
 import 'package:app_ui/src/tokens/app_layout.dart';
 import 'package:app_ui/src/tokens/app_typography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The FairNex themes, built from the design tokens (`docs/DESIGN.md`).
@@ -21,6 +23,16 @@ abstract final class AppTheme {
     // Without these two, buttons are 8 px lower in browsers on Windows, macOS and Linux.
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (context) => _actionIcon(
+        AppIcons.back,
+        MaterialLocalizations.of(context).backButtonTooltip,
+      ),
+      closeButtonIconBuilder: (context) => _actionIcon(
+        AppIcons.close,
+        MaterialLocalizations.of(context).closeButtonTooltip,
+      ),
+    ),
     appBarTheme: AppBarThemeData(
       backgroundColor: colors.canvas,
       scrolledUnderElevation: 0,
@@ -36,17 +48,28 @@ abstract final class AppTheme {
     ),
     chipTheme: _chips(colors),
     dialogTheme: DialogThemeData(
+      // Close to the shadow of the design, which is 24 px lower and 48 px soft.
+      elevation: 24,
       barrierColor: colors.scrim,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadii.dialog)),
       ),
     ),
-    filledButtonTheme: const FilledButtonThemeData(style: _largeButton),
+    filledButtonTheme: FilledButtonThemeData(style: _largeButton(colors)),
     floatingActionButtonTheme: _fab(colors),
+    iconButtonTheme: IconButtonThemeData(style: _button(colors)),
     inputDecorationTheme: _fields(colors),
     navigationBarTheme: _navigationBar(colors),
     navigationRailTheme: _navigationRail(colors),
-    outlinedButtonTheme: const OutlinedButtonThemeData(style: _largeButton),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: _largeButton(colors).copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? null // the default
+              : colors.textPrimary,
+        ),
+      ),
+    ),
     radioTheme: RadioThemeData(
       fillColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) return null; // the default
@@ -55,6 +78,15 @@ abstract final class AppTheme {
             : colors.borderStrong;
       }),
     ),
+    textButtonTheme: TextButtonThemeData(style: _button(colors)),
+  );
+
+  // Android wants the name on the icon too, not only in the tooltip. Material's own icons do the same.
+  static Widget _actionIcon(IconData icon, String name) => Icon(
+    icon,
+    semanticLabel: defaultTargetPlatform == TargetPlatform.android
+        ? name
+        : null,
   );
 
   // Switches, icon buttons, dividers and button colours need no theme of their own: Material takes
@@ -92,10 +124,22 @@ abstract final class AppTheme {
         surfaceTint: Colors.transparent,
       );
 
-  // No colours here: this style is shared by filled and tonal buttons, which differ in colour.
-  static const ButtonStyle _largeButton = ButtonStyle(
-    minimumSize: WidgetStatePropertyAll(Size(64, AppSizes.buttonLarge)),
-    shape: WidgetStatePropertyAll(
+  /// A ring shows which button has the focus of the keyboard. Material only tints the button, and that is
+  /// hard to see. The gap makes the ring work around buttons of every colour.
+  static ButtonStyle _button(AppColors colors) => ButtonStyle(
+    side: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          // 2 px wide, 2 px away from the button.
+          ? BorderSide(color: colors.primary, width: 2, strokeAlign: 3)
+          : null, // the default
+    ),
+  );
+
+  // No button colours here: filled and tonal buttons share this style, but not their colours.
+  static ButtonStyle _largeButton(AppColors colors) => _button(colors).copyWith(
+    minimumSize: const WidgetStatePropertyAll(Size(64, AppSizes.buttonLarge)),
+    iconSize: const WidgetStatePropertyAll(AppSizes.icon),
+    shape: const WidgetStatePropertyAll(
       RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadii.buttonLarge)),
       ),
@@ -214,6 +258,7 @@ abstract final class AppTheme {
     required bool selected,
   }) => AppTypography.label.copyWith(
     color: selected ? colors.onContainer : colors.textSecondary,
+    fontWeight: selected ? FontWeight.w700 : null,
     // The bottom bar has room for one line. A long press shows the whole label.
     overflow: TextOverflow.ellipsis,
   );
@@ -234,6 +279,7 @@ abstract final class AppButtonStyles {
   /// A small button, 36 px high. Works for filled, tonal and outlined buttons.
   static ButtonStyle small(BuildContext context) => ButtonStyle(
     minimumSize: const WidgetStatePropertyAll(Size(64, AppSizes.buttonSmall)),
+    iconSize: const WidgetStatePropertyAll(AppSizes.iconSmall),
     padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
     shape: const WidgetStatePropertyAll(
       RoundedRectangleBorder(
