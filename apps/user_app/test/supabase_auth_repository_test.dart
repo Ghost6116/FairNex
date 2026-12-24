@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:user_app/features/auth/data/supabase_auth_repository.dart';
 import 'package:user_app/features/auth/domain/account_state.dart';
+import 'package:user_app/features/auth/domain/leftover_data.dart';
 import 'package:user_app/features/auth/domain/sign_in_failure.dart';
 
 import 'support/auth_device.dart';
@@ -408,13 +409,13 @@ void main() {
 
         expect(repository.current, lockedByServer);
         expect(seen, [lockedByServer]);
-        expect(device.note, nobody);
+        expect(device.note, noteOf(null, isEndedByServer: true));
         expect(device.savedSession, isNull);
 
-        // It stays locked, and only the same person gets the data back.
+        // It stays locked and still says why, and only the same person gets the data back.
         device.stop();
         final next = await device.start();
-        expect(next.current, signedOut);
+        expect(next.current, lockedByServer);
         await signIn(next, anaEmail);
         expect(next.current, anaOnline);
         expect(device.emptied, isEmpty);
@@ -465,7 +466,7 @@ void main() {
       await wait();
 
       expect(repository.current, lockedByServer);
-      expect(device.note, noteOf(null, toEmpty: [ben]));
+      expect(device.note, noteOf(null, toEmpty: [ben], isEndedByServer: true));
     });
 
     testOnDevice('the reason is gone after the next sign-in', (device) async {
@@ -853,6 +854,141 @@ void main() {
     });
   });
 
+  group('data that is left after a sign-out', () {
+    /// What the welcome page is told, starting now.
+    List<LeftoverData> watch(SupabaseAuthRepository repository) {
+      final seen = <LeftoverData>[];
+      repository.watchLeftover().listen(seen.add);
+      return seen;
+    }
+
+    testOnDevice('is no news when there is none', (device) async {
+      final repository = await startWithAna(device);
+      final seen = watch(repository);
+      device.onEmpty = (_) => wait(const Duration(seconds: 1));
+
+      await repository.signOut();
+      await wait(const Duration(minutes: 1));
+
+      expect(repository.leftover, LeftoverData.none);
+      expect(seen, isEmpty);
+      expect(device.emptied, [ana]);
+    });
+
+    for (final everywhere in [false, true]) {
+      testOnDevice(
+        'is known when the sign-out is complete, and goes when the other tab '
+        'is closed, everywhere: $everywhere',
+        (device) async {
+          final repository = await startWithAna(device);
+          final seen = watch(repository);
+          var isOpenElsewhere = true;
+          device.onEmpty = (_) async {
+            await wait();
+            if (isOpenElsewhere) throw TimeoutException('in use');
+          };
+
+          await repository.signOut(everywhere: everywhere);
+          expect(repository.leftover, LeftoverData.inUse);
+
+          await wait(const Duration(minutes: 1));
+          expect(repository.leftover, LeftoverData.inUse);
+          expect(device.note, noteOf(null, toEmpty: [ana]));
+
+          isOpenElsewhere = false;
+          await wait(const Duration(seconds: 15));
+          expect(repository.leftover, LeftoverData.none);
+          expect(seen, [LeftoverData.inUse, LeftoverData.none]);
+          expect(device.emptied, [ana]);
+          expect(device.note, nobody);
+
+          // Nothing more happens.
+          await wait(const Duration(minutes: 1));
+          expect(device.emptied, [ana]);
+        },
+      );
+    }
+
+    testOnDevice('because of another error is no matter of the tabs', (
+      device,
+    ) async {
+      final repository = await startWithAna(device);
+      device.onEmpty = (_) => throw StateError('The file is in use');
+
+      await repository.signOut();
+      expect(repository.leftover, LeftoverData.notDeleted);
+
+      device.onEmpty = null;
+      await wait(const Duration(seconds: 6));
+      expect(repository.leftover, LeftoverData.none);
+    });
+
+    testOnDevice('from the last time is known after the start', (device) async {
+      await device.writeNote(null, toEmpty: {ana, ben});
+      device.onEmpty = (userId) => userId == ana
+          ? throw StateError('The file is in use')
+          : throw TimeoutException('in use');
+
+      final repository = await device.start();
+      await wait(const Duration(seconds: 1));
+      // The person can do something about this one.
+      expect(repository.leftover, LeftoverData.inUse);
+
+      device.onEmpty = (userId) async {
+        if (userId == ana) throw StateError('The file is in use');
+      };
+      await wait(const Duration(seconds: 6));
+      expect(repository.leftover, LeftoverData.notDeleted);
+      expect(device.note, noteOf(null, toEmpty: [ana]));
+    });
+
+    testOnDevice('is deleted by another tab: this one notices', (device) async {
+      final repository = await startWithAna(device);
+      device.onEmpty = (_) => throw TimeoutException('in use');
+      await repository.signOut();
+      expect(repository.leftover, LeftoverData.inUse);
+
+      await device.writeNote(null);
+      await wait(const Duration(seconds: 6));
+
+      expect(repository.leftover, LeftoverData.none);
+      expect(device.emptied, isEmpty);
+    });
+
+    testOnDevice('belongs to the person again who comes back', (device) async {
+      final repository = await startWithAna(device);
+      device.onEmpty = (_) => throw TimeoutException('in use');
+      await repository.signOut();
+
+      await signIn(repository, anaEmail);
+      expect(repository.leftover, LeftoverData.none);
+      expect(device.note, noteOf(ana));
+
+      // No later try may empty it.
+      device.onEmpty = null;
+      await wait(const Duration(minutes: 1));
+      expect(device.emptied, isEmpty);
+      expect(repository.current, anaOnline);
+    });
+
+    testOnDevice('reaches the console only once', (device) async {
+      final repository = await startWithAna(device);
+      device.onEmpty = (_) => throw TimeoutException('in use');
+      final lines = <String?>[];
+      final debugPrintBefore = debugPrint;
+      debugPrint = (text, {wrapWidth}) => lines.add(text);
+
+      await repository.signOut();
+      await wait(const Duration(minutes: 1));
+      debugPrint = debugPrintBefore;
+
+      expect(
+        lines.where((line) => line!.contains('could not be emptied')),
+        hasLength(1),
+      );
+    });
+  });
+
   testOnDevice('the start does not wait for an old sign-out', (device) async {
     await device.writeNote(ben, toEmpty: {ana});
     device
@@ -919,6 +1055,20 @@ void main() {
       expect(repository.current, signedOut);
       expect(device.server.requestsTo('logout'), hasLength(1));
       expect(device.emptied, isEmpty);
+    });
+
+    testOnDevice('hears first that the server has ended the session: this tab '
+        'says so too', (device) async {
+      final repository = await startWithAna(device);
+      final seen = <AccountState>[];
+      repository.watch().listen(seen.add);
+
+      await device.writeNote(null, isEndedByServer: true);
+      await device.auth.signOut();
+      await wait();
+
+      expect(repository.current, lockedByServer);
+      expect(seen, [lockedByServer]);
     });
 
     testOnDevice('signed somebody else in, and this one signs out the first', (

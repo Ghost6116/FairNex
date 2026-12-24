@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:app_ui/app_ui.dart' show PageOrDialog;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -5,10 +9,16 @@ import 'package:user_app/core/router/app_routes.dart';
 import 'package:user_app/core/router/home_shell.dart';
 import 'package:user_app/core/router/not_found_screen.dart';
 import 'package:user_app/core/router/route_guard.dart';
+import 'package:user_app/features/account/data/profile_repository.dart';
 import 'package:user_app/features/account/presentation/account_screen.dart';
+import 'package:user_app/features/account/presentation/edit_profile_screen.dart';
+import 'package:user_app/features/account/presentation/licences_screen.dart';
+import 'package:user_app/features/account/presentation/profile_gate.dart';
+import 'package:user_app/features/account/presentation/profile_setup_screen.dart';
 import 'package:user_app/features/activity/presentation/activity_screen.dart';
 import 'package:user_app/features/auth/domain/account_state.dart';
 import 'package:user_app/features/auth/domain/auth_providers.dart';
+import 'package:user_app/features/auth/domain/lost_sign_in.dart';
 import 'package:user_app/features/auth/presentation/code_screen.dart';
 import 'package:user_app/features/auth/presentation/email_screen.dart';
 import 'package:user_app/features/auth/presentation/sign_in_flow.dart';
@@ -46,6 +56,8 @@ GoRouter appRouter(Ref ref) {
         target = redirectFor(
           ref.read(currentAccountProvider),
           state.uri,
+          setup: ref.read(profileSetupProvider),
+          isSignInLost: ref.read(lostSignInProvider),
           isCodeSent: ref.read(signInFlowProvider).address != null,
         );
       }
@@ -78,9 +90,15 @@ GoRouter appRouter(Ref ref) {
           ),
         ],
       ),
+      GoRoute(
+        path: AppRoutes.profileSetup,
+        builder: (context, state) =>
+            const ProfileGate(child: ProfileSetupScreen()),
+      ),
       // The branches are in the order of AppRoutes.tabs.
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => HomeShell(shell: shell),
+        builder: (context, state, shell) =>
+            ProfileGate(child: HomeShell(shell: shell)),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -111,6 +129,20 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: AppRoutes.account,
                 builder: (context, state) => const AccountScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'profile',
+                    parentNavigatorKey: navigatorKey,
+                    pageBuilder: (context, state) => PageOrDialog<void>(
+                      key: state.pageKey,
+                      child: const ProfileGate(child: EditProfileScreen()),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'licences',
+                    builder: (context, state) => const LicencesScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -118,15 +150,80 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
+  final backButton = _BrowserBackButton(router, navigatorKey);
+  // Before the router does the same, so this one is asked first.
+  WidgetsBinding.instance.addObserver(backButton);
   ref
-    ..listen(currentAccountProvider, (_, account) {
-      if (account case SignedOut(endedByServer: false)) {
+    ..listen(currentAccountProvider, (before, account) {
+      if (before?.userId != account.userId) {
+        // What is open on a page, such as a list or a question, was meant for the person before.
+        navigatorKey.currentState?.popUntil(_isPage);
+      }
+      final isSomebodyElse =
+          before is SignedIn &&
+          account is SignedIn &&
+          before.userId != account.userId;
+      if (isSomebodyElse) {
+        // Another tab has changed the person at a moment when this one was asleep.
+        router.go(AppRoutes.groups);
+      } else if (account case SignedOut(endedByServer: false)) {
         // Whoever signs in next, perhaps somebody else, starts at the beginning.
         router.go(AppRoutes.welcome);
       } else {
         router.refresh();
       }
     })
+    ..listen(profileSetupProvider, (_, _) => router.refresh())
+    ..listen(lostSignInProvider, (_, _) => router.refresh())
+    ..onDispose(() => WidgetsBinding.instance.removeObserver(backButton))
     ..onDispose(router.dispose);
+  // "Back" shows the page below without asking the redirect. Whoever is signed in and only signs in again
+  // goes back to their own page, not to the welcome page.
+  router.routerDelegate.addListener(() {
+    final location = router.routerDelegate.currentConfiguration.uri;
+    if (location.path == AppRoutes.welcome &&
+        ref.read(currentAccountProvider) is SignedIn) {
+      scheduleMicrotask(() => router.go('$location'));
+    }
+  });
   return router;
+}
+
+/// Whether [route] has an address. Lists and questions that open on a page have none.
+bool _isPage(Route<Object?> route) => route.settings is Page;
+
+/// Lets "back" in a browser close what is open on a page first, as on Android. The browser only knows
+/// addresses, so without this the page below would close with everything that was typed into it.
+class _BrowserBackButton with WidgetsBindingObserver {
+  _BrowserBackButton(this._router, this._navigatorKey);
+
+  final GoRouter _router;
+  final GlobalKey<NavigatorState> _navigatorKey;
+
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation destination) async {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return false;
+    var hasSomethingOpen = false;
+    navigator.popUntil((route) {
+      hasSomethingOpen = !_isPage(route);
+      return true;
+    });
+    if (!hasSomethingOpen) return false;
+
+    if (destination.state == null) {
+      // Not "back" but a link that has opened the app. It leads away from this page.
+      navigator.popUntil(_isPage);
+      return false;
+    }
+    // A sign-out that is running does not let itself be closed. The page stays then too.
+    await navigator.maybePop();
+    // The browser has moved one step back already.
+    final page = _router.routeInformationProvider.value;
+    await SystemNavigator.routeInformationUpdated(
+      uri: page.uri,
+      state: page.state,
+    );
+    return true;
+  }
 }

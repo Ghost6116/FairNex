@@ -44,10 +44,10 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
       (Foundations, M01, W01).
 - [x] **10** The Drift database on Android, in Chrome and in tests, one per user, with checked web files.
 - [x] **11** The sync engine with the profile as its first row, a fake server and a faulty network.
-- [ ] **12** Profile setup, Account, sync status, sign-out (M02, W02, M14, W13).
+- [x] **12** Profile setup, Account, sync status, sign-out (M02, W02, M14, W13).
 
 ### `Task/phase-1-groups`
-- [ ] **13** Nested routes, a sign for the open tab besides colour, fixes from W03 and A01. Every tab page has
+- [x] **13** Nested routes, a sign for the open tab besides colour, fixes from W03 and A01. Every tab page has
       something the Tab key can reach, also when it is empty or loading, with a test.
 - [x] **14** Groups and members in the database, with the list of currencies the server accepts, also for
       `profiles.default_currency`.

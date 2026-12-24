@@ -95,7 +95,7 @@ class SyncEngine {
       await _checkEpoch(overview.epoch);
       // The profile has no number that says which version is the newer one. So this one counts only when
       // nothing has waited or changed here since the question. Otherwise the answer can be older than a
-      // change that another tab has sent in the meantime.
+      // change that another tab has sent in the meantime. A rejected change has not reached the server.
       final hasWaited = before.isWaiting || (await _profileState()) != before;
       if (!hasWaited) await _kinds[OutboxKind.profile]!.applyPulled(me);
     });
@@ -105,7 +105,10 @@ class SyncEngine {
       _database.transaction(() async {
         final change = await _database.changeOf(OutboxKind.profile, _ownerId);
         final state = await _database.select(_database.syncState).getSingle();
-        return (isWaiting: change != null, lastSeq: state.lastSeq);
+        return (
+          isWaiting: change?.state == OutboxState.waiting,
+          lastSeq: state.lastSeq,
+        );
       });
 
   /// Starts again from nothing when the server works with a backup. Its numbers are lower than ours then.

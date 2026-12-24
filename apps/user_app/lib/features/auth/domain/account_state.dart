@@ -1,6 +1,9 @@
 /// Whether somebody uses this device, and who.
 sealed class AccountState {
   const AccountState();
+
+  /// The id of the person at the server. It also names their local database. Null when nobody uses the device.
+  String? get userId;
 }
 
 /// Nobody uses this device, so the app shows the sign-in pages.
@@ -11,6 +14,9 @@ final class SignedOut extends AccountState {
   ///
   /// The local data is still there. It opens again when the same person signs in.
   final bool endedByServer;
+
+  @override
+  String? get userId => null;
 
   @override
   bool operator ==(Object other) =>
@@ -24,7 +30,7 @@ final class SignedOut extends AccountState {
 final class SignedIn extends AccountState {
   const SignedIn(this.userId, {required this.canSync});
 
-  /// The id of the person at the server. It also names their local database.
+  @override
   final String userId;
 
   /// False when the saved sign-in is lost: the data stays usable, but nothing is sent or loaded until

@@ -53,6 +53,7 @@ This file describes the target. What is built already is ticked in [phases/](pha
   stranger's account.
 - "Sign out on all devices" ends every session of the account.
 - A saved session is used only for the person whose database is open on this device.
+- When another tab of the browser signs in another person, everything that is open closes, forms too.
 
 ## Encryption and protection of data
 "Phase" says when it is built. The reasons are in [decision 0005](decisions/0005-phase-1-packages.md).
@@ -67,7 +68,7 @@ This file describes the target. What is built already is ticked in [phases/](pha
 | Expenses in a browser | Only the browser profile protects them. Sign out on a shared computer | 1 |
 | Copies outside an Android phone | No Google backup and no copy to a new phone. People sign in there and everything loads again | 1 |
 | Copies outside an iPhone | The database is left out of iCloud and computer backups | 2, before the first iPhone tester |
-| Shared phone or browser | One database per user. Signing out sends what waits or asks, then empties the database. If that is interrupted, or another tab does not let go of the database, every next start tries again | 1 |
+| Shared phone or browser | One database per user. Signing out sends what waits, says what would be lost, asks, and then empties the database. If that is interrupted, or another tab does not let go of the database, the app tries again every few seconds and at every start, and the welcome page says that data is left | 1 |
 | Backups of the hosted database | Encrypted with `age` before upload. Only the owner has the private key | 2 |
 
 ## Admins
@@ -157,7 +158,7 @@ Public texts must not claim more than this.
 - Someone who holds an unlocked phone can open the app and see its data. So can someone who uses the same
   browser profile while a person is signed in.
 - "Sign out on all devices" does not erase what another device has already stored. That device shows the
-  sign-in page, at the latest after about an hour when it is online. The button says so.
+  sign-in page, at the latest after about an hour when it is online. The question before it says so.
 - Someone in the same group, or a friend, can add an expense whenever a person tries to leave the group or to end the
   friendship. A balance that is not zero then keeps them in. The way out: delete that expense or settle it,
   then leave. A friend can also add a person to groups, and these stay after the friendship has ended. "Block a

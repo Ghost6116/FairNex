@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:drift/drift.dart';
 import 'package:user_app/core/db/app_database.dart';
 import 'package:user_app/core/db/tables.dart';
 import 'package:user_app/core/log/app_log.dart';
@@ -34,7 +33,7 @@ class SyncRunner {
     _outboxChanges = _database
         .select(_database.outbox)
         .watch()
-        .listen(_onOutbox);
+        .listen(_onOutbox, onError: _statuses.addError);
     unawaited(syncNow());
   }
 
@@ -64,7 +63,7 @@ class SyncRunner {
   SyncStatus get status => _status;
   var _status = const SyncStatus();
 
-  /// Every later change of [status].
+  /// Every later change of [status]. An error means that the local database cannot be read.
   Stream<SyncStatus> get statuses => _statuses.stream;
 
   /// Sends and loads everything. Complete when that is done or has failed: see [status].
@@ -81,16 +80,31 @@ class SyncRunner {
     return _start();
   }
 
-  /// Sends everything that waits, and waits for that at most [timeLimit]. Returns how many changes the server
-  /// still does not have, with the rejected ones. A sign-out would lose them.
-  Future<int> sendAll({
+  /// Sends everything that waits, and waits for that at most [timeLimit]. Returns what the server still does
+  /// not have. A sign-out would lose it.
+  Future<UnsentChanges> sendAll({
     Duration timeLimit = const Duration(seconds: 10),
   }) async {
-    Future<int> count() => _database.outbox.count().getSingle();
+    if (await _unsent() case final left when left.waiting == 0) return left;
 
-    if (await count() == 0) return 0;
-    await syncNow().timeout(timeLimit, onTimeout: () {});
-    return count();
+    final isTimeUp = Completer<void>();
+    final timer = Timer(timeLimit, isTimeUp.complete);
+    Future<void>? run = syncNow();
+    while (run != null && !isTimeUp.isCompleted) {
+      await Future.any([run, isTimeUp.future]);
+      // A change that was made during the run has asked for one more.
+      run = _next ?? _running;
+    }
+    timer.cancel();
+    return _unsent();
+  }
+
+  Future<UnsentChanges> _unsent() async {
+    final changes = await _database.select(_database.outbox).get();
+    final rejected = changes
+        .where((change) => change.state == OutboxState.rejected)
+        .length;
+    return (waiting: changes.length - rejected, rejected: rejected);
   }
 
   /// "Try again" for a rejected change.

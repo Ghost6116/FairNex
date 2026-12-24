@@ -1,12 +1,19 @@
 import 'package:app_ui/app_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:user_app/core/l10n/generated/app_localizations.dart';
+import 'package:user_app/core/router/app_routes.dart';
+import 'package:user_app/core/router/route_guard.dart';
+import 'package:user_app/features/auth/domain/account_state.dart';
+import 'package:user_app/features/auth/domain/auth_providers.dart';
 import 'package:user_app/features/auth/presentation/language_switch.dart';
+import 'package:user_app/features/auth/presentation/sign_out_notices.dart';
 import 'package:user_app/features/auth/presentation/welcome_shell.dart';
 
 /// The page of one step of the sign-in: full screen on phones and tablets, a card next to the panel in
 /// wide windows.
-class SignInStep extends StatelessWidget {
+class SignInStep extends ConsumerWidget {
   const SignInStep({
     required this.title,
     required this.children,
@@ -32,7 +39,7 @@ class SignInStep extends StatelessWidget {
   static const double _cardPadding = 40;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final heading = Semantics(
       container: true,
       header: true,
@@ -63,6 +70,8 @@ class SignInStep extends StatelessWidget {
             child: Column(
               spacing: 10,
               children: [
+                // On smaller screens the welcome page has them. Here that one is a step too.
+                ...signOutNotices(ref, AppLocalizations.of(context)),
                 Card(
                   // Otherwise screen readers read the whole card as one long sentence.
                   semanticContainer: false,
@@ -75,7 +84,23 @@ class SignInStep extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.listGap,
-                      children: [heading, ...children, button, ...links],
+                      children: [
+                        heading,
+                        ...children,
+                        button,
+                        ...links,
+                        // Smaller windows have an arrow back. For somebody who is signed in, the guard turns
+                        // this into the page that they come from.
+                        if (ref.watch(currentAccountProvider) is SignedIn)
+                          TextButton(
+                            onPressed: () =>
+                                context.goToStep(AppRoutes.welcome),
+                            child: Text(
+                              AppLocalizations.of(context).notNow,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -96,5 +121,11 @@ extension SignInSteps on BuildContext {
     // Not with GoRouterState.of: on a page that is just closing, it never returns.
     final router = GoRouter.of(this);
     router.go('${router.state.uri.replace(path: path)}');
+  }
+
+  /// Opens the sign-in for somebody who has to sign in again. It leads back to the open page.
+  void signInAgain() {
+    final router = GoRouter.of(this);
+    router.go(onTheWayTo(AppRoutes.welcomeEmail, router.state.uri));
   }
 }

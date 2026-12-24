@@ -47,7 +47,7 @@ The exact columns, checks and functions of Phase 1 are in [SYNC_CONTRACT.md](SYN
 
 | Table | Columns | Who can read |
 | --- | --- | --- |
-| profiles | id (= the id in Supabase Auth), display_name (1–50 chars, null until set), avatar_path, default_currency (null until set), locale (null: the language of the device), status (active, disabled, deleted), last_seen_at (empty until Phase 4) | own row only |
+| profiles | id (= the id in Supabase Auth), display_name (1–50 chars, null until set), avatar_path, default_currency (null until set), locale (the language for texts from the server, null: not chosen; every device keeps its own choice), status (active, disabled, deleted), last_seen_at (empty until Phase 4) | own row only |
 | friendships | user_id (who asked), friend_id (null until accepted), invited_email (removed when accepted or withdrawn), status (pending, accepted), direct_group_id, deleted_at; one active row per pair | the person who asked; both once accepted |
 | groups | name (1–80 chars, null for direct), type (trip, home, couple, other, direct), default_currency, simplify_debts, created_by, rev, deleted_at. Phase 2: cover_path | members |
 | group_members | group_id, user_id (nullable), placeholder_name (nullable), left_name (nullable), role (owner, member), joined_at, rev, deleted_at (set when they left); exactly one of user_id and placeholder_name is set | members |

@@ -182,7 +182,7 @@ final class CurrentSyncStatusProvider
   }
 }
 
-String _$currentSyncStatusHash() => r'eb3158341cd72fea32a202d40fb7cc24a020d79b';
+String _$currentSyncStatusHash() => r'57d8e0880f7cac0b3c7db73c3e67fe597c5fafaf';
 
 /// What the screens show about the sync.
 

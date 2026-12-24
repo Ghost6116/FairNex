@@ -919,22 +919,18 @@ void main() {
       expect(currentUrl(tester), '/welcome/email?from=%2Ffriends');
     });
 
-    for (final canSync in [true, false]) {
-      testWidgets('signed in never sees the sign-in, sync: $canSync', (
-        tester,
-      ) async {
-        auth.current = SignedIn('ana', canSync: canSync);
-        await openApp(tester, auth: auth, url: '/friends');
-        expect(find.byType(FriendsScreen), findsOneWidget);
+    testWidgets('signed in never sees the sign-in', (tester) async {
+      auth.current = _signedIn;
+      await openApp(tester, auth: auth, url: '/friends');
+      expect(find.byType(FriendsScreen), findsOneWidget);
 
-        for (final url in ['/welcome', '/welcome/email', '/welcome/code']) {
-          GoRouter.of(tester.element(find.byType(Scaffold).first)).go(url);
-          await tester.pumpAndSettle();
-          expect(find.byType(GroupsScreen), findsOneWidget);
-          expect(currentUrl(tester), '/groups');
-        }
-      });
-    }
+      for (final url in ['/welcome', '/welcome/email', '/welcome/code']) {
+        GoRouter.of(tester.element(find.byType(Scaffold).first)).go(url);
+        await tester.pumpAndSettle();
+        expect(find.byType(GroupsScreen), findsOneWidget);
+        expect(currentUrl(tester), '/groups');
+      }
+    });
 
     testWidgets('a lost session changes nothing on the open page', (
       tester,

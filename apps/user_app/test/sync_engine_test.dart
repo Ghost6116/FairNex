@@ -379,6 +379,34 @@ void main() {
       expect(server.requests, hasLength(1), reason: 'Only the laptop');
     });
 
+    test('keeps out only what it changes itself', () async {
+      await rejectName();
+      await laptop.profiles.save(displayName: 'Laptop', defaultCurrency: 'INR');
+      await laptop.engine.run();
+
+      expect(await phone.engine.run(), isNull);
+      expect(await phone.profile(), ('Refused', 'INR', null));
+
+      await phone.engine.discard(OutboxKind.profile, ana);
+      expect(await phone.engine.run(), isNull);
+      expect(await phone.profile(), ('Laptop', 'INR', null));
+    });
+
+    test('does not keep a new device from getting the profile', () async {
+      await laptop.profiles.save(displayName: 'Ana', defaultCurrency: 'EUR');
+      await laptop.engine.run();
+      // The language can be chosen before the first sync.
+      await phone.profiles.saveLocale('de');
+      phone.api.onSave = (request, send) =>
+          throw SyncFailure.ofServer('PT422', 'invalid_payload');
+      await consoleOf(phone.engine.run);
+
+      expect(await phone.engine.run(), isNull);
+
+      expect(await phone.profile(), ('Ana', 'EUR', 'de'));
+      expect((await phone.profiles.watch().first)?.isSetUp, isTrue);
+    });
+
     test('"Try again" sends it once more', () async {
       await rejectName();
 

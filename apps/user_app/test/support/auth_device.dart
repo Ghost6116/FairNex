@@ -13,8 +13,15 @@ import 'package:user_app/features/auth/data/supabase_auth_repository.dart';
 import 'fake_auth_server.dart';
 
 /// The note who uses the device, in the form in which it is saved.
-String noteOf(String? userId, {List<String> toEmpty = const []}) =>
-    jsonEncode({'user': userId, 'to_empty': toEmpty});
+String noteOf(
+  String? userId, {
+  List<String> toEmpty = const [],
+  bool isEndedByServer = false,
+}) => jsonEncode({
+  'user': userId,
+  'to_empty': toEmpty,
+  if (isEndedByServer) 'ended': true,
+});
 
 /// A test in which waiting takes no time.
 void testOnDevice(String name, Future<void> Function(AuthDevice device) body) =>
@@ -72,9 +79,17 @@ class AuthDevice {
   String? get note => preferences.values.singleOrNull;
 
   /// Saves the note like another tab does.
-  Future<void> writeNote(String? userId, {Set<String> toEmpty = const {}}) =>
-      AccountNoteStore(FakePreferences(preferences))
-          .update((_) => AccountNote(userId: userId, toEmpty: toEmpty));
+  Future<void> writeNote(
+    String? userId, {
+    Set<String> toEmpty = const {},
+    bool isEndedByServer = false,
+  }) => AccountNoteStore(FakePreferences(preferences)).update(
+    (_) => AccountNote(
+      userId: userId,
+      toEmpty: toEmpty,
+      isEndedByServer: isEndedByServer,
+    ),
+  );
 
   /// The ids whose local data was emptied.
   List<String> get emptied => [

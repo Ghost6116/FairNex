@@ -19,11 +19,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get adminBadge => 'Admin';
 
   @override
-  String get signInTitle => 'Anmelden';
+  String get signInTitle => 'Bei FairNex Admin anmelden';
 
   @override
   String get signInNotReady =>
-      'Die Anmeldung ist noch nicht möglich. Sie kommt mit einer späteren Version.';
+      'Nur für das FairNex-Team. Die Anmeldung ist noch nicht möglich. Sie kommt mit einer späteren Version.';
 
   @override
   String get overviewTitle => 'Übersicht';

@@ -26,7 +26,7 @@ class SignInScreen extends StatelessWidget {
                 side: BorderSide(color: colors.borderSubtle),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.contentPaddingWeb),
+                padding: const EdgeInsets.all(40),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.listGap,
@@ -70,15 +70,14 @@ class _Brand extends StatelessWidget {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const FairNexLogo(size: 34),
-        Text(l10n.brandName, style: text.titleLarge),
+        FairNexBrand(name: l10n.brandName),
         DecoratedBox(
           decoration: ShapeDecoration(
             color: colors.primaryContainer,
             shape: const StadiumBorder(),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             child: Text(
               l10n.adminBadge,
               style: text.labelSmall?.copyWith(color: colors.onContainer),

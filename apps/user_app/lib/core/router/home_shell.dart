@@ -1,8 +1,12 @@
 import 'package:app_ui/app_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:user_app/core/l10n/generated/app_localizations.dart';
 import 'package:user_app/core/router/app_routes.dart';
+import 'package:user_app/features/account/data/profile_repository.dart';
+import 'package:user_app/features/account/presentation/sync_status_view.dart';
+import 'package:user_app/features/auth/domain/auth_providers.dart';
 
 /// The main navigation around the four home tabs.
 class HomeShell extends StatelessWidget {
@@ -24,32 +28,21 @@ class HomeShell extends StatelessWidget {
       child: AppScaffold(
         // In the order of AppRoutes.tabs.
         destinations: [
-          AppDestination(
-            icon: Icons.group_outlined,
-            selectedIcon: Icons.group,
-            label: l10n.tabGroups,
-          ),
-          AppDestination(
-            icon: Icons.person_outline,
-            selectedIcon: Icons.person,
-            label: l10n.tabFriends,
-          ),
-          AppDestination(
-            icon: Icons.monitor_heart_outlined,
-            selectedIcon: Icons.monitor_heart,
-            label: l10n.tabActivity,
-          ),
-          AppDestination(
-            icon: Icons.tune_outlined,
-            selectedIcon: Icons.tune,
-            label: l10n.tabAccount,
-          ),
+          AppDestination(icon: AppIcons.groups, label: l10n.tabGroups),
+          AppDestination(icon: AppIcons.friends, label: l10n.tabFriends),
+          AppDestination(icon: AppIcons.activity, label: l10n.tabActivity),
+          AppDestination(icon: AppIcons.account, label: l10n.tabAccount),
         ],
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (index) => _select(context, index),
-        panelHeader: Text(
-          l10n.appTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
+        // On phones, pages below a tab have the whole window (M04, M07). A form that lies over the
+        // navigation is not one of these pages, so the bar stays below it.
+        hasBottomBar: shell.shellRouteContext.match.matches.length == 1,
+        panelHeader: FairNexBrand(name: l10n.appTitle),
+        panelStatus: const SyncStatusLine(),
+        panelPerson: _Person(
+          onTap: () =>
+              _select(context, AppRoutes.tabs.indexOf(AppRoutes.account)),
         ),
         body: shell,
       ),
@@ -64,5 +57,24 @@ class HomeShell extends StatelessWidget {
       return;
     }
     shell.goBranch(index, initialLocation: isOpen);
+  }
+}
+
+/// Who is signed in, at the lower end of the side panel (W03).
+class _Person extends ConsumerWidget {
+  const _Person({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(currentProfileProvider);
+
+    return PersonCard(
+      id: profile?.id ?? '',
+      name: profile?.displayName ?? '',
+      detail: ref.watch(currentEmailProvider),
+      onTap: onTap,
+    );
   }
 }

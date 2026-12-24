@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:user_app/features/auth/domain/account_state.dart';
 import 'package:user_app/features/auth/domain/auth_providers.dart';
+import 'package:user_app/features/auth/domain/leftover_data.dart';
 
 import 'support/fake_auth_repository.dart';
 
@@ -27,6 +28,30 @@ void main() {
       SignedOut(),
       SignedIn('fake-user', canSync: true),
       SignedOut(endedByServer: true),
+    ]);
+  });
+
+  test('what is left on the device follows the repository', () async {
+    final auth = FakeAuthRepository()..leftover = LeftoverData.notDeleted;
+    final container = ProviderContainer.test(
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+    );
+    final seen = <LeftoverData>[];
+    container.listen(
+      currentLeftoverProvider,
+      (_, leftover) => seen.add(leftover),
+      fireImmediately: true,
+    );
+
+    auth.leftover = LeftoverData.inUse;
+    await pumpEventQueue();
+    auth.leftover = LeftoverData.none;
+    await pumpEventQueue();
+
+    expect(seen, const [
+      LeftoverData.notDeleted,
+      LeftoverData.inUse,
+      LeftoverData.none,
     ]);
   });
 

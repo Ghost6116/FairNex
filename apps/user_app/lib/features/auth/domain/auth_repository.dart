@@ -1,4 +1,5 @@
 import 'package:user_app/features/auth/domain/account_state.dart';
+import 'package:user_app/features/auth/domain/leftover_data.dart';
 
 /// Signs people in and out. Every method that fails throws a `SignInFailure`.
 abstract interface class AuthRepository {
@@ -17,8 +18,16 @@ abstract interface class AuthRepository {
   /// Signs in with the [code] from the mail that went to [email].
   Future<void> confirmCode({required String email, required String code});
 
+  /// What could not be deleted after a sign-out. It is right as soon as [signOut] is complete, and it goes back
+  /// to [LeftoverData.none] when the data is really gone.
+  LeftoverData get leftover;
+
+  /// Every later change of [leftover].
+  Stream<LeftoverData> watchLeftover();
+
   /// Signs this device out, also offline, and empties its local data. When that is impossible right now, for
-  /// example because another tab holds the database, every next start tries again.
+  /// example because another tab holds the database, [leftover] says so. The app then tries again every few
+  /// seconds, and at every start.
   ///
   /// With [everywhere] all other devices are signed out too. If the server did not confirm that, this
   /// device is signed out all the same, and then a `SignInFailure` tells that the others are not.

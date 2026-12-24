@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:user_app/features/auth/domain/account_state.dart';
 import 'package:user_app/features/auth/domain/auth_repository.dart';
+import 'package:user_app/features/auth/domain/leftover_data.dart';
 import 'package:user_app/features/auth/domain/sign_in_failure.dart';
 
 /// A sign-in without a server: every code is right.
@@ -30,6 +31,20 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Stream<AccountState> watch() => _changes.stream;
+
+  LeftoverData _leftover = LeftoverData.none;
+  final _leftoverChanges = StreamController<LeftoverData>.broadcast();
+
+  @override
+  LeftoverData get leftover => _leftover;
+
+  set leftover(LeftoverData leftover) {
+    _leftover = leftover;
+    _leftoverChanges.add(leftover);
+  }
+
+  @override
+  Stream<LeftoverData> watchLeftover() => _leftoverChanges.stream;
 
   @override
   String? email;

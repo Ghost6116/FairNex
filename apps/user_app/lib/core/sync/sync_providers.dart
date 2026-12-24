@@ -65,7 +65,13 @@ class CurrentSyncStatus extends _$CurrentSyncStatus {
   SyncStatus build() {
     final runner = ref.watch(syncRunnerProvider);
     if (runner == null) return const SyncStatus();
-    final changes = runner.statuses.listen((status) => state = status);
+    final database = ref.watch(currentDatabaseProvider);
+    final ready = ref.watch(currentDatabaseReadyProvider.notifier);
+    final changes = runner.statuses.listen(
+      (status) => state = status,
+      onError: (Object error, StackTrace stackTrace) =>
+          ready.fail(database, error, stackTrace),
+    );
     ref.onDispose(changes.cancel);
     return runner.status;
   }

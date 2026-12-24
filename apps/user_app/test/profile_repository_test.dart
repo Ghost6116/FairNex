@@ -137,7 +137,55 @@ void main() {
     expect(await payload(), {'locale': null});
   });
 
+  // Otherwise the app would ask somebody for a name that the server has.
+  test('a language before the first sync is no profile', () async {
+    await profiles.saveLocale('de');
+    expect(await payload(), {'locale': 'de'});
+    expect(await profiles.watch().first, isNull);
+
+    await profiles.saveLocale('en');
+    expect(await payload(), {'locale': 'en'});
+    expect(await profiles.watch().first, isNull);
+
+    await profiles.save(displayName: 'Ana', defaultCurrency: 'EUR');
+    expect(await payload(), {
+      'locale': 'en',
+      'display_name': 'Ana',
+      'default_currency': 'EUR',
+    });
+    expect(
+      await profiles.watch().first,
+      const Profile(
+        id: ana,
+        displayName: 'Ana',
+        defaultCurrency: 'EUR',
+        locale: 'en',
+      ),
+    );
+  });
+
+  test(
+    'without a name a synced profile is known, an outdated one not',
+    () async {
+      await database
+          .into(database.profiles)
+          .insert(ProfilesCompanion.insert(id: ana));
+      expect((await profiles.watch().first)!.isSetUp, isFalse);
+      await profiles.saveLocale('de');
+      expect(
+        await profiles.watch().first,
+        const Profile(id: ana, locale: 'de'),
+      );
+
+      await database
+          .update(database.profiles)
+          .write(const ProfilesCompanion(isOutdated: Value(true)));
+      expect(await profiles.watch().first, isNull);
+    },
+  );
+
   test('the language can be cleared', () async {
+    await profiles.save(displayName: 'Ana', defaultCurrency: 'EUR');
     await profiles.saveLocale('de');
     await forgetChange();
 

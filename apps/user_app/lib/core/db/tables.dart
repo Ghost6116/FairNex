@@ -83,7 +83,8 @@ class Profiles extends Table {
   /// Null: the language of the device.
   TextColumn get locale => text().nullable()();
 
-  /// True after "Discard": until the next sync, the server has something else than this row.
+  /// True after "Discard", and when only a language was chosen before the first sync: until the next sync, the
+  /// server has something else than this row, or may have.
   BoolColumn get isOutdated => boolean().withDefault(const Constant(false))();
 
   @override

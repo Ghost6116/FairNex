@@ -96,6 +96,34 @@ void main() {
     expect(await storedVersion(), database.schemaVersion);
   });
 
+  test('a damaged table is found at the start', () async {
+    final names = [
+      for (final table in openApp().allTables) table.actualTableName,
+    ];
+    for (final name in names) {
+      final database = openApp(name: name);
+      await database.open();
+      final place = await database
+          .customSelect(
+            'SELECT rootpage, page_size FROM sqlite_master, pragma_page_size '
+            "WHERE name = '$name'",
+          )
+          .getSingle();
+      await database.close();
+      final size = place.read<int>('page_size');
+      File('${folder.path}/$name.sqlite').openSync(mode: FileMode.append)
+        ..setPositionSync((place.read<int>('rootpage') - 1) * size)
+        ..writeFromSync(List.filled(size, 0xAB))
+        ..closeSync();
+
+      await expectLater(
+        openApp(name: name).open(),
+        throwsA(isA<SqliteException>()),
+        reason: name,
+      );
+    }
+  });
+
   test('foreign keys are checked', () async {
     final row = await openApp().customSelect('PRAGMA foreign_keys').getSingle();
 

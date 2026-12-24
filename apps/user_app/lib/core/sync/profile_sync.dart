@@ -22,18 +22,24 @@ class ProfileSync implements SyncKind {
   Future<Json?> payloadOf(OutboxRow change) async => change.fields;
 
   @override
-  Future<void> applyPulled(Json row) => _database
-      .into(_database.profiles)
-      .insertOnConflictUpdate(
-        ProfilesCompanion.insert(
-          id: row['id']! as String,
-          displayName: Value(row['display_name'] as String?),
-          avatarPath: Value(row['avatar_path'] as String?),
-          defaultCurrency: Value(row['default_currency'] as String?),
-          locale: Value(row['locale'] as String?),
-          isOutdated: const Value(false),
-        ),
-      );
+  Future<void> applyPulled(Json row) async {
+    final id = row['id']! as String;
+    // A rejected change stays visible until the person decides about it.
+    final change = await _database.changeOf(kind, id);
+    final shown = {...row, ...?change?.fields};
+    await _database
+        .into(_database.profiles)
+        .insertOnConflictUpdate(
+          ProfilesCompanion.insert(
+            id: id,
+            displayName: Value(shown['display_name'] as String?),
+            avatarPath: Value(shown['avatar_path'] as String?),
+            defaultCurrency: Value(shown['default_currency'] as String?),
+            locale: Value(shown['locale'] as String?),
+            isOutdated: const Value(false),
+          ),
+        );
+  }
 
   /// A profile has no number, and nobody else can delete it.
   @override

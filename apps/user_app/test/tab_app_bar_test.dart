@@ -25,4 +25,29 @@ void main() {
       expect(tester.getSize(find.byType(AppBar)).height, AppSizes.appBar);
     });
   }
+
+  for (final (width, start, height) in [
+    (1199.0, 20.0, AppSizes.appBar),
+    (1200.0, 32.0, 84.0),
+  ]) {
+    testWidgets('the page starts right below it at $width px', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.padding = const FakeViewPadding(top: 24);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(
+            appBar: TabAppBar(title: 'Groups'),
+            body: Placeholder(),
+          ),
+        ),
+      );
+
+      expect(tester.getTopLeft(find.text('Groups')).dx, start);
+      expect(tester.getTopLeft(find.byType(Placeholder)).dy, 24 + height);
+      expect(tester.getCenter(find.text('Groups')).dy, 24 + height / 2);
+    });
+  }
 }

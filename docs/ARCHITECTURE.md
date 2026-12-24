@@ -54,12 +54,18 @@ features/
   provider.
 - Opening takes at most 15 seconds. After that, or after an error, the app shows "FairNex cannot start". The
   same happens in a browser that could keep the data only in the memory, or in which two tabs could overwrite
-  each other's changes.
+  each other's changes. Whoever is signed in can sign out on that page: nothing else leads out of a damaged
+  database. The page says before that changes which were not sent are lost.
+- Opening reads one row of every table, because SQLite notices some damage only then. If a query of the whole
+  app fails later, its provider reports that to `currentDatabaseReadyProvider.notifier.fail`, and the same page
+  appears.
 - Signing out deletes the database. The deletion waits up to 5 seconds until nobody uses it. In a browser
   that is a lock which all tabs share: every open tab holds it, and closes the database as soon as it hears of
   the sign-out. With a slow server that can be late, so the sign-out tries once more at its end. If a tab still
-  does not let go, nothing is deleted, the mark "to be emptied" stays, and the next start tries again in the
-  background. Never delete a browser database without this lock: the browser would do it later, perhaps when
+  does not let go, nothing is deleted and the mark "to be emptied" stays. The app then tries again every 5
+  seconds and at every start, and the welcome page says so until the data is gone
+  (`currentLeftoverProvider`). A database that never opened does not hold this up: closing it takes at most 2
+  seconds. Never delete a browser database without this lock: the browser would do it later, perhaps when
   new data is in it.
 - The outbox has one row for each changed thing, however often it was changed.
 
@@ -78,11 +84,26 @@ features/
 ## Routes and sign-in
 - `/welcome`, `/welcome/email`, `/welcome/code` and `/profile-setup` lie outside the four tabs.
 - The route guard sends a signed-out person to `/welcome`, and after sign-in back to the page they
-  wanted. Without a name and a currency they first go to `/profile-setup` (from slice 12 on).
+  wanted. Without a name and a currency they first go to `/profile-setup`, and nowhere else. The only other way
+  out of that page is "Sign out". Saving the form is enough: the guard then leads on by itself.
+- Until the app knows the profile, a `ProfileGate` shows a waiting page at the same address. For somebody
+  whose profile is on the device that is an empty page for a frame or two. After 5 seconds the page also offers
+  "Try again" and "Sign out". Every page for signed-in people outside the tabs needs a gate of its own; the tabs
+  have one.
+- Another tab of the browser can sign in another person. The router then closes everything without an address
+  and goes to `/groups`, and the gate builds its pages anew. So no text of one person stays in a form of the
+  next one.
+- Somebody whose saved sign-in is no longer valid stays signed in with their data (`SignedIn` with `canSync:
+  false`). They may open `/welcome/email` and `/welcome/code` to sign in again:
+  `onTheWayTo(AppRoutes.welcomeEmail, router.state.uri)` leads there and back to the same page. The same counts
+  when only the server refuses a session that still looks valid here (`lostSignInProvider`).
 - The page they wanted stands in the address (`/welcome?from=/account`), so a reload keeps it. Only paths
-  inside the app count; anything else leads to `/groups`.
+  inside the app count, without the sign-in and `/profile-setup`; anything else leads to `/groups`.
 - The guard replaces addresses in the browser's history instead of adding them. The back button never
   returns to a page that would send the person away again.
+- Lists and questions (`showPicker`, `showPageOrDialog`, `showDialog`) have no address. They open on the
+  navigator of the whole app. "Back" in the browser closes the uppermost one and the page stays. One limit is
+  left: when the page is the first one in the history of the tab, the browser leaves the app without asking it.
 - An address that does not exist shows "page not found" to everybody, signed in or not.
 - During the sign-in the email address lives only in memory: never in an address, a log or on the device.
   After a reload, `/welcome/code` therefore starts again at the email step. Once somebody is signed in, it
@@ -90,10 +111,32 @@ features/
 - An address gets its next mail after 60 seconds. If the server refuses one, the email step also offers
   "I already have a code": the last mail may have gone out before a restart of the app.
 - A damaged query (`?x=%FF`) is dropped, because go_router cannot open such a page.
-- When the server ended the session, `/welcome` says so, and that the data is still on this device.
+- When the server ended the session, `/welcome` says so, and that the data is still on this device. That stays
+  until the next sign-in, in every tab and after a restart.
 - There is no loading route. While the session and the database open, the address stays the same and the
   page shows a loading or error view.
+- A page below a tab is a child of the route of that tab, so "back" leads to the tab, also after a reload. It
+  has the whole window on phones; `HomeShell` hides the bottom bar.
+- A form is such a child too, but on the navigator of the whole app (`parentNavigatorKey`) and with a
+  `PageOrDialog` as its page: it covers everything on phones and is a dialog from 600 px. It lies outside of
+  the tabs, so it needs a `ProfileGate` of its own. The first one is `/account/profile`. Its fields are the
+  same widget as in `/profile-setup` (`ProfileForm`).
+- `/account/licences` lists the packages with their licences, from Flutter's `LicenseRegistry`. It is a page of
+  our own, because Flutter's looks different on wide windows and has no place for our navigation.
+- Android's back button closes the page, then goes to Groups, then leaves the app.
 - Invites use `/join/:inviteCode` (Phase 3).
+
+## Language and currencies
+- Every device has its own language: the one of the device, or the one that the person chose there. The choice
+  also goes into the profile as `locale`, but only for texts that the server sends. Another device does not
+  take it over.
+- The names of the currencies are one message in the ARB files, `currencyName`. They come from Unicode CLDR
+  (`Intl.DisplayNames` of Node.js). A new currency in expense_core needs a name in both files; a test says so.
+- The suggested currency is the one of the country in the device's language setting. The first two letters of
+  a currency code are its country (`INR`, India). `core/l10n/currencies.dart` lists the exceptions. The
+  package intl knows the currency of only about 25 countries.
+- In the edit form, a new language counts at once and "Cancel" does not take it back. It belongs to the device,
+  not to the profile, and the person has to be able to read the form.
 
 ## Sync design
 The protocol, its rules and the reasons are in
@@ -114,8 +157,14 @@ The protocol, its rules and the reasons are in
 7. The UI shows the sync status (synced, n changes waiting, offline, error with "Try again"). A change
    that the server rejects stays visible, marked "Not saved for the others".
 
-Signing out deletes the local database, after a question if changes still wait. An expired session deletes
-nothing.
+Signing out deletes the local database, after a question that names the changes which would be lost
+(`showSignOutDialog`). Only two pages sign out without it: the one that waits for a profile, because nothing is
+on the device yet, and "FairNex cannot start", which says itself what is lost. An expired session deletes
+nothing. `signOutProvider` knows how far a sign-out is, without a widget: `prepare` sends what waits, at most
+10 seconds long, and then says how many changes would be lost, or that they cannot be counted. `signOut` signs
+out this device or all of them, but only the person who was asked. `signOutAtOnce` is for the two pages without
+a question.
+If the server did not confirm that the others are signed out, the welcome page says so.
 
 ### In the code
 Everything is in `core/sync`:
@@ -129,6 +178,7 @@ Everything is in `core/sync`:
 | `outbox.dart` | `noteChange`: a repository calls it in the transaction that changes the row |
 | `sync_runner.dart` | Decides when to run, and keeps the status |
 | `sync_providers.dart` | `syncRunnerProvider` (sync now, send everything, try again, discard) and `currentSyncStatusProvider` |
+| `shown_sync_status.dart` | `shownSyncStatusProvider`: the status for the screens. A run of less than a second does not flash up. And `minutesSinceLastSyncProvider` |
 
 - **When it runs:** at the start and after a sign-in, after every local change, when the app comes back to the
   front, when the browser is online again, and by hand. After a failure it waits 2 seconds, then twice as long
