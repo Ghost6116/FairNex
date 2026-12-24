@@ -61,7 +61,7 @@ Map<String, Object?> bodyOf(Request request) =>
     jsonDecode(request.body) as Map<String, Object?>;
 
 /// An answer of the server.
-Response jsonResponse(int status, Object body) => Response(
+Response jsonResponse(int status, Object? body) => Response(
   jsonEncode(body),
   status,
   headers: const {

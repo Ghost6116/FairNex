@@ -51,3 +51,14 @@ bool _isInvisible(int character) =>
     character >= 0x2060 && character <= 0x206F ||
     character >= 0xFE00 && character <= 0xFE0F ||
     character >= 0xE0000 && character <= 0xE0FFF;
+
+/// What is wrong with a typed line.
+enum LineProblem { empty, tooLong }
+
+/// Checks a [typed] line that can have [maxLength] characters, counted like the server does: an emoji is one or
+/// more of them. Null means that [cleanLine] of it can be saved.
+LineProblem? lineProblemOf(String typed, {required int maxLength}) {
+  final length = cleanLine(typed).runes.length;
+  if (length == 0) return LineProblem.empty;
+  return length > maxLength ? LineProblem.tooLong : null;
+}

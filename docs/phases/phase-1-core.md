@@ -51,14 +51,14 @@ screen) before the next one starts, the profile first. So mistakes in the sync s
       something the Tab key can reach, also when it is empty or loading, with a test.
 - [x] **14** Groups and members in the database, with the list of currencies the server accepts, also for
       `profiles.default_currency`.
-- [ ] **15** Groups and members on the device, first convergence test: simulated devices with lost, late
+- [x] **15** Groups and members on the device, first convergence test: simulated devices with lost, late
       and repeated messages must end equal.
 - [ ] **16** Groups list, create a group (M05, W05).
 - [ ] **17** Group page, members, placeholder members, edit (M04, W04).
 
 ### `Task/phase-1-expenses`
 - [x] **18** Expenses with payers, splits, items and the sum check in the database.
-- [ ] **19** Expenses on the device: parallel writers, lost and late answers.
+- [x] **19** Expenses on the device: parallel writers, lost and late answers.
 - [ ] **20** Add an expense with an equal split, list, detail (M08, W07, M09, W08). A group whose balance is beyond the
       limit of `Money` says "Balance not available", and all other groups still show theirs (SYNC_CONTRACT.md,
       section 6).

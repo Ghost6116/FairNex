@@ -76,4 +76,15 @@ void main() {
       }
     }
   });
+
+  test('the length of a line counts characters like the server does', () {
+    LineProblem? check(String typed) => lineProblemOf(typed, maxLength: 3);
+
+    expect(check(''), LineProblem.empty);
+    expect(check(' \n\u202e '), LineProblem.empty);
+    expect(check(' abc\n'), isNull);
+    expect(check('😀😀😀'), isNull);
+    expect(check('abcd'), LineProblem.tooLong);
+    expect(check('a\tbc'), LineProblem.tooLong);
+  });
 }

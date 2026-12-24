@@ -311,6 +311,15 @@ final class AdjustmentsTooHigh extends SplitProblem {
   final Money left;
 }
 
+/// Someone has an adjustment above [maxEntryMinor], or below its negative.
+final class AdjustmentTooLarge extends SplitProblem {
+  /// Says that the adjustment of [memberId] is too large.
+  const AdjustmentTooLarge(this.memberId);
+
+  /// The first person, by member id, with such an adjustment.
+  final String memberId;
+}
+
 /// Someone would owe less than nothing, because their adjustment is lower than minus the equal
 /// part.
 final class NegativeShares extends SplitProblem {
@@ -342,6 +351,15 @@ final class ItemNotPositive extends SplitProblem {
   final int index;
 }
 
+/// The amount of an item is above [maxEntryMinor]. That is possible with a large discount.
+final class ItemTooLarge extends SplitProblem {
+  /// Says that the item at [index] is too large.
+  const ItemTooLarge(this.index);
+
+  /// The position of the first such item, from 0.
+  final int index;
+}
+
 /// Nobody shares an item.
 final class ItemWithoutPeople extends SplitProblem {
   /// Says that nobody shares the item at [index].
@@ -357,8 +375,8 @@ final class ItemWithoutPeople extends SplitProblem {
 /// [AdjustmentSplit]. A form for a new expense therefore makes the id when it opens, so that the
 /// preview shows what is saved later. The id never decides whether the input is accepted.
 ///
-/// Throws an [ArgumentError] when the currencies differ, and a [RangeError] when a sum is beyond
-/// the limits of [Money]. Amounts up to [maxEntryMinor] never add up to that much.
+/// Throws an [ArgumentError] when the currencies differ, and a [RangeError] when the amounts of an
+/// [ExactSplit] add up to more than [Money] can hold. Amounts up to [maxEntryMinor] never do.
 SplitResult computeSplit({
   required String expenseId,
   required Money total,
@@ -401,6 +419,12 @@ SplitResult computeSplit({
       if (shares.values.every((count) => count == 0)) return const NoShares();
       owed = partsByWeight(shares.values);
     case AdjustmentSplit(:final adjustments):
+      for (final MapEntry(key: memberId, value: adjustment)
+          in adjustments.entries) {
+        if (adjustment.amountMinor.abs() > maxEntryMinor) {
+          return AdjustmentTooLarge(memberId);
+        }
+      }
       final left = amountLeft(total, adjustments.values);
       if (left.amountMinor < 0) return AdjustmentsTooHigh(left);
       // Checked before the leftover cents are handed out. They could lift a share to zero, and then
@@ -474,6 +498,7 @@ SplitProblem? _itemProblem(List<SplitItem> items, String currency) {
       throw ArgumentError.value(amount, 'items', 'is not in $currency');
     }
     if (amount.amountMinor <= 0) return ItemNotPositive(i);
+    if (amount.amountMinor > maxEntryMinor) return ItemTooLarge(i);
     if (memberIds.isEmpty) return ItemWithoutPeople(i);
   }
   return null;

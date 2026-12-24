@@ -29,6 +29,10 @@ class FaultyNetwork implements SyncApi {
   Future<SyncOverview> overview() => _pass(_server.overview);
 
   @override
+  Future<SyncPage?> group(String groupId, {required int after}) =>
+      _pass(() => _server.group(groupId, after: after));
+
+  @override
   Future<SyncAnswer> save(SyncRequest request) =>
       _pass(() => _server.save(request));
 

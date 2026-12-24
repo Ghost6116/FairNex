@@ -9,6 +9,7 @@ import 'package:user_app/core/sync/sync_api.dart';
 import 'package:user_app/core/sync/sync_failure.dart';
 import 'package:user_app/core/sync/sync_runner.dart';
 import 'package:user_app/core/sync/sync_status.dart';
+import 'package:user_app/features/groups/domain/group_type.dart';
 
 import 'support/fake_sync_server.dart';
 import 'support/sync_device.dart';
@@ -293,6 +294,33 @@ void main() {
 
       expect(runner.status.rejected, isEmpty);
       expect(time.finish(phone.profile()), (null, null, null));
+    });
+
+    testInFakeTime('says what goes with it when it is discarded', (time) {
+      phone.api.onSave = (request, send) =>
+          throw SyncFailure.ofServer('PT409', 'too_many_groups');
+      final runner = start(time);
+      final trip = time.finish(
+        phone.groups.create(
+          name: 'Lisbon',
+          type: GroupType.trip,
+          currency: 'EUR',
+          placeholders: ['Tom'],
+        ),
+      );
+      time.elapse(const Duration(seconds: 1));
+      phone.api.onSave = null;
+      expect(runner.status.waiting, 1);
+      final group = runner.status.rejected.single;
+      expect(group, RejectedChange(OutboxKind.group, trip, 'too_many_groups'));
+
+      expect(time.finish(runner.countDependent(group)), 1);
+      time.finish(runner.discard(group));
+
+      expect(runner.status.waiting, 0);
+      expect(runner.status.rejected, isEmpty);
+      expect(time.finish(phone.groupsHere()), isEmpty);
+      expect(server.requests, isEmpty);
     });
   });
 

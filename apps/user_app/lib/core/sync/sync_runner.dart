@@ -6,7 +6,7 @@ import 'package:user_app/core/db/tables.dart';
 import 'package:user_app/core/log/app_log.dart';
 import 'package:user_app/core/sync/browser_native.dart'
     if (dart.library.js_interop) 'package:user_app/core/sync/browser_web.dart';
-import 'package:user_app/core/sync/profile_sync.dart';
+import 'package:user_app/core/sync/outbox.dart';
 import 'package:user_app/core/sync/sync_api.dart';
 import 'package:user_app/core/sync/sync_engine.dart';
 import 'package:user_app/core/sync/sync_failure.dart';
@@ -24,12 +24,7 @@ class SyncRunner {
     Random? random,
   }) : _lockName = 'fairnex_sync_$ownerId',
        _random = random ?? Random(),
-       _engine = SyncEngine(
-         database: _database,
-         api: api,
-         ownerId: ownerId,
-         kinds: [ProfileSync(_database)],
-       ) {
+       _engine = SyncEngine(database: _database, api: api, ownerId: ownerId) {
     _outboxChanges = _database
         .select(_database.outbox)
         .watch()
@@ -49,8 +44,8 @@ class SyncRunner {
   final _statuses = StreamController<SyncStatus>.broadcast();
 
   /// The run that is going on, and the one that follows it.
-  Future<void>? _running;
-  Future<void>? _next;
+  Future<SyncProblem?>? _running;
+  Future<SyncProblem?>? _next;
 
   Timer? _retry;
   var _failures = 0;
@@ -66,10 +61,11 @@ class SyncRunner {
   /// Every later change of [status]. An error means that the local database cannot be read.
   Stream<SyncStatus> get statuses => _statuses.stream;
 
-  /// Sends and loads everything. Complete when that is done or has failed: see [status].
+  /// Sends and loads everything. Complete when that is done or has failed: see [status]. Returns what stopped
+  /// it, or null.
   ///
   /// While a run is going on, one more follows it, because the first may be past the latest change already.
-  Future<void> syncNow() {
+  Future<SyncProblem?> syncNow() {
     if (_running case final running?) {
       return _next ??= running.then((_) {
         _next = null;
@@ -113,6 +109,11 @@ class SyncRunner {
     await syncNow();
   }
 
+  /// How many other changes "Discard" takes along, because the server never had what they name. If there are
+  /// any, ask the person first.
+  Future<int> countDependent(RejectedChange change) =>
+      _engine.countDependent(change.kind, change.rowId);
+
   /// "Discard" for a rejected change: the thing becomes again what it is for the others.
   Future<void> discard(RejectedChange change) async {
     await _engine.discard(change.kind, change.rowId);
@@ -127,20 +128,20 @@ class SyncRunner {
     unawaited(_statuses.close());
   }
 
-  Future<void> _start() {
-    if (_isDisposed) return Future.value();
+  Future<SyncProblem?> _start() {
+    if (_isDisposed) return Future.value(SyncProblem.later);
     _retry?.cancel();
     return _running = _run().whenComplete(() => _running = null);
   }
 
-  Future<void> _run() async {
+  Future<SyncProblem?> _run() async {
     _show(phase: SyncPhase.syncing);
     SyncProblem? problem;
     try {
       problem = await withTabLock(_lockName, _engine.run);
     } catch (error, stackTrace) {
       // When the person signs out, the database closes in the middle of a run.
-      if (_isDisposed) return;
+      if (_isDisposed) return SyncProblem.later;
       logProblem(
         'The sync failed',
         code: '${error.runtimeType}',
@@ -148,7 +149,7 @@ class SyncRunner {
       );
       problem = SyncProblem.later;
     }
-    if (_isDisposed) return;
+    if (_isDisposed) return SyncProblem.later;
 
     switch (problem) {
       case null:
@@ -165,6 +166,7 @@ class SyncRunner {
         _show(phase: SyncPhase.delayed);
         _retryLater();
     }
+    return problem;
   }
 
   /// Every pause is twice as long as the one before, plus a little chance: after a failure of the server, not
@@ -184,8 +186,7 @@ class SyncRunner {
       waiting: waiting.length,
       rejected: [
         for (final change in changes)
-          if (change.state == OutboxState.rejected)
-            RejectedChange(change.kind, change.rowId, change.lastError ?? ''),
+          if (change.state == OutboxState.rejected) change.asRejected,
       ],
     );
 

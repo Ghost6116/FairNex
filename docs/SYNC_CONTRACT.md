@@ -273,7 +273,8 @@ The first step that fails decides the answer.
 screen are current. If something could not be sent, the action does not start. Rejected changes do not stop it,
 except for leaving and removing (section 6). Then the app calls the function directly and changes nothing on the
 device itself. Without an answer it may repeat the call with the same operation id and counter. The next run
-follows at once and brings the result. `stale` means "not done" here: ask the person to try again.
+follows at once and brings the result. `stale` means "not done" here: ask the person to try again. The
+app raises its counter first, and takes a new device id after the second time in a row, so the next try works.
 
 ### Errors
 
@@ -744,7 +745,9 @@ the app offers only active members.
 3. `sync_group` for every group whose number in step 1 is not its cursor, and for every group that got an answer in
    step 2, until `has_more` is false.
 
-- An error that is tried again later ends step 2, not the run. Otherwise `daily_limit` would also keep the changes
+- An error that is tried again later ends step 2, not the run. After `daily_limit`, step 2 goes on with other
+  changes, and ends after three such answers for one kind of thing, or after one for a group or a payment: the limit
+  for added friends must not hold back expenses. Otherwise `daily_limit` would also keep the changes
   of the others away until the next day. Only an error that stops the run (decision 0004, rule 4), or no
   connection, ends it.
 - After an answer with the number R, the cursor of that group becomes at most **R - 1** (decision 0004, rule 2). Not
@@ -755,7 +758,7 @@ the app offers only active members.
 
 ### In which order the app sends
 Profile, groups, members, expenses, payments. Within one kind: the oldest change first, so a payment goes before
-its undo.
+its undo. Changes that met the daily limit go last within their kind.
 
 A row is sent only when everything it names has a number from the server: the group, the members in it, the payment
 it undoes. Until then it waits, also when the thing it needs was rejected. "Discard" for a group, a member or a

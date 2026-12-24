@@ -88,29 +88,49 @@ The exact keys, answers and errors are in [SYNC_CONTRACT.md](../SYNC_CONTRACT.md
    the same or higher.
 2. The cursor moves only if it still has the value the page was requested with, in the same local
    transaction. After a push answer with number R it becomes at most R - 1. A row that was skipped under rule 1
-   has to come again, and it can have exactly the number R: the answer may be about the work of somebody else,
-   for example the same undo from another phone (SYNC_CONTRACT.md, section 7).
+   has to come again. It may have a higher number, or exactly R: the answer may be about the work of somebody
+   else, for example the same undo from another phone (SYNC_CONTRACT.md, section 7).
 3. Before each request, and before using each answer, the signed-in user must be the owner of the open
    database. If not: stop, change nothing, show "Sign in again".
 4. Errors are read by code. The client passes on the HTTP status only when the body has no code.
    - 42501, 401, PT401 and PGRST30x stop the run: "Sign in again".
    - PT403 with the message `account_disabled` stops it too. The waiting changes stay as they are, and the
      app says that the account is disabled.
-   - No answer, 408, 429, PT429, 5xx, 40*, 53*, 57* and PGRST00x are tried again.
+   - No answer, 408, 429, PT429, PT5*, 5xx, 40*, 53*, 57*, PGRST00x, PGRST106 and PGRST202 are tried again.
    - Other PT4xx, 22* and 23* mean rejected.
    - Any other code is tried again and counts as rejected after five times in a row.
+   - `not_a_member` is not a rejection. The next overview decides: if it does not list the group, rule 7
+     removes it, and otherwise the change is sent again. The same change gets only two chances in one run.
+   - After `daily_limit` the run goes on with other changes, because one of them can count more than all the
+     rest. It stops after three of one kind, or after one group or payment. In the next run these changes come
+     last within their kind.
 5. Answers: `ok` clears the waiting change, if it is still the one that was sent. `gone` also marks the
    local row as deleted. `stale` never counts as saved: if the change that was sent is still the waiting
-   one, it is sent again with a new operation id and counter; otherwise the answer is ignored.
+   one, it is sent again with a new operation id and counter; otherwise the answer is ignored. `stale` twice
+   in a row for the same change means that a copy of this database uses the same device id: then the app takes
+   a new device id first. The same holds for calls that work only online, but there the person has to tap
+   again. We accept one case: a request from before the new device id that arrives after a newer change of the
+   same row wins, because the server counts for each device. That needs a copied browser and a very slow
+   request at once.
+
+   A change of a profile or a group holds only the changed fields. When such a request gets no answer, it is
+   repeated exactly as it was, and what the person has changed since goes out after it as a change of its own.
+   Together they would bring the first fields back over what somebody else has saved in between. Only when the
+   server says that it did not save the first request, the two become one again.
 6. A rejected change stays visible as "Not saved for the others", with "Try again" and "Discard". It counts
    in the balance unless its currency differs from the group's. "Discard" deletes the local copy. If the
    server never had the row (it has no number, and no pulled version of it was skipped), that is all.
    Otherwise the group's cursor goes back to 0 in the same transaction, and the group shows no balance
-   until it is completely loaded again.
+   until it is completely loaded again. A change that names something the server never had can never be
+   sent. So "Discard" takes it along, after a question.
 7. A group is removed from the device only if it had a server number before the question was sent. Another
-   browser tab may just have created it.
+   browser tab may just have created it. The other reason is `not_a_member` for a group without a
+   number: the server had it once and does not make it again.
 8. New `epoch`: delete every row that is not waiting, except the group and members that a waiting change
-   needs. Forget the numbers of the rows that stay, set all cursors to 0 and load everything again.
+   needs. Forget the numbers of the rows that stay, set all cursors to 0 and load everything again. Nothing is
+   sent to a group before that. What stayed and is not on the server goes out like something new, with all
+   keys. A hidden group cannot be sent: it goes with its changes, and the app says how many. Rejected changes
+   and requests without an answer wait again like new ones: the server that has judged them is gone.
 
 ## Alternatives considered
 - **`updated_at` with an overlap window**: simple, but only probably correct.

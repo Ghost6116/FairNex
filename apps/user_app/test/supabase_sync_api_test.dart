@@ -24,6 +24,39 @@ const request = SyncRequest(
 
 const okAnswer = {'status': 'ok', 'rev': null};
 
+const Json overviewAnswer = {
+  'epoch': 3,
+  'me': {'id': ana},
+  'groups': [
+    {'id': 'trip', 'rev': 5},
+    {'id': 'home', 'rev': 1},
+  ],
+  'friends': [
+    {'id': 'friendship', 'name': 'Ben'},
+  ],
+  'outgoing_requests': [
+    {'id': 'to-lena', 'email': 'lena@example.com'},
+  ],
+  'incoming_requests': [
+    {'id': 'from-cleo', 'name': 'Cleo'},
+  ],
+};
+
+const Json pageAnswer = {
+  'group': {'id': 'trip', 'rev': 5},
+  'members': [
+    {'id': 'ana-in-trip', 'rev': 1},
+  ],
+  'expenses': [
+    {'id': 'dinner', 'rev': 3},
+  ],
+  'settlements': [
+    {'id': 'payment', 'rev': 4},
+  ],
+  'next_after': 4,
+  'has_more': true,
+};
+
 /// The client of Supabase, which sends its requests through [http].
 SupabaseClient clientWith(Client http) {
   final client = SupabaseClient(
@@ -33,6 +66,7 @@ SupabaseClient clientWith(Client http) {
       autoRefreshToken: false,
       authFlowType: AuthFlowType.implicit,
     ),
+    postgrestOptions: const PostgrestClientOptions(schema: 'api'),
     httpClient: http,
   );
   addTearDown(client.dispose);
@@ -107,16 +141,189 @@ void main() {
   });
 
   test('reads the overview', () async {
-    answer = (_) => jsonResponse(200, {
-      'epoch': 3,
-      'me': {'id': ana},
-    });
+    answer = (_) => jsonResponse(200, overviewAnswer);
 
     final overview = await api.overview();
 
     expect(requests.single.url.path, '/rest/v1/rpc/sync_overview');
     expect(overview.epoch, 3);
     expect(overview.me, {'id': ana});
+    expect(overview.groups, {'trip': 5, 'home': 1});
+    expect(overview.friends, overviewAnswer['friends']);
+    expect(overview.outgoingRequests, overviewAnswer['outgoing_requests']);
+    expect(overview.incomingRequests, overviewAnswer['incoming_requests']);
+  });
+
+  test('reads an overview without anything in it', () async {
+    answer = (_) => jsonResponse(200, {
+      ...overviewAnswer,
+      'me': null,
+      for (final list in [
+        'groups',
+        'friends',
+        'outgoing_requests',
+        'incoming_requests',
+      ])
+        list: const <Object?>[],
+    });
+
+    final overview = await api.overview();
+
+    expect(overview.me, null);
+    expect(overview.groups, isEmpty);
+    expect(overview.friends, isEmpty);
+    expect(overview.outgoingRequests, isEmpty);
+    expect(overview.incomingRequests, isEmpty);
+  });
+
+  test('asks for a page of a group and reads it', () async {
+    answer = (_) => jsonResponse(200, pageAnswer);
+
+    final page = (await api.group('trip', after: 2))!;
+
+    expect(requests.single.url.path, '/rest/v1/rpc/sync_group');
+    expect(bodyOf(requests.single), {
+      'p_group_id': 'trip',
+      'p_after': 2,
+      'p_limit': 100,
+    });
+    expect(tokenOf(requests.single), token());
+    expect(page.group, pageAnswer['group']);
+    expect(page.members, pageAnswer['members']);
+    expect(page.expenses, pageAnswer['expenses']);
+    expect(page.settlements, pageAnswer['settlements']);
+    expect((page.nextAfter, page.hasMore), (4, true));
+  });
+
+  test('a group of other people has no page', () async {
+    answer = (_) => jsonResponse(200, null);
+
+    expect(await api.group('trip', after: 0), null);
+  });
+
+  test('the last page can have a lower number than the question', () async {
+    // The server works with a backup that is older than the data here.
+    answer = (_) => jsonResponse(200, {...pageAnswer, 'has_more': false});
+
+    final page = (await api.group('trip', after: 9))!;
+
+    expect((page.nextAfter, page.hasMore), (4, false));
+  });
+
+  group('an answer in another form is not used:', () {
+    /// Everything that can be wrong with the value of one key in an object.
+    Iterable<Json> brokenForms(Json good, {Set<String> nullable = const {}}) =>
+        [
+          for (final key in good.keys) ...[
+            {...good}..remove(key),
+            for (final wrong in [
+              if (!nullable.contains(key)) null,
+              'text',
+              1.5,
+              <Object?>['text'],
+              <Object?>[null],
+              <Object?>[<String, Object?>{}],
+              if (good[key] is! bool) true,
+              if (good[key] is! int) 7,
+            ])
+              {...good, key: wrong},
+          ],
+        ];
+
+    Future<void> expectUnknown(
+      Object? body,
+      Future<Object?> Function() call,
+    ) async {
+      answer = (_) => jsonResponse(200, body);
+      await expectLater(
+        call(),
+        failsWith(SyncProblem.unknown, 'unknown_answer'),
+        reason: '$body',
+      );
+    }
+
+    test('the overview', () async {
+      for (final body in [
+        null,
+        7,
+        'text',
+        const <Object?>[],
+        ...brokenForms(overviewAnswer, nullable: {'me'}),
+        for (final group in const [
+          {'id': 'trip'},
+          {'rev': 5},
+          {'id': 'trip', 'rev': '5'},
+          {'id': 'trip', 'rev': null},
+          {'id': 5, 'rev': 5},
+        ])
+          {
+            ...overviewAnswer,
+            'groups': [
+              {'id': 'home', 'rev': 1},
+              group,
+            ],
+          },
+        for (final list in [
+          'friends',
+          'outgoing_requests',
+          'incoming_requests',
+        ])
+          {
+            ...overviewAnswer,
+            list: [
+              {'id': null},
+            ],
+          },
+      ]) {
+        await expectUnknown(body, api.overview);
+      }
+    });
+
+    test('a page', () async {
+      for (final body in [
+        7,
+        'text',
+        const <Object?>[],
+        ...brokenForms(pageAnswer),
+        for (final row in const [
+          {'id': 'x'},
+          {'rev': 5},
+          {'id': 'x', 'rev': '5'},
+          {'id': 5, 'rev': 5},
+        ]) ...[
+          {...pageAnswer, 'group': row},
+          for (final list in ['members', 'expenses', 'settlements'])
+            {
+              ...pageAnswer,
+              list: [row],
+            },
+        ],
+      ]) {
+        await expectUnknown(body, () => api.group('trip', after: 0));
+      }
+    });
+
+    test('a page after which the app would ask the same again', () async {
+      for (final after in [4, 5]) {
+        await expectUnknown(pageAnswer, () => api.group('trip', after: after));
+      }
+    });
+
+    test('what became of a change', () async {
+      for (final body in [
+        null,
+        7,
+        const <Object?>[],
+        const {'status': 'ok'},
+        const {'rev': 1},
+        const {'status': 'done', 'rev': 1},
+        const {'status': null, 'rev': 1},
+        const {'status': 'ok', 'rev': '1'},
+        const {'status': 'ok', 'rev': 1.5},
+      ]) {
+        await expectUnknown(body, () => api.save(request));
+      }
+    });
   });
 
   group('errors', () {
@@ -127,7 +334,7 @@ void main() {
         (429, 'PT429', 'daily_limit', SyncProblem.later, null),
         (403, '42501', 'permission denied', SyncProblem.signInAgain, '42501'),
         (504, 'PGRST003', 'Timed out', SyncProblem.later, 'PGRST003'),
-        (404, 'PGRST202', 'No function', SyncProblem.unknown, 'PGRST202'),
+        (404, 'PGRST202', 'No function', SyncProblem.later, 'PGRST202'),
       ]) {
         answer = (_) => jsonResponse(status, {
           'code': code,
@@ -209,34 +416,46 @@ void main() {
   });
 
   group('the session', () {
-    test('that is lost or belongs to somebody else sends nothing', () async {
-      await signIn(ben);
-      await expectLater(api.overview(), failsWith(SyncProblem.signInAgain));
+    /// Every call, with an answer that is fine.
+    final calls = <String, (Future<Object?> Function(), Object?)>{
+      'the overview': (() => api.overview(), overviewAnswer),
+      'a page': (() => api.group('trip', after: 0), pageAnswer),
+      'no page': (() => api.group('trip', after: 0), null),
+      'a change': (() => api.save(request), okAnswer),
+    };
 
-      await client.auth.signOut(scope: SignOutScope.local);
-      await expectLater(api.save(request), failsWith(SyncProblem.signInAgain));
+    for (final MapEntry(key: name, value: (call, body)) in calls.entries) {
+      test('that is lost or belongs to somebody else sends nothing: '
+          '$name', () async {
+        await signIn(ben);
+        await expectLater(call(), failsWith(SyncProblem.signInAgain));
 
-      expect(requests, isEmpty);
-    });
+        await client.auth.signOut(scope: SignOutScope.local);
+        await expectLater(call(), failsWith(SyncProblem.signInAgain));
 
-    test('that changes during a request makes the answer useless', () async {
-      for (final response in [
-        jsonResponse(200, okAnswer),
-        jsonResponse(422, {'code': 'PT422', 'message': 'invalid_payload'}),
-      ]) {
-        await signIn(ana);
-        answer = (_) async {
-          await signIn(ben);
-          return response;
-        };
+        expect(requests, isEmpty);
+      });
 
-        await expectLater(
-          api.save(request),
-          failsWith(SyncProblem.signInAgain),
-          reason: '${response.statusCode}',
-        );
-      }
-    });
+      test('that changes during a request makes the answer useless: '
+          '$name', () async {
+        for (final response in [
+          jsonResponse(200, body),
+          jsonResponse(422, {'code': 'PT422', 'message': 'invalid_payload'}),
+        ]) {
+          await signIn(ana);
+          answer = (_) async {
+            await signIn(ben);
+            return response;
+          };
+
+          await expectLater(
+            call(),
+            failsWith(SyncProblem.signInAgain),
+            reason: '${response.statusCode}',
+          );
+        }
+      });
+    }
 
     test('that changes just before a request does not lend it another '
         'token', () async {

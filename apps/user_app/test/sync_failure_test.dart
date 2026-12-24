@@ -19,6 +19,7 @@ void main() {
         '40P01',
         '53300', //
         '57014', 'PGRST000', 'PGRST003',
+        'PGRST106', 'PGRST202', 'PT500', 'PT503', //
       ],
       SyncProblem.rejected: [
         'PT403', 'PT404', 'PT409', 'PT422', '22P02', '23505', '23514', //
@@ -27,11 +28,9 @@ void main() {
         '400',
         '403',
         '404',
-        'PGRST202',
         '42883',
         'P0001',
         'XX000',
-        'PT500',
         '', //
       ],
       SyncProblem.offline: ['200', '302'],
@@ -86,9 +85,10 @@ void main() {
     }
     for (final json in <Object?>[
       null,
-      const {'epoch': 1},
-      const {'epoch': null, 'me': null},
-      const {'epoch': 1, 'me': 'ana'},
+      const {'epoch': 1, 'me': null},
+      const {..._emptyLists, 'epoch': 1},
+      const {..._emptyLists, 'epoch': null, 'me': null},
+      const {..._emptyLists, 'epoch': 1, 'me': 'ana'},
     ]) {
       expect(
         () => SyncOverview.fromJson(json),
@@ -107,10 +107,29 @@ void main() {
     expect((gone.result, gone.rev), (SyncResult.gone, 7));
 
     final overview = SyncOverview.fromJson(const {
+      ..._emptyLists,
       'epoch': 2,
       'me': null,
-      'groups': <Object?>[],
+      'x': 1,
     });
     expect((overview.epoch, overview.me), (2, null));
+
+    final page = SyncPage.fromJson(const {
+      'group': {'id': 'trip', 'rev': 3, 'x': 1},
+      'members': <Object?>[],
+      'expenses': <Object?>[],
+      'settlements': <Object?>[],
+      'next_after': 3,
+      'has_more': false,
+      'x': 1,
+    }, after: 0);
+    expect((page.nextAfter, page.hasMore), (3, false));
   });
 }
+
+const _emptyLists = {
+  'groups': <Object?>[],
+  'friends': <Object?>[],
+  'outgoing_requests': <Object?>[],
+  'incoming_requests': <Object?>[],
+};
