@@ -563,6 +563,33 @@ void main() {
       expect(find.byType(GroupsScreen), findsOneWidget);
     });
 
+    testWidgets('signs nobody in who has gone back while it was checked', (
+      tester,
+    ) async {
+      for (final leave in <Future<void> Function()>[
+        () => tester.tap(find.text('Use another address')),
+        () => tester.binding.handlePopRoute(),
+      ]) {
+        auth = FakeAuthRepository();
+        await openCode(tester);
+        final answer = Completer<void>();
+        auth.answer = answer.future;
+        await tester.enterText(field, '12345678');
+        await tester.pump();
+        await leave();
+        // The answer comes while the page still slides out.
+        await tester.pump();
+        expect(find.byType(CodeScreen), findsOneWidget);
+        expect(currentUrl(tester), '/welcome/email');
+
+        answer.complete();
+        await tester.pumpAndSettle();
+        expect(auth.current, const SignedOut());
+        expect(currentUrl(tester), '/welcome/email');
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('corrected while the first one is checked, is sent too', (
       tester,
     ) async {
@@ -1068,6 +1095,24 @@ void main() {
       expect(find.byType(WelcomeScreen), findsOneWidget);
       await browser.back();
       expect(browser.hasLeft, isTrue);
+    });
+
+    testWidgets('in a browser stops the check of a code', (tester) async {
+      final browser = FakeBrowser(tester, '/');
+      await openCode(tester);
+      final answer = Completer<void>();
+      auth.answer = answer.future;
+      await tester.enterText(field, '12345678');
+      await tester.pump();
+
+      // The ring turns until the answer comes, so the page is not still before that.
+      unawaited(Future.delayed(const Duration(seconds: 2), answer.complete));
+      await browser.back();
+      expect(find.byType(EmailScreen), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(answer.isCompleted, isTrue);
+      expect(auth.current, const SignedOut());
     });
 
     testWidgets('in a browser leaves the app after the sign-in', (

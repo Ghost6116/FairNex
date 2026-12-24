@@ -49,7 +49,10 @@ class KeptDatabases extends MemoryDatabases {
     final file = _files[userId] ??= NativeDatabase.memory();
     return _MemoryDatabase(
       DatabaseConnection(
-        file.interceptWith(_StaysOpen()),
+        LazyDatabase(() async {
+          await opening;
+          return file.interceptWith(_StaysOpen());
+        }),
         closeStreamsSynchronously: true,
       ),
       onClose: () => calls.add('close $userId'),

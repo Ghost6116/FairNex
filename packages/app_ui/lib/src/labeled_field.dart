@@ -105,11 +105,20 @@ class LabeledField extends StatefulWidget {
 TextInputAction? enterKeyFor(TextInputAction? wanted, {required bool isWeb}) =>
     isWeb ? TextInputAction.unspecified : wanted;
 
+/// Whether a field that another layout has moved must give up the focus for a moment and take it again.
+///
+/// The web engine builds a new input for it and leaves the browser's focus outside, while Flutter believes that
+/// nothing has changed. On phones the keyboard would go down and come up again for nothing.
+@visibleForTesting
+bool refocusesAfterMove = kIsWeb;
+
 class _LabeledFieldState extends State<LabeledField> {
   FocusNode? _ownFocus;
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
   Timer? _focusTimer;
+  var _hadFocus = false;
+  var _keepsCaret = false;
 
   @override
   void didUpdateWidget(LabeledField oldWidget) {
@@ -117,6 +126,26 @@ class _LabeledFieldState extends State<LabeledField> {
     if (widget.errorCount > oldWidget.errorCount) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _takeFocusBack());
     }
+  }
+
+  @override
+  void deactivate() {
+    _hadFocus = _focus.hasFocus;
+    super.deactivate();
+  }
+
+  /// Another layout has moved the field, for example in a window that became narrow.
+  @override
+  void activate() {
+    super.activate();
+    if (!_hadFocus || !refocusesAfterMove) return;
+    _keepsCaret = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _focus.unfocus();
+      // After a frame without the focus.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _takeFocusBack());
+    });
   }
 
   @override
@@ -190,7 +219,7 @@ class _LabeledFieldState extends State<LabeledField> {
                 : textInputAction,
             // Flutter marks the whole text in browsers and on computers. The next key would then replace
             // what the person wants to correct.
-            selectAllOnFocus: hasError ? false : null,
+            selectAllOnFocus: hasError || _keepsCaret ? false : null,
             autofillHints: widget.autofillHints,
             inputFormatters: widget.inputFormatters,
             maxLength: widget.maxLength,

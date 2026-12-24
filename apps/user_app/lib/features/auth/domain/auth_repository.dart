@@ -16,7 +16,14 @@ abstract interface class AuthRepository {
   Future<void> requestCode(String email);
 
   /// Signs in with the [code] from the mail that went to [email].
+  ///
+  /// It fails when somebody else uses this device: their data would stay here, and nobody would know. They have
+  /// to sign out first.
   Future<void> confirmCode({required String email, required String code});
+
+  /// The person does not want to sign in any more. A code that is still being checked then signs nobody in. A
+  /// later [confirmCode] and [signOut] do the same.
+  void cancelSignIn();
 
   /// What could not be deleted after a sign-out. It is right as soon as [signOut] is complete, and it goes back
   /// to [LeftoverData.none] when the data is really gone.

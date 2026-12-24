@@ -8,6 +8,7 @@ extension SignInProblemText on SignInProblem {
     SignInProblem.invalidEmail => l10n.signInInvalidEmail,
     SignInProblem.wrongOrExpiredCode => l10n.signInWrongCode,
     SignInProblem.tooManyRequests => l10n.signInTooManyRequests,
+    SignInProblem.anotherPerson => l10n.signInAnotherPerson,
     SignInProblem.unknown => l10n.signInUnknownProblem,
   };
 }

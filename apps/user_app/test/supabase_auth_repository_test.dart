@@ -239,17 +239,149 @@ void main() {
       expect(device.savedSession, isNull);
     });
 
-    testOnDevice('of another person leaves the data of the first', (
+    testOnDevice('of another person does not take the place of the first', (
       device,
     ) async {
+      // Ana's data would stay on the device, and nobody would know.
       await device.writeNote(ana);
       final repository = await device.start();
 
+      await expectLater(
+        signIn(repository, benEmail),
+        failsWith(SignInProblem.anotherPerson),
+      );
+      await wait();
+
+      expect(repository.current, anaOffline);
+      expect(device.savedSession, isNull);
+      expect(device.server.requestsTo('logout'), hasLength(1));
+      expect(device.note, noteOf(ana));
+
+      await repository.signOut();
       await signIn(repository, benEmail);
+      expect(repository.current, benOnline);
+      expect(device.emptied, [ana]);
+      expect(device.note, noteOf(ben));
+    });
+  });
+
+  group('a code whose answer comes late', () {
+    /// Sends the code of the person with [email]. The answer arrives when the result is called.
+    Future<Future<void> Function()> askLate(
+      AuthDevice device,
+      SupabaseAuthRepository repository,
+      String email,
+    ) async {
+      final answer = Completer<void>();
+      device.server.answers['verify'] = (_) async {
+        await answer.future;
+        return jsonResponse(200, sessionOf('${email.split('@').first}-id'));
+      };
+      final result = expectLater(
+        signIn(repository, email),
+        failsWith(SignInProblem.unknown),
+      );
+      await wait(const Duration(seconds: 1));
+      device.server.answers.remove('verify');
+      return () async {
+        answer.complete();
+        await result;
+        await wait(const Duration(minutes: 2));
+      };
+    }
+
+    /// Whose session the server was asked to end, in order.
+    List<String?> endedSessions(AuthDevice device) => [
+      for (final request in device.server.requestsTo('logout'))
+        request.headers['Authorization'],
+    ];
+
+    testOnDevice('does not undo a sign-out', (device) async {
+      await device.writeNote(ana);
+      final repository = await device.start();
+      final answer = await askLate(device, repository, anaEmail);
+      await repository.signOut();
+
+      await answer();
+
+      expect(repository.current, signedOut);
+      expect(device.savedSession, isNull);
+      expect(device.auth.currentSession, isNull);
+      expect(device.server.requestsTo('logout'), hasLength(1));
+      expect(device.note, nobody);
+      expect(device.emptied, [ana]);
+    });
+
+    testOnDevice('does not take the place of whoever signed in meanwhile', (
+      device,
+    ) async {
+      final repository = await device.start();
+      final answer = await askLate(device, repository, anaEmail);
+      await signIn(repository, benEmail);
+      final sessionOfBen = device.auth.currentSession!;
+
+      await answer();
 
       expect(repository.current, benOnline);
-      expect(device.emptied, isEmpty);
+      expect(repository.email, benEmail);
       expect(device.note, noteOf(ben));
+      expect(device.auth.currentSession!.accessToken, sessionOfBen.accessToken);
+      expect(device.savedSession, contains(sessionOfBen.refreshToken));
+      // The server hears of the end of Ana's session, and of no other.
+      expect(endedSessions(device), hasLength(1));
+      expect(
+        endedSessions(device),
+        isNot(contains('Bearer ${sessionOfBen.accessToken}')),
+      );
+    });
+
+    testOnDevice('signs nobody in after the person has left the page', (
+      device,
+    ) async {
+      final repository = await device.start();
+      final answer = await askLate(device, repository, anaEmail);
+      repository.cancelSignIn();
+
+      await answer();
+
+      expect(repository.current, signedOut);
+      expect(device.savedSession, isNull);
+      expect(device.server.requestsTo('logout'), hasLength(1));
+      expect(device.note, isNull);
+    });
+
+    testOnDevice('leaves somebody signed in who only wanted to sign in again', (
+      device,
+    ) async {
+      final repository = await startWithAna(device);
+      final answer = await askLate(device, repository, anaEmail);
+      repository.cancelSignIn();
+
+      await answer();
+
+      expect(repository.current, anaOnline);
+      expect(device.savedSession, isNotNull);
+      expect(device.server.requestsTo('logout'), isEmpty);
+    });
+
+    testOnDevice('does not undo a sign-out that begins while the old data is '
+        'emptied', (device) async {
+      // The answer is there, but the sign-in still waits.
+      await device.writeNote(null, toEmpty: {ana});
+      device.onEmpty = (_) => wait();
+      final repository = await device.start();
+      final result = expectLater(
+        signIn(repository, anaEmail),
+        failsWith(SignInProblem.unknown),
+      );
+      await wait(const Duration(seconds: 1));
+      repository.cancelSignIn();
+      await result;
+      await wait();
+
+      expect(repository.current, signedOut);
+      expect(device.savedSession, isNull);
+      expect(device.note, nobody);
     });
   });
 
@@ -1000,11 +1132,14 @@ void main() {
 
     expect(repository.current, benOnline);
 
+    unawaited(repository.signOut());
+    await wait(const Duration(milliseconds: 100));
+
     // Ana herself waits. Otherwise it could end in her new data.
     await signIn(repository, anaEmail);
-    expect(device.emptied, [ana]);
+    expect(device.emptied, contains(ana));
     await wait(const Duration(minutes: 1));
-    expect(device.emptied, [ana]);
+    expect(device.emptied, unorderedEquals([ana, ben]));
     expect(device.note, noteOf(ana));
   });
 
@@ -1016,6 +1151,8 @@ void main() {
 
       // Its session arrives before its note.
       await device.auth.recoverSession(saved(ben));
+      expect(repository.current, anaOnline);
+      expect(repository.email, isNull, reason: 'the address is that of Ben');
       await wait(const Duration(milliseconds: 200));
       expect(repository.current, anaOffline);
       expect(repository.email, isNull);
@@ -1042,7 +1179,12 @@ void main() {
       expect(device.server.requestsTo('logout'), isEmpty);
     });
 
-    testOnDevice('signs out: this tab follows and leaves the rest to it', (
+    /// Comes back to this tab.
+    void resume() => binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+    testOnDevice('signs out and is closed: this tab deletes the data', (
       device,
     ) async {
       final repository = await startWithAna(device);
@@ -1054,7 +1196,76 @@ void main() {
 
       expect(repository.current, signedOut);
       expect(device.server.requestsTo('logout'), hasLength(1));
-      expect(device.emptied, isEmpty);
+      expect(device.emptied, [ana]);
+      expect(device.note, nobody);
+    });
+
+    testOnDevice('signs out and is closed before anybody hears of it: this tab '
+        'also ends the session, but later', (device) async {
+      final repository = await startWithAna(device);
+      await wait();
+      await device.writeNote(null, toEmpty: {ana});
+
+      resume();
+      await wait(const Duration(seconds: 50));
+      expect(repository.current, signedOut);
+      expect(device.emptied, [ana]);
+      // The other tab may still need it, to sign out all devices.
+      expect(device.savedSession, isNotNull);
+
+      await wait(const Duration(seconds: 11));
+      expect(device.savedSession, isNull);
+      expect(device.auth.currentSession, isNull);
+      expect(device.server.requestsTo('logout'), hasLength(1));
+    });
+
+    testOnDevice(
+      'has signed out, but a third one holds the data: this tab says '
+      'so too',
+      (device) async {
+        final repository = await startWithAna(device);
+        device.onEmpty = (_) => throw TimeoutException('in use');
+        await device.writeNote(null, toEmpty: {ana});
+        await device.auth.signOut();
+        await wait(const Duration(seconds: 1));
+        expect(repository.leftover, LeftoverData.inUse);
+
+        device.onEmpty = null;
+        await wait(const Duration(seconds: 6));
+        expect(repository.leftover, LeftoverData.none);
+        expect(device.emptied, [ana]);
+      },
+    );
+
+    testOnDevice('renews the session at the moment of a sign-out: it does not '
+        'stay', (device) async {
+      final repository = await startWithAna(device);
+      await repository.signOut();
+      await device.auth.recoverSession(saved(ana));
+      expect(device.auth.currentSession, isNotNull);
+
+      await wait(const Duration(seconds: 65));
+
+      expect(repository.current, signedOut);
+      expect(device.savedSession, isNull);
+      expect(device.auth.currentSession, isNull);
+    });
+
+    testOnDevice('signs in and writes its note late: nobody ends the session', (
+      device,
+    ) async {
+      final repository = await startWithAna(device);
+      // A session that nobody uses, then the one of the sign-in, just before the minute is over.
+      await repository.signOut();
+      await device.auth.recoverSession(saved(ana));
+      await wait(const Duration(seconds: 55));
+      await device.auth.recoverSession(saved(ben));
+      await wait(const Duration(seconds: 15));
+      await device.writeNote(ben);
+      await wait(const Duration(minutes: 2));
+
+      expect(repository.current, benOnline);
+      expect(device.savedSession, contains(ben));
     });
 
     testOnDevice('hears first that the server has ended the session: this tab '
@@ -1096,9 +1307,7 @@ void main() {
       await wait();
       expect(repository.current, anaOnline);
 
-      binding
-        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      resume();
       await wait(const Duration(milliseconds: 100));
 
       expect(repository.current, signedOut);

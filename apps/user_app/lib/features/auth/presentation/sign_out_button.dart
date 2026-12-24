@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:user_app/core/l10n/generated/app_localizations.dart';
 import 'package:user_app/features/auth/domain/sign_out.dart';
 
-/// Signs this device out without a question. Only for pages on which there is nothing to lose, or that say
-/// before what is lost.
+/// Signs this device out without a question. Only for a page that says before what is lost.
 class SignOutButton extends ConsumerWidget {
   const SignOutButton({super.key});
 

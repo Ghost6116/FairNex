@@ -35,6 +35,8 @@ Read `docs/DESIGN.md` before any change. The exact values are in `docs/design/to
   screen never calls `requestFocus` for an error. On the web, a field that loses and regains the focus at
   once stays without the browser's focus, and what people type is lost. Widget tests cannot see that:
   check a new kind of form in Chrome, with real key events.
+- When another layout moves a `LabeledField`, for example in a window that becomes narrow, the web engine builds a
+  new input for it. The field takes the focus again by itself and keeps the caret, if a `GlobalKey` keeps its state.
 - The focus ring of a button lies outside of it, up to 4 px. Leave that much room where something clips. Rows
   that are buttons (`rowButtonStyle`) have it inside, because they lie close together.
 - `PageOrDialog` belongs on the navigator of the whole app (`parentNavigatorKey` in go_router), so it covers
@@ -49,7 +51,9 @@ Read `docs/DESIGN.md` before any change. The exact values are in `docs/design/to
   `spoken(text)`. The widgets here do that themselves. In tests, `find.text` needs the soft hyphen too.
 - `hasLargeText(context)` is true from 150% text. Then put things below each other instead of next to each
   other.
-- A click next to a dialog closes `showPageOrDialog`, but not `PageOrDialog`: that one usually holds a form.
+- A click next to a dialog, or Escape, closes `showPageOrDialog`, but not `PageOrDialog`: that one usually holds
+  a form, and neither may throw away what somebody has typed. As a page on phones, both close with their buttons
+  and with "back".
 - "Cancel" and "Close" in dialogs come from Flutter's own translations, so they need no parameter.
 - `PersonAvatar` counts its colour from the letters of the id. Another formula would give everybody another
   colour; `hashCode` differs between phones and browsers.

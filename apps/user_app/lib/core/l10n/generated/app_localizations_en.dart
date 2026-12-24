@@ -197,6 +197,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many tries in a short time. Wait a few minutes and try again.';
 
   @override
+  String get signInAnotherPerson =>
+      'This is another account. To use it here, go back and sign out first. Then ask for a new code.';
+
+  @override
   String get signInUnknownProblem =>
       'Something went wrong. Try again in a moment.';
 
@@ -623,7 +627,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutEverywhereText =>
-      'Your other devices then show the sign-in page, at the latest about an hour after they are online. What they have stored is not deleted.';
+      'Your other devices then show the sign-in page, at the latest about an hour after they are online. What is stored there is not deleted. A device that already asks you to sign in again keeps showing your data.';
 
   @override
   String signOutWaiting(int count) {

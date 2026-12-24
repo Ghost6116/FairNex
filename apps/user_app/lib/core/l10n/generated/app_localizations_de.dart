@@ -201,6 +201,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zu viele Versuche in kurzer Zeit. Warte ein paar Minuten und versuch es noch einmal.';
 
   @override
+  String get signInAnotherPerson =>
+      'Das ist ein anderes Konto. Wenn du es hier nutzen willst, geh zurück und melde dich zuerst ab. Fordere dann einen neuen Code an.';
+
+  @override
   String get signInUnknownProblem =>
       'Etwas ist schiefgelaufen. Versuch es gleich noch einmal.';
 
@@ -631,7 +635,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get signOutEverywhereText =>
-      'Deine anderen Geräte zeigen dann die Anmeldeseite, spätestens etwa eine Stunde, nachdem sie online sind. Was dort gespeichert ist, wird nicht gelöscht.';
+      'Deine anderen Geräte zeigen dann die Anmeldeseite, spätestens etwa eine Stunde, nachdem sie online sind. Was dort gespeichert ist, wird nicht gelöscht. Ein Gerät, auf dem du dich schon neu anmelden sollst, zeigt deine Daten weiter.';
 
   @override
   String signOutWaiting(int count) {

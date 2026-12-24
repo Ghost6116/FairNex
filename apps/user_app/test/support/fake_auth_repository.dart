@@ -52,12 +52,19 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> requestCode(String email) => _call('requestCode $email');
 
+  var _signIn = 0;
+
+  @override
+  void cancelSignIn() => _signIn++;
+
   @override
   Future<void> confirmCode({
     required String email,
     required String code,
   }) async {
+    final signIn = ++_signIn;
     await _call('confirmCode $email $code');
+    if (signIn != _signIn) throw const SignInFailure(SignInProblem.unknown);
     this.email = email;
     current = const SignedIn('fake-user', canSync: true);
   }

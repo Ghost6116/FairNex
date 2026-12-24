@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:user_app/core/l10n/generated/app_localizations.dart';
 import 'package:user_app/core/router/app_routes.dart';
+import 'package:user_app/features/auth/domain/auth_providers.dart';
+import 'package:user_app/features/auth/domain/auth_repository.dart';
 import 'package:user_app/features/auth/domain/sign_in_code.dart';
 import 'package:user_app/features/auth/domain/sign_in_failure.dart';
 import 'package:user_app/features/auth/presentation/sign_in_flow.dart';
@@ -22,6 +24,7 @@ class CodeScreen extends ConsumerStatefulWidget {
 class _CodeScreenState extends ConsumerState<CodeScreen> {
   final _code = TextEditingController();
   final _focus = FocusNode();
+  late final AuthRepository _auth;
 
   /// Keeps the focus when a wider or narrower window moves the field.
   final _field = GlobalKey();
@@ -35,10 +38,24 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   SignInProblem? _sendProblem;
 
   @override
+  void initState() {
+    super.initState();
+    _auth = ref.read(authRepositoryProvider);
+  }
+
+  @override
   void dispose() {
+    // For the browser's own "back", which does not ask this page.
+    _auth.cancelSignIn();
     _code.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// Whoever goes back while the code is being checked wants another address, or nothing at all.
+  void _goBack() {
+    _auth.cancelSignIn();
+    context.goToStep(AppRoutes.welcomeEmail);
   }
 
   void _onChanged(String code) {
@@ -128,7 +145,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
       // The page below this one is the welcome page, but the step before is the email address.
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.goToStep(AppRoutes.welcomeEmail);
+        if (!didPop) _goBack();
       },
       child: SignInStep(
         title: l10n.codeTitle,
@@ -171,7 +188,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                   ),
                 ),
               TextButton(
-                onPressed: () => context.goToStep(AppRoutes.welcomeEmail),
+                onPressed: _goBack,
                 child: Text(
                   l10n.useAnotherAddress,
                   textAlign: TextAlign.center,

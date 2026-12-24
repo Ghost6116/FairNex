@@ -12,6 +12,9 @@ enum SignInProblem {
   /// The person has to wait before the next try.
   tooManyRequests,
 
+  /// The code is right, but somebody else is still signed in on this device.
+  anotherPerson,
+
   /// Anything else.
   unknown,
 }

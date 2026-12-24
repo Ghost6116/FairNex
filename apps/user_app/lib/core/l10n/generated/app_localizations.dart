@@ -443,6 +443,12 @@ abstract class AppLocalizations {
   /// **'Too many tries in a short time. Wait a few minutes and try again.'**
   String get signInTooManyRequests;
 
+  /// Error at the code, when somebody was asked to sign in again but used the address of another account
+  ///
+  /// In en, this message translates to:
+  /// **'This is another account. To use it here, go back and sign out first. Then ask for a new code.'**
+  String get signInAnotherPerson;
+
   /// Any other problem during the sign-in
   ///
   /// In en, this message translates to:
@@ -854,7 +860,7 @@ abstract class AppLocalizations {
   /// Says what a sign-out on all devices does on the others, and what it does not do
   ///
   /// In en, this message translates to:
-  /// **'Your other devices then show the sign-in page, at the latest about an hour after they are online. What they have stored is not deleted.'**
+  /// **'Your other devices then show the sign-in page, at the latest about an hour after they are online. What is stored there is not deleted. A device that already asks you to sign in again keeps showing your data.'**
   String get signOutEverywhereText;
 
   /// First sentence of the warning before a sign-out

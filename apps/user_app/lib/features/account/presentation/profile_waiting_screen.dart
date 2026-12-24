@@ -8,7 +8,7 @@ import 'package:user_app/core/router/message_page.dart';
 import 'package:user_app/core/sync/sync_providers.dart';
 import 'package:user_app/core/sync/sync_status.dart';
 import 'package:user_app/features/auth/presentation/sign_in_step.dart';
-import 'package:user_app/features/auth/presentation/sign_out_button.dart';
+import 'package:user_app/features/auth/presentation/sign_out_dialog.dart';
 
 /// Shown until the profile is there. Only a device that has never got it from the server shows more than an
 /// empty page for a moment.
@@ -74,17 +74,22 @@ class _ProfileWaitingScreenState extends ConsumerState<ProfileWaitingScreen> {
       isBusy: _isTryingAgain,
       onPressed: _tryAgain,
     );
+    // With the question: perhaps the database is only slow, and changes wait in it.
+    final signOut = OutlinedButton(
+      onPressed: () => showSignOutDialog(context, ref),
+      child: Text(l10n.signOut),
+    );
     return switch (_lastResult) {
       SyncPhase.offline => MessagePage(
         title: l10n.profileOfflineTitle,
         text: l10n.profileOfflineText,
-        actions: [tryAgain, const SignOutButton()],
+        actions: [tryAgain, signOut],
         isLive: true,
       ),
       SyncPhase.delayed => MessagePage(
         title: l10n.serverBusy,
         text: l10n.serverBusyText,
-        actions: [tryAgain, const SignOutButton()],
+        actions: [tryAgain, signOut],
         isLive: true,
       ),
       SyncPhase.signInAgain => MessagePage(
@@ -94,18 +99,18 @@ class _ProfileWaitingScreenState extends ConsumerState<ProfileWaitingScreen> {
             onPressed: context.signInAgain,
             child: Text(l10n.signInAgain, textAlign: TextAlign.center),
           ),
-          const SignOutButton(),
+          signOut,
         ],
         isLive: true,
       ),
       SyncPhase.accountDisabled => MessagePage(
         title: l10n.accountDisabledTitle,
         text: l10n.accountDisabledText,
-        actions: const [SignOutButton()],
+        actions: [signOut],
         isLive: true,
       ),
       null || SyncPhase.syncing || SyncPhase.upToDate => _Loading(
-        actions: _isVeryLong ? [tryAgain, const SignOutButton()] : const [],
+        actions: _isVeryLong ? [tryAgain, signOut] : const [],
       ),
     };
   }

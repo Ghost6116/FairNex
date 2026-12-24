@@ -62,8 +62,9 @@ features/
 - Signing out deletes the database. The deletion waits up to 5 seconds until nobody uses it. In a browser
   that is a lock which all tabs share: every open tab holds it, and closes the database as soon as it hears of
   the sign-out. With a slow server that can be late, so the sign-out tries once more at its end. If a tab still
-  does not let go, nothing is deleted and the mark "to be emptied" stays. The app then tries again every 5
-  seconds and at every start, and the welcome page says so until the data is gone
+  does not let go, nothing is deleted and the mark "to be emptied" stays. Every open tab then tries again every 5
+  seconds, so it does not matter which one is closed. The app also tries at every start, and the welcome page
+  says so until the data is gone
   (`currentLeftoverProvider`). A database that never opened does not hold this up: closing it takes at most 2
   seconds. Never delete a browser database without this lock: the browser would do it later, perhaps when
   new data is in it.
@@ -94,6 +95,10 @@ features/
   whose profile is on the device that is an empty page for a frame or two. After 5 seconds the page also offers
   "Try again" and "Sign out". Every page for signed-in people outside the tabs needs a gate of its own; the tabs
   have one.
+- A code signs nobody in any more once somebody has left its page, or has signed in or out meanwhile
+  (`cancelSignIn`). While a person uses the device, also one who has to sign in again, the code of somebody else
+  is refused: they have to sign out first. The library saves every new session at once, so the app then puts the
+  old one back and ends the new one.
 - Another tab of the browser can sign in another person. The router then closes everything without an address
   and goes to `/groups`, and the gate builds its pages anew. So no text of one person stays in a form of the
   next one.
@@ -128,6 +133,9 @@ features/
 - `/account/licences` lists the packages with their licences, from Flutter's `LicenseRegistry`. It is a page of
   our own, because Flutter's looks different on wide windows and has no place for our navigation.
 - Android's back button closes the page, then goes to Groups, then leaves the app.
+- In a browser, `web/index.html` shows the logo on the canvas colour until the first frame.
+  `web/flutter_bootstrap.js` removes it. Before Flutter starts, it also turns an address like `//groups` into
+  `/groups`, because Flutter's engine cannot start at one with two slashes.
 - Invites use `/join/:inviteCode` (Phase 3).
 
 ## Language and currencies
@@ -162,12 +170,11 @@ The protocol, its rules and the reasons are in
    that the server rejects stays visible, marked "Not saved for the others".
 
 Signing out deletes the local database, after a question that names the changes which would be lost
-(`showSignOutDialog`). Only two pages sign out without it: the one that waits for a profile, because nothing is
-on the device yet, and "FairNex cannot start", which says itself what is lost. An expired session deletes
-nothing. `signOutProvider` knows how far a sign-out is, without a widget: `prepare` sends what waits, at most
-10 seconds long, and then says how many changes would be lost, or that they cannot be counted. `signOut` signs
-out this device or all of them, but only the person who was asked. `signOutAtOnce` is for the two pages without
-a question.
+(`showSignOutDialog`). Only "FairNex cannot start" signs out without it, because that page says itself what is
+lost. An expired session deletes nothing. `signOutProvider` knows how far a sign-out is, without a widget:
+`prepare` sends what waits, at most 10 seconds long, and then says how many changes would be lost, or that
+they cannot be counted. `signOut` signs out this device or all of them, but only the person who was asked.
+`signOutAtOnce` is for the page without a question.
 If the server did not confirm that the others are signed out, the welcome page says so.
 
 ### In the code

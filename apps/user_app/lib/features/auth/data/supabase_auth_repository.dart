@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -50,6 +51,9 @@ class SupabaseAuthRepository implements AuthRepository {
   /// The pause before the next try to delete what is left of a signed-out person.
   static const _emptyingPause = Duration(seconds: 5);
 
+  /// How long a session stays that nobody uses. A sign-in or a sign-out in another tab is over by then.
+  static const _unusedLimit = Duration(minutes: 1);
+
   final GoTrueClient _auth;
   final AccountNoteStore _notes;
   final Future<void> Function(String userId) _emptyLocalData;
@@ -63,10 +67,17 @@ class SupabaseAuthRepository implements AuthRepository {
   final _leftoverChanges = StreamController<LeftoverData>.broadcast();
   Timer? _nextEmptying;
 
+  /// The last session of the person who uses the device. One of somebody else does not replace it.
+  Session? _ownSession;
+
+  /// Rises when the code that is being checked must not sign in any more.
+  var _signIn = 0;
+
   late final StreamSubscription<String> _endedSessions;
   StreamSubscription<AuthState>? _sessionChanges;
   AppLifecycleListener? _lifecycle;
   Timer? _secondLook;
+  Timer? _unusedSession;
 
   @override
   AccountState get current => _current!;
@@ -84,10 +95,11 @@ class SupabaseAuthRepository implements AuthRepository {
   Stream<LeftoverData> watchLeftover() => _leftoverChanges.stream;
 
   @override
-  String? get email => switch (_current) {
-    SignedIn(canSync: true) => _auth.currentUser?.email,
-    _ => null,
-  };
+  String? get email {
+    // The session of somebody else can arrive before the note says so.
+    final user = _auth.currentUser;
+    return user?.id == _current?.userId ? user?.email : null;
+  }
 
   Future<void> _start() async {
     // The app does not wait for it: something may still use the data. The next sign-in of that person does.
@@ -119,31 +131,54 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   /// Other tabs share the session. A sign-in there can arrive before its note, and a sign-out comes
-  /// without a reason. So this never signs out by itself, which would also sign out the other tab.
+  /// without a reason. So this never signs out at once, which would also sign out the other tab.
   void _onSessionChange() {
     unawaited(_look());
     _secondLook?.cancel();
     _secondLook = Timer(_noteDelay, _look);
   }
 
-  Future<void> _look() async {
+  /// Shows what the note says, and does what is still to do. Returns null when the note cannot be read.
+  Future<AccountNote?> _look() async {
     try {
-      _show(await _notes.read());
+      final note = await _notes.read();
+      _show(note);
+      // The tab in which somebody has signed out may be closed before it has deleted the data.
+      for (final userId in note.toEmpty) {
+        unawaited(_finishSignOut(userId));
+      }
+      _watchUnusedSession(note);
+      return note;
     } catch (error, stackTrace) {
       logProblem(
         'The note who uses this device could not be read',
         code: '${error.runtimeType}',
         stackTrace: stackTrace,
       );
+      return null;
     }
   }
 
+  /// Ends the session if nobody uses the device now and in a while. A tab can leave one behind that is closed
+  /// in the middle of a sign-out, or that renews the session at that moment.
+  void _watchUnusedSession(AccountNote note) {
+    final session = _auth.currentSession;
+    if (note.userId != null || session == null) return;
+    _unusedSession ??= Timer(_unusedLimit, () async {
+      _unusedSession = null;
+      final note = await _look();
+      final isSame = _auth.currentSession?.refreshToken == session.refreshToken;
+      if (note != null && note.userId == null && isSame) await _endSession();
+    });
+  }
+
   void _show(AccountNote note) {
+    final session = _auth.currentSession;
+    if (session == null || session.user.id == note.userId) {
+      _ownSession = session;
+    }
     final account = switch (note.userId) {
-      final userId? => SignedIn(
-        userId,
-        canSync: _auth.currentUser?.id == userId,
-      ),
+      final userId? => SignedIn(userId, canSync: session?.user.id == userId),
       null => SignedOut(endedByServer: note.isEndedByServer),
     };
     if (account == _current) return;
@@ -189,30 +224,68 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> confirmCode({required String email, required String code}) =>
       _withFailures(() async {
+        final signIn = ++_signIn;
         final response = await _auth.verifyOTP(
           email: email.trim(),
           token: code.trim(),
           type: OtpType.email,
         );
-        final userId = response.session!.user.id;
+        final session = response.session!;
+        final userId = session.user.id;
         try {
           // If the last sign-out of this person is not finished, it ends here and not in their new data.
           await _finishSignOut(userId);
-          _show(await _notes.update((note) => note.signedIn(userId)));
+          final note = await _notes.update((note) {
+            // Checked here, because a sign-out writes the note too.
+            if (signIn != _signIn) {
+              throw const SignInFailure(SignInProblem.unknown);
+            }
+            if (note.userId != null && note.userId != userId) {
+              throw const SignInFailure(SignInProblem.anotherPerson);
+            }
+            return note.signedIn(userId);
+          });
+          _show(note);
           // If the old data is still there, it is no longer left over: it belongs to the person again.
           _noteLeftover(userId, LeftoverData.none);
         } catch (_) {
-          // The session is saved already, but nobody is signed in.
-          await _endSession();
+          await _discard(session);
           rethrow;
         }
       }, whenInvalid: SignInProblem.wrongOrExpiredCode);
+
+  @override
+  void cancelSignIn() => _signIn++;
+
+  /// Ends the new [session] of a sign-in that does not count. The library has saved it already, so whoever
+  /// uses the device gets their own one back.
+  Future<void> _discard(Session session) async {
+    final userId = _current?.userId;
+    // For the same person, the new one is as good as the old one.
+    if (session.user.id == userId) return;
+
+    final own = _ownSession;
+    if (own != null && own.user.id == userId) {
+      try {
+        await _auth.recoverSession(jsonEncode(own.toJson()));
+      } catch (error, stackTrace) {
+        logProblem(
+          'The session could not be put back',
+          code: '${error.runtimeType}',
+          stackTrace: stackTrace,
+        );
+      }
+    }
+    final isSaved = _auth.currentSession?.refreshToken == session.refreshToken;
+    await _endSession(other: isSaved ? null : session);
+  }
 
   @override
   Future<void> signOut({bool everywhere = false}) async {
     final account = current;
     if (account is! SignedIn) return;
     final userId = account.userId;
+    cancelSignIn();
 
     // From here on, every start of the app finishes the rest.
     await _withFailures(
@@ -262,10 +335,13 @@ class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
-  /// Ends the session of this device. The device forgets it first, so this also works offline.
-  Future<void> _endSession() async {
+  /// Ends the session of this device. The device forgets it first, so this also works offline. An [other]
+  /// session, which the device does not have any more, ends only at the server.
+  Future<void> _endSession({Session? other}) async {
     try {
-      await _auth.signOut();
+      await (other == null
+          ? _auth.signOut()
+          : _auth.admin.signOut(other.accessToken, scope: SignOutScope.local));
     } catch (error, stackTrace) {
       logProblem(
         'The server does not know about a sign-out',
@@ -359,6 +435,7 @@ class SupabaseAuthRepository implements AuthRepository {
     unawaited(_sessionChanges?.cancel());
     _lifecycle?.dispose();
     _secondLook?.cancel();
+    _unusedSession?.cancel();
     unawaited(_changes.close());
   }
 }

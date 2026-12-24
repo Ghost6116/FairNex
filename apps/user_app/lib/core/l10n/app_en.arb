@@ -237,6 +237,10 @@
   "@signInTooManyRequests": {
     "description": "The server refuses more mails or codes for a while"
   },
+  "signInAnotherPerson": "This is another account. To use it here, go back and sign out first. Then ask for a new code.",
+  "@signInAnotherPerson": {
+    "description": "Error at the code, when somebody was asked to sign in again but used the address of another account"
+  },
   "signInUnknownProblem": "Something went wrong. Try again in a moment.",
   "@signInUnknownProblem": {
     "description": "Any other problem during the sign-in"
@@ -549,7 +553,7 @@
   "@signOutText": {
     "description": "Says what a sign-out does"
   },
-  "signOutEverywhereText": "Your other devices then show the sign-in page, at the latest about an hour after they are online. What they have stored is not deleted.",
+  "signOutEverywhereText": "Your other devices then show the sign-in page, at the latest about an hour after they are online. What is stored there is not deleted. A device that already asks you to sign in again keeps showing your data.",
   "@signOutEverywhereText": {
     "description": "Says what a sign-out on all devices does on the others, and what it does not do"
   },

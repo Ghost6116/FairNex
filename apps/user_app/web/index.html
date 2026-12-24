@@ -34,6 +34,14 @@
 
   <meta name="theme-color" content="#0F766E">
 
+  <!-- Shown until Flutter draws its first frame. flutter_bootstrap.js removes the logo then. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { background: #F6F7F4; }
+    @media (prefers-color-scheme: dark) { body { background: #0B0F0E; } }
+    #loading { position: fixed; inset: 0; width: 72px; margin: auto; }
+  </style>
+
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -47,14 +55,12 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <!-- The logo tile, as in FairNexLogo. -->
+  <svg id="loading" role="img" aria-label="FairNex" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="18" fill="#0F766E"/>
+    <path fill="#FFFFFF" d="M18.49 42.77A17.28 17.28 0 0 1 42.77 18.49Z"/>
+    <path fill="#2DD4BF" d="M45.51 21.23A17.28 17.28 0 0 1 21.23 45.51Z"/>
+  </svg>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

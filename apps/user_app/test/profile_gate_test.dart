@@ -183,6 +183,16 @@ void main() {
   });
 
   group('while the server has not sent the profile', () {
+    /// Signs out and answers the question. The server never answers here, so sending ends after 10 seconds.
+    Future<void> signOut(WidgetTester tester) async {
+      await tester.tap(find.text('Sign out'));
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pump(const Duration(seconds: 1));
+      expect(auth.calls, isEmpty);
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('the page is empty for a moment, then it says what it does', (
       tester,
     ) async {
@@ -236,9 +246,41 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       expect(find.text('Loading your profile'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
-      await tester.tap(find.text('Sign out'));
-      await tester.pumpAndSettle();
+      await signOut(tester);
       expect(find.byType(WelcomeScreen), findsOneWidget);
+    });
+
+    testWidgets('a sign-out says what is lost, also when the database opens '
+        'only after that', (tester) async {
+      // A change from the last time, which was offline.
+      final databases = KeptDatabases();
+      server.setUpProfile('fake-user');
+      await openApp(tester, auth: auth, server: server, databases: databases);
+      server.problem = SyncProblem.offline;
+      await profilesOf(tester).save(defaultCurrency: 'CHF');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+
+      // Now another tab holds the database for a while.
+      final opening = Completer<void>();
+      databases.opening = opening.future;
+      await openApp(tester, auth: auth, server: server, databases: databases);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.tap(find.text('Sign out'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Sending your last changes'), findsOneWidget);
+      expect(auth.calls, isEmpty);
+
+      opening.complete();
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('1\u00a0change is not in your account yet'),
+        findsOneWidget,
+      );
+      expect(auth.calls, isEmpty);
+      await tester.tap(find.text('Sign out anyway'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, ['signOut']);
     });
 
     for (final (problem, title) in [
@@ -305,8 +347,7 @@ void main() {
 
       expect(find.text(_disabled), findsOneWidget);
       expect(find.text('Try again'), findsNothing);
-      await tester.tap(find.text('Sign out'));
-      await tester.pumpAndSettle();
+      await signOut(tester);
       expect(find.byType(WelcomeScreen), findsOneWidget);
     });
 

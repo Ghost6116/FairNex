@@ -399,6 +399,65 @@ void main() {
       }
     }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
+    for (final isWeb in [true, false]) {
+      testWidgets('after another layout has moved the field, web: $isWeb', (
+        tester,
+      ) async {
+        refocusesAfterMove = isWeb;
+        addTearDown(() => refocusesAfterMove = false);
+        // As above: only a field that gets the focus after both keeps it.
+        var hasDrawn = false;
+        var hasCleanedUp = false;
+        focus.addListener(() {
+          if (focus.hasFocus) return;
+          SchedulerBinding.instance.addPostFrameCallback(
+            (_) => hasDrawn = true,
+          );
+          Timer.run(() => hasCleanedUp = true);
+        });
+        final field = LabeledField(
+          key: GlobalKey(),
+          label: 'E-Mail',
+          controller: text,
+          focusNode: focus,
+        );
+        await show(tester, field);
+        focus.requestFocus();
+        await tester.pump();
+        text.selection = const TextSelection.collapsed(offset: 5);
+        tester.testTextInput.log.clear();
+
+        await show(tester, Padding(padding: EdgeInsets.zero, child: field));
+        for (var pumps = 0; pumps < 5; pumps++) {
+          await tester.pump(const Duration(milliseconds: 1));
+        }
+
+        expect(focus.hasPrimaryFocus, isTrue);
+        expect((hasDrawn, hasCleanedUp), (isWeb, isWeb));
+        // On a phone, the keyboard does not go down.
+        expect(messages(tester).contains('TextInput.clearClient'), isWeb);
+        expect(text.selection, const TextSelection.collapsed(offset: 5));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+    }
+
+    testWidgets(
+      'and a field without the focus does not take it when it moves',
+      (tester) async {
+        refocusesAfterMove = true;
+        addTearDown(() => refocusesAfterMove = false);
+        final field = LabeledField(
+          key: GlobalKey(),
+          label: 'E-Mail',
+          focusNode: focus,
+        );
+        await show(tester, field);
+        await show(tester, Padding(padding: EdgeInsets.zero, child: field));
+        await tester.pumpAndSettle();
+
+        expect(focus.hasFocus, isFalse);
+      },
+    );
+
     testWidgets('but an error on a covered page leaves the focus alone', (
       tester,
     ) async {

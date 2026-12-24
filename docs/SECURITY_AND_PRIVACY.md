@@ -52,7 +52,8 @@ This file describes the target. What is built already is ticked in [phases/](pha
 - Links that carry a ready-made session are refused. Otherwise a link could sign someone in to a
   stranger's account.
 - "Sign out on all devices" ends every session of the account.
-- A saved session is used only for the person whose database is open on this device.
+- A saved session is used only for the person whose database is open on this device. While somebody uses the
+  device, nobody else can sign in there: the first person has to sign out before.
 - When another tab of the browser signs in another person, everything that is open closes, forms too.
 
 ## Encryption and protection of data
@@ -124,7 +125,7 @@ Whoever changes what is stored, for how long, or which company gets it, changes 
 | Data | Where | How long |
 | --- | --- | --- |
 | Email address, time of the last sign-in | `auth.users` | until the account is deleted. Whoever types in a new address creates an account without a name, also when nobody ever uses the code |
-| IP address and browser or app of each sign-in | `auth.sessions` | until the sign-out there or the deletion of the account. Without either, a session never ends. After a sign-out without a connection it stays too |
+| IP address and browser or app of each sign-in | `auth.sessions` | until the sign-out there or the deletion of the account. Without either, a session never ends. After a sign-out without a connection it stays too, and when the server no longer accepts the short-lived token at that moment, for example because the clock of the device is behind |
 | Email address with every sign-in and sign-out | `auth.audit_log_entries` | never removed, not even with the account. So **Authentication > Audit Logs > Write audit logs to the database** must be off in the hosted project |
 | IP address, path, browser or app, and the email address at the sign-in | logs of Supabase | 1 day on the free plan. Supabase may keep its system logs until 365 days after a project is deleted |
 | Operation ids, device ids, writes per day | `client_ops`, `device_counters`, `daily_writes` | 90 days |
@@ -158,7 +159,10 @@ Public texts must not claim more than this.
 - Someone who holds an unlocked phone can open the app and see its data. So can someone who uses the same
   browser profile while a person is signed in.
 - "Sign out on all devices" does not erase what another device has already stored. That device shows the
-  sign-in page, at the latest after about an hour when it is online. The question before it says so.
+  sign-in page, at the latest after about an hour when it is online. A device that already asked to sign in again
+  keeps showing its data. The question before it says both.
+- When the server has ended a session, the copy on that device stays, also when somebody else signs in there. It
+  goes when its owner signs in there again and signs out.
 - Someone in the same group, or a friend, can add an expense whenever a person tries to leave the group or to end the
   friendship. A balance that is not zero then keeps them in. The way out: delete that expense or settle it,
   then leave. A friend can also add a person to groups, and these stay after the friendship has ended. "Block a

@@ -158,8 +158,7 @@ class SignOut extends _$SignOut {
     if (_isAsking) await _signOut(everywhere: everywhere);
   }
 
-  /// Signs this device out without a question. Only for pages that say themselves what is lost, or on which
-  /// there is nothing to lose.
+  /// Signs this device out without a question. Only for a page that says itself what is lost.
   Future<void> signOutAtOnce() async {
     if (!state.isBusy) await _signOut(everywhere: false);
   }
