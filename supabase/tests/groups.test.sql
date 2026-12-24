@@ -346,7 +346,8 @@ insert into public.group_members (id, group_id, user_id, placeholder_name, role,
 values (gen_random_uuid(), '63000000-0000-4000-8000-000000000000', :'ana', null, 'owner', 1),
   (gen_random_uuid(), '63000000-0000-4000-8000-000000000000', null, 'Tom', 'member', 1);
 -- And the hidden one with Ben.
-select tests.add_member(id, :'ana'), tests.add_member(id, :'ben') from public.groups where type = 'direct';
+select private.member_id(:'ana', :'ben') as pair \gset
+select tests.add_member(:'pair', :'ana'), tests.add_member(:'pair', :'ben');
 
 delete from auth.users where id = :'ana';
 select tests.login(:'cleo');

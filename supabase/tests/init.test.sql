@@ -231,7 +231,8 @@ select is_empty(
 -- Every function that a signed-in user may call. The API does not show those in private: the functions in api and
 -- the policies use them, with the rights of the user. They check the caller themselves, because
 -- "security definer" skips the policies. A new name in this list needs a test with a stranger.
--- "v" is volatile: it writes. "s" is stable: everything that one answer reads is from the same moment.
+-- "v" is volatile: it writes. "s" is stable: everything that one answer reads is from the same moment. "i" is
+-- immutable: it reads nothing.
 select set_eq(
   $$
     select distinct format('%s %I.%I', provolatile, nspname, proname) from our_functions
@@ -252,7 +253,8 @@ select set_eq(
     's api.sync_overview', 's private.sync_epoch',
     's private.my_friends', 's private.my_friend_requests',
     's api.sync_group', 's private.members_with_names',
-    's private.my_group_ids'
+    's private.my_group_ids',
+    'i private.avatar_owner', 's private.sees_avatar'
   ],
   'signed-in users may call these functions and no other'
 );

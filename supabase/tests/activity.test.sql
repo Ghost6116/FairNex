@@ -13,10 +13,10 @@ select tests.create_user('cleo@example.com', 'Cleo') as cleo \gset
 
 -- Everything that was logged since the last call, as "who action thing", and takes it out of the log. An id that
 -- is not the one the test expects shows up as "?". A "!" says that the last number in the log is not the one that
--- the group has now.
+-- the group has now. created_at is the start of this test: the tests over HTTP leave other rows in the database.
 create function tests.news() returns text language sql security definer
 as $$
-  with news as (delete from public.activity_log returning *),
+  with news as (delete from public.activity_log where created_at = now() returning *),
     numbers as (select group_id, max(rev) as rev from news group by group_id)
   select string_agg(concat_ws(' ', coalesce(p.display_name, 'system'), n.action, n.entity_type,
     case n.entity_id
@@ -81,7 +81,7 @@ select is(tests.news(), 'Ana created member Tom', 'somebody who is back, also wi
 
 reset role;
 select tests.add_member(:'trip', :'ben');
-delete from public.activity_log;
+delete from public.activity_log where created_at = now();
 select tests.login(:'ben');
 select tests.write('save_profile', '{"display_name": "Benny"}');
 select is(tests.news(), null, 'the own name of a person is no news');
@@ -150,7 +150,7 @@ select is(tests.news(), 'Benny deleted group home', 'a group that its owner dele
 
 reset role;
 create function tests.friend_id() returns uuid language sql security definer
-as $$ select id from public.friendships where deleted_at is null $$;
+as $$ select id from public.friendships where deleted_at is null and created_at = now() $$;
 grant execute on function tests.friend_id() to authenticated;
 
 select tests.login(:'ana');
@@ -182,10 +182,10 @@ select tests.write('save_group_member', jsonb_build_object('group_id', '62000000
   'id', extensions.uuid_generate_v5('62000000-0000-4000-8000-000000000000', :'ben'), 'user_id', :'ben'));
 reset role;
 select set_config('request.jwt.claims', '', true);
-delete from public.activity_log;
+delete from public.activity_log where created_at = now();
 delete from auth.users where id = :'ana';
 select results_eq(
-  'select group_id, actor_id, action, entity_type, entity_id, rev from public.activity_log',
+  'select group_id, actor_id, action, entity_type, entity_id, rev from public.activity_log where created_at = now()',
   $$ values ('61000000-0000-4000-8000-000000000009'::uuid, null::uuid, 'deleted', 'group',
     '61000000-0000-4000-8000-000000000009'::uuid, 2::bigint) $$,
   'only the group that ends with her is news. She stays a member of the others'

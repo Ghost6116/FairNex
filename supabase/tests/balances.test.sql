@@ -261,7 +261,10 @@ select set_eq(
   'the server stays exact beyond the limit of the apps'
 );
 
-select is((select count(distinct group_id) from public.group_members), 5::bigint, 'all five groups are checked here:');
+select is(
+  (select count(distinct group_id) from public.group_members where created_at = now()), 5::bigint,
+  'all five groups are checked here:'
+);
 select is_empty(
   'select number, sum(net) from generate_series(1, 5) as number cross join lateral tests.nets(number)
     group by number having sum(net) <> 0',

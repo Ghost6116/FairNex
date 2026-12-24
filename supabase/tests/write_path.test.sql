@@ -2,7 +2,7 @@
 -- A test has only one session, so it can check the locks but not the waiting.
 begin;
 \ir support/helpers.psql
-select plan(74);
+select plan(72);
 
 select tests.create_user('anna@example.com', 'Anna') as anna \gset
 select tests.create_user('ben@example.com', 'Ben') as ben \gset
@@ -80,8 +80,6 @@ from (values
   ('{"display_name": "Eve", "status": "disabled"}', 'the status'),
   ('{"last_seen_at": "2026-12-23"}', 'the time of the last visit'),
   ('{"id": "00000000-0000-0000-0000-000000000001"}', 'another id'),
-  ('{"avatar_path": "a.jpg"}', 'a picture (comes later)'),
-  ('{"avatar_path": null}', 'removing a picture (comes later)'),
   ('{"nickname": "Anna"}', 'an unknown field'),
   ('["display_name"]', 'a list'),
   ('null', 'a JSON null'),

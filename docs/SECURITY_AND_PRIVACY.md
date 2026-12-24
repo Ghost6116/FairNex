@@ -33,7 +33,16 @@ This file describes the target. What is built already is ticked in [phases/](pha
 - **Live updates** carry no content. The message only says that a group changed; the app then asks for the
   changes under the normal access rules.
 - **Photos** lie in private storage with the same access rules. A profile photo is saved again before the
-  upload, so the place where it was taken is not in the file. Receipts follow in Phase 2.
+  upload, so the place where it was taken is not in the file. Only the person, friends, people in the same group and
+  somebody they sent a friend request can load it, the last one until "Decline". Nobody can make a
+  link to it, not even the person themselves, and nobody else sees a list of files. So it is closed at once when the
+  account is disabled or deleted. The server refuses packed files and does not look into a picture, so the app checks
+  its size before it shows one. Receipts follow in Phase 2.
+- **Nothing stays longer than needed.** Nightly jobs delete for good: groups 90 days after they were deleted, groups
+  in which only deleted accounts are left, friend requests after 90 days, and accounts that never confirmed their
+  address after 30 days. A request goes by its age alone, so its end says nothing about the address. Picture files
+  of deleted accounts are closed at once; the files themselves are deleted by a function that comes in Phase 2. The log
+  of Supabase Auth still holds the address of a deleted account; emptying it follows in Phase 4.
 
 ## Sign-in
 - There are no passwords. People sign in with an 8-digit code by email that is valid for 10 minutes and
@@ -136,4 +145,7 @@ Public texts must not claim more than this.
 - A member gets no email address, status or last-online time of another member.
 - Admin role cannot select from expense tables, notes, receipts or comments.
 - Each `admin-*` function returns 403 for a missing or wrong role and writes no data.
+- Storage: nobody can make a link to a profile picture, store more than three or store a packed file. A stranger, a
+  former member, somebody who declined and somebody without a sign-in cannot read, list, copy, replace or delete one.
+- The nightly jobs delete only what their rules say, tested with moved dates.
 - Storage: non-members cannot read a group's receipt files.

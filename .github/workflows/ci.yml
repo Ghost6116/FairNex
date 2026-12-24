@@ -93,9 +93,9 @@ jobs:
       - name: Start Supabase
         run: |
           supabase start --agent no > /dev/null \
-            -x studio,postgres-meta,edge-runtime,imgproxy,logflare,vector,storage-api,realtime
+            -x studio,postgres-meta,edge-runtime,imgproxy,logflare,vector,realtime
 
-      - name: Sign in with real mails and codes
+      - name: Sign-in with real mails, the API and the pictures
         run: bash scripts/test_backend.sh
 
   android:

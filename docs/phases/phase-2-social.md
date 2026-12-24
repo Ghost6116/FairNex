@@ -27,6 +27,21 @@ Ten beta users arrive in this phase, so this comes before the features.
       A restore into another project also needs this, because a dump does not contain it. Without it the API can show
       the tables: `alter role authenticator set pgrst.db_schemas = 'api'; notify pgrst, 'reload config';`. Before
       apps use the restored project, check from outside that the API answers PGRST106 for the schema `public`.
+      A dump also leaves out everything of ours in the schemas of Supabase. Without it, new accounts get no profile, a
+      deleted account keeps its data, nothing is cleaned up and the limits for pictures are gone. So run these parts of
+      the migrations again: the three triggers on `auth.users` (`20261223145015`), the policy on `realtime.messages`
+      (`20261223200200`), the bucket, the three policies and the trigger on `storage.objects` (`20261223210000`), and the
+      four `cron.schedule` lines (`20261223145015` and `20261223210100`). Then this has to answer `3, 1, 3, 1, 1, 4`:
+
+      ```sql
+      select
+        (select count(*) from pg_trigger where tgrelid = 'auth.users'::regclass and tgname like 'on_auth_user_%'),
+        (select count(*) from pg_policies where schemaname = 'realtime' and tablename = 'messages'),
+        (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects'),
+        (select count(*) from pg_trigger where tgrelid = 'storage.objects'::regclass and tgname = 'check_avatar'),
+        (select count(*) from storage.buckets where id = 'avatars' and not public),
+        (select count(*) from cron.job);
+      ```
 - [ ] Minimum app version (`app_config`): an app that is too old says so, sends nothing and keeps its data.
 - [ ] Before the Cloudflare token is added, because from then on every merge publishes the sites:
   - [ ] script rules (Content-Security-Policy) in a `_headers` file for each site, tested in Chrome. They
@@ -51,6 +66,8 @@ Ten beta users arrive in this phase, so this comes before the features.
 - [ ] Simplify-debts switch per group, wired to expense_core.
 - [ ] Categories with icons; notes; photo attachments compressed to about 200 KB, private
       storage bucket, upload and download through `core/sync`.
+- [ ] Delete the picture files of deleted accounts, through the storage service and never with SQL. How they are found:
+      docs/SYNC_CONTRACT.md, "When an account is deleted".
 - [ ] Recurring expenses: `recurrence_rule` plus a pg_cron job that creates the next expense.
 - [ ] Push notifications through FCM on Android, iOS and web: new expense, settlement, reminder.
       `device_tokens` table (`/new-migration`).
